@@ -17,30 +17,22 @@
       --rose: #fb7185;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
-    body {
-      background: var(--bg); color: var(--text); min-height: 100vh;
-      display: flex; flex-direction: column; overflow: hidden;
-    }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
 
     .topbar {
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
       padding: 8px 12px; background: #0c131e; border-bottom: 1px solid var(--line);
-      flex-wrap: nowrap;
     }
-    .brand {
-      display: flex; align-items: center; gap: 7px; font-weight: 900;
-      letter-spacing: 0.5px; font-size: 14px; white-space: nowrap; flex-shrink: 0;
-    }
+    .brand { display: flex; align-items: center; gap: 7px; font-weight: 900; font-size: 14px; white-space: nowrap; }
     .egg-badge {
       width: 13px; height: 17px; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
       background: radial-gradient(circle at 35% 30%, #fffbeb, var(--amber) 62%, #92400e);
-      display: inline-block; flex-shrink: 0;
+      display: inline-block;
     }
-    .top-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .top-right { display: flex; align-items: center; gap: 6px; }
     .pill {
       background: var(--panel); border: 1px solid var(--line); color: var(--text);
-      border-radius: 999px; padding: 5px 10px; font-size: 11px; font-weight: 800;
-      cursor: pointer; white-space: nowrap; flex-shrink: 0; line-height: 1.2;
+      border-radius: 999px; padding: 5px 10px; font-size: 11px; font-weight: 800; cursor: pointer; white-space: nowrap;
     }
     .pill.bal { border-color: var(--green); color: var(--green); }
 
@@ -49,213 +41,119 @@
       display: flex; flex-direction: column; justify-content: flex-end;
       background-color: #2a3243;
       background-image:
-        linear-gradient(rgba(0, 0, 0, 0.2) 2px, transparent 2px),
-        linear-gradient(90deg, rgba(0, 0, 0, 0.2) 2px, transparent 2px),
         repeating-linear-gradient(0deg, #242a39 0 28px, #333c51 28px 30px),
         repeating-linear-gradient(90deg, transparent 0 54px, rgba(16, 21, 32, 0.3) 54px 56px);
-      background-size: 108px 56px, 108px 56px, 100% 100%, 100% 100%;
       overflow: hidden;
     }
-
     .stage::after {
       content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 18px;
-      background:
-        linear-gradient(180deg, #515d78 0%, #2f384c 20%, #171d2b 100%),
-        repeating-linear-gradient(90deg, transparent 0 46px, rgba(0, 0, 0, 0.4) 46px 48px);
-      border-top: 2px solid #7384a6;
-      border-bottom: 1px solid #0f141e;
-      z-index: 4; pointer-events: none;
+      background: linear-gradient(180deg, #515d78 0%, #2f384c 20%, #171d2b 100%);
+      border-top: 2px solid #7384a6; z-index: 4; pointer-events: none;
     }
 
     .hud-strip {
       position: absolute; top: 8px; left: 10px; right: 10px; z-index: 6;
-      display: flex; align-items: center; justify-content: space-between; gap: 6px;
-      pointer-events: none;
+      display: flex; align-items: center; justify-content: space-between; gap: 6px; pointer-events: none;
     }
     .hud-box {
       background: rgba(8,13,20,0.85); border: 1px solid rgba(148,163,184,0.3);
-      border-radius: 9px; padding: 4px 9px; font-size: 11px; font-weight: 800;
-      color: var(--text); white-space: nowrap;
+      border-radius: 9px; padding: 4px 9px; font-size: 11px; font-weight: 800; white-space: nowrap;
     }
 
     .track {
-      display: flex; align-items: flex-end; gap: 0;
-      padding: 12px 12px 18px; overflow-x: auto; scroll-behavior: smooth;
-      scrollbar-width: none;
+      display: flex; align-items: flex-end;
+      padding: 12px 12px 18px; overflow-x: auto; scroll-behavior: smooth; scrollbar-width: none;
     }
     .track::-webkit-scrollbar { display: none; }
 
     .lane {
-      position: relative; flex: 0 0 102px; height: 212px;
+      position: relative; flex: 0 0 96px; height: 212px;
       border-right: 2px dashed rgba(226,232,240,0.24);
-      display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
-      padding-bottom: 6px;
+      display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding-bottom: 6px;
     }
-    .lane:last-child { border-right: none; flex: 0 0 128px; }
-
-    .spotlight {
-      position: absolute; inset: 0 2px 0 2px; opacity: 0; pointer-events: none;
-      background: linear-gradient(180deg, rgba(250,204,21,0.03) 0%, rgba(34,197,94,0.18) 100%);
-      transition: opacity 0.2s ease;
-    }
-    .lane.current .spotlight, .lane.cleared .spotlight { opacity: 1; }
+    .lane:last-child { border-right: none; flex: 0 0 120px; }
 
     .medallion {
-      position: relative; z-index: 2; width: 74px; height: 74px; border-radius: 50%;
+      position: relative; z-index: 2; width: 72px; height: 72px; border-radius: 50%;
       display: grid; place-items: center; font-weight: 900; font-size: 13px;
       background: radial-gradient(circle at 35% 30%, #59678b 0%, #303954 60%, #1e2538 100%);
-      color: #dae2f0;
-      border: 5px solid #4a5673;
-      box-shadow:
-        inset 0 3px 6px rgba(255, 255, 255, 0.2),
-        inset 0 -3px 6px rgba(0, 0, 0, 0.4),
-        0 4px 10px rgba(0, 0, 0, 0.5),
-        0 0 0 1px #1d2333;
-      margin-bottom: 48px; transition: transform 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+      color: #dae2f0; border: 5px solid #4a5673; margin-bottom: 48px;
     }
     .lane.current .medallion, .lane.cleared .medallion {
       background: radial-gradient(circle at 35% 30%, #4ade80 0%, #16a34a 65%, #0f5127 100%);
-      color: #ffffff;
-      border: 5px solid #f5b942;
-      box-shadow:
-        0 0 0 1px #a16207,
-        0 0 20px rgba(34, 197, 94, 0.7),
-        inset 0 3px 6px rgba(255, 255, 255, 0.35);
-      transform: scale(1.06);
+      color: #fff; border-color: #f5b942; box-shadow: 0 0 18px rgba(34,197,94,0.65);
     }
     .lane.golden .medallion {
       background: radial-gradient(circle at 35% 30%, #fef08a, #eab308 65%, #854d0e);
-      color: #1f1300;
-      border-color: #fef08a;
+      color: #1f1300; border-color: #fef08a;
     }
     .lane.burned .medallion {
       background: radial-gradient(circle at 35% 30%, #fda4af, #e11d48 65%, #4c0519);
-      color: #fff;
-      border-color: #f43f5e;
+      color: #fff; border-color: #f43f5e;
     }
 
     .grate {
-      position: relative; z-index: 2; width: 80px; height: 38px;
+      position: relative; z-index: 2; width: 78px; height: 36px;
       border-radius: 40px 40px 4px 4px;
       background: repeating-linear-gradient(90deg, #131824 0 5px, #262e42 5px 9px);
-      border: 3px solid #2f384c;
-      border-bottom: none;
-      box-shadow: inset 0 4px 8px rgba(0, 0, 0, 0.7), 0 2px 4px rgba(0,0,0,0.4);
+      border: 3px solid #2f384c; border-bottom: none;
     }
     .lane.burned .grate {
       background: radial-gradient(circle at 50% 70%, #fef08a 0%, #f97316 52%, #dc2626 100%);
-      box-shadow: 0 0 24px rgba(249,115,22,0.85);
     }
 
     .golden-egg-pedestal {
       position: absolute; bottom: 18px; right: 12px; z-index: 3;
-      display: flex; flex-direction: column; align-items: center;
-      pointer-events: none;
+      display: flex; flex-direction: column; align-items: center; pointer-events: none;
     }
-    .egg-pedestal-base {
-      width: 44px; height: 14px; background: #3b455c;
-      border: 2px solid #5a6682; border-bottom: none; border-radius: 4px 4px 0 0;
-    }
+    .egg-pedestal-base { width: 44px; height: 14px; background: #3b455c; border: 2px solid #5a6682; border-bottom: none; border-radius: 4px 4px 0 0; }
     .egg-glow-prop {
       width: 28px; height: 38px; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
       background: radial-gradient(circle at 35% 30%, #fffbeb, #fbbf24 45%, #d97706 75%, #78350f);
-      box-shadow: 0 0 16px rgba(245, 185, 66, 0.7);
-      margin-bottom: -1px;
+      box-shadow: 0 0 16px rgba(245,185,66,0.7);
     }
 
     .chicken {
       position: absolute; bottom: 18px; left: 0; width: 66px; height: 66px;
       transform: translateX(var(--x, 16px));
       transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
-      pointer-events: none; z-index: 5; transform-origin: 50% 90%;
+      pointer-events: none; z-index: 5;
     }
     .chicken img { width: 100%; height: 100%; object-fit: contain; display: block; }
-    .chicken.idle { animation: idleBreathe 1.8s ease-in-out infinite; }
-    .chicken.hop { animation: hopArc 0.34s cubic-bezier(0.2, 0.9, 0.3, 1); }
+    .chicken.hop { animation: hopArc 0.34s ease; }
     .chicken.win { animation: winBounce 0.54s ease 2; }
     .chicken.shake { animation: failShake 0.42s ease; }
-
-    @keyframes idleBreathe {
-      0%, 100% { transform: translateX(var(--x, 16px)) scaleY(1); }
-      50% { transform: translateX(var(--x, 16px)) scaleY(1.035); }
-    }
     @keyframes hopArc {
-      0%   { transform: translateX(var(--x, 16px)) translateY(0) scale(1.08, 0.88); }
-      45%  { transform: translateX(var(--x, 16px)) translateY(-38px) scale(0.94, 1.08) rotate(-5deg); }
-      82%  { transform: translateX(var(--x, 16px)) translateY(2px) scale(1.12, 0.84); }
-      100% { transform: translateX(var(--x, 16px)) translateY(0) scale(1, 1); }
+      0% { transform: translateX(var(--x, 16px)) translateY(0); }
+      45% { transform: translateX(var(--x, 16px)) translateY(-36px); }
+      100% { transform: translateX(var(--x, 16px)) translateY(0); }
     }
     @keyframes winBounce {
-      0%, 100% { transform: translateX(var(--x, 16px)) translateY(0) scale(1); }
-      45% { transform: translateX(var(--x, 16px)) translateY(-18px) scale(1.06); }
+      0%, 100% { transform: translateX(var(--x, 16px)) translateY(0); }
+      50% { transform: translateX(var(--x, 16px)) translateY(-16px); }
     }
     @keyframes failShake {
       0%, 100% { transform: translateX(var(--x, 16px)) rotate(0deg); }
-      20% { transform: translateX(var(--x, 16px)) rotate(-12deg); }
-      55% { transform: translateX(var(--x, 16px)) rotate(12deg); }
-      85% { transform: translateX(var(--x, 16px)) rotate(-6deg); }
+      25% { transform: translateX(var(--x, 16px)) rotate(-12deg); }
+      75% { transform: translateX(var(--x, 16px)) rotate(12deg); }
     }
 
-    .result-overlay {
-      display: none; position: fixed; inset: 0; z-index: 30;
-      background: rgba(6, 10, 17, 0.84); backdrop-filter: blur(4px);
-      align-items: center; justify-content: center; padding: 16px;
-    }
-    .result-overlay.open { display: flex; }
-    .result-card {
-      width: 100%; max-width: 340px; border-radius: 18px; padding: 18px;
-      text-align: center; background: #101926; border: 1px solid var(--line);
-      box-shadow: 0 22px 50px rgba(0,0,0,0.75); display: grid; gap: 10px;
-    }
-    .result-card.win { border-color: rgba(0,231,1,0.55); background: radial-gradient(circle at 50% 18%, rgba(245,185,66,0.22), #101926 70%); }
-    .result-card.burn { border-color: rgba(251,113,133,0.65); background: radial-gradient(circle at 50% 18%, rgba(239,68,68,0.24), #101926 70%); }
-    .result-art { width: 96px; height: 96px; object-fit: contain; margin: 0 auto; display: none; }
-    .result-art.visible { display: block; }
-    .result-title { font-size: 24px; font-weight: 900; letter-spacing: 0.6px; }
-    .result-card.win .result-title { color: var(--amber); }
-    .result-card.burn .result-title { color: #fb7185; }
-    .result-amt { font-size: 28px; font-weight: 900; }
-    .result-card.win .result-amt { color: var(--green); }
-    .result-card.burn .result-amt { color: #fb7185; }
-    .result-meta { font-size: 12px; color: var(--muted); font-weight: 700; }
-    .result-btn {
-      border: none; border-radius: 11px; padding: 12px 14px; font-size: 14px;
-      font-weight: 900; cursor: pointer;
-    }
-    .result-card.win .result-btn { background: var(--green); color: #052205; }
-    .result-card.burn .result-btn { background: #ef4444; color: #fff; }
-
-    .dock {
-      background: var(--panel); border-top: 1px solid var(--line);
-      padding: 9px 11px; display: grid; gap: 7px; flex-shrink: 0;
-    }
-    .box {
-      background: #0b121c; border: 1px solid var(--line); border-radius: 10px;
-      padding: 7px 10px; display: grid; gap: 6px;
-    }
+    .dock { background: var(--panel); border-top: 1px solid var(--line); padding: 9px 11px; display: grid; gap: 7px; }
+    .box { background: #0b121c; border: 1px solid var(--line); border-radius: 10px; padding: 7px 10px; display: grid; gap: 6px; }
     .box-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-    .box-top input {
-      width: 100%; background: none; border: none; color: var(--text);
-      font-size: 14px; font-weight: 900; outline: none;
-    }
-    .mini-row { display: flex; gap: 5px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
-    .mini-row::-webkit-scrollbar { display: none; }
+    .box-top input { width: 100%; background: none; border: none; color: var(--text); font-size: 14px; font-weight: 900; outline: none; }
+    .mini-row { display: flex; gap: 5px; }
     .mini-btn {
-      flex: 1; min-width: 0; padding: 6px 6px; border-radius: 7px; border: 1px solid var(--line);
-      background: var(--panel-2); color: var(--muted); font-size: 11px; font-weight: 800;
-      cursor: pointer; white-space: nowrap;
+      flex: 1; padding: 6px; border-radius: 7px; border: 1px solid var(--line);
+      background: var(--panel-2); color: var(--muted); font-size: 11px; font-weight: 800; cursor: pointer;
     }
     .mini-btn.active { color: var(--text); border-color: var(--amber); background: rgba(245,185,66,0.16); }
     .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .btn {
-      border: none; border-radius: 11px; padding: 11px 14px; font-size: 13px;
-      font-weight: 900; cursor: pointer; letter-spacing: 0.4px; white-space: nowrap;
-    }
+    .btn { border: none; border-radius: 11px; padding: 11px 14px; font-size: 13px; font-weight: 900; cursor: pointer; }
     .btn:disabled { opacity: 0.45; cursor: not-allowed; }
-    .btn-cash { background: #856427; color: #191103; }
-    .btn-cash:not(:disabled) { background: var(--amber); color: #241400; }
+    .btn-cash { background: var(--amber); color: #241400; }
     .btn-go { background: var(--green); color: #052205; }
-    .status { font-size: 11px; color: var(--muted); font-weight: 700; min-height: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .status { font-size: 11px; color: var(--muted); font-weight: 700; min-height: 15px; }
   </style>
 </head>
 <body>
@@ -273,15 +171,12 @@
       <div class="hud-box" id="hudMult">Mult: 1.00x</div>
       <div class="hud-box" id="hudRisk">Risk: 16%</div>
     </div>
-
     <div class="track" id="track"></div>
-
     <div class="golden-egg-pedestal">
       <div class="egg-glow-prop"></div>
       <div class="egg-pedestal-base"></div>
     </div>
-
-    <div class="chicken idle" id="chicken" aria-hidden="true">
+    <div class="chicken" id="chicken">
       <img id="chickenSprite" src="./chicken.png" alt="" />
     </div>
   </main>
@@ -300,7 +195,6 @@
         <button class="mini-btn" type="button" data-max="1">MAX</button>
       </div>
     </div>
-
     <div class="box">
       <div class="box-top">
         <span style="font-size:11px;color:var(--muted);font-weight:800;">Difficulty</span>
@@ -313,7 +207,6 @@
         <button class="mini-btn" data-d="hardcore" type="button">Hardcore</button>
       </div>
     </div>
-
     <div class="actions">
       <button class="btn btn-cash" id="cashBtn" type="button" disabled>CASH OUT</button>
       <button class="btn btn-go" id="goBtn" type="button">GO</button>
@@ -321,211 +214,180 @@
     <div class="status" id="statusLine">Syncing wallet with BetX...</div>
   </section>
 
-  <div class="result-overlay" id="resultOverlay">
-    <div class="result-card" id="resultCard">
-      <img class="result-art" id="resultArt" alt="" />
-      <div class="result-title" id="resultTitle">WINNER!</div>
-      <div class="result-amt" id="resultAmt">+₹0.00</div>
-      <div class="result-meta" id="resultMeta">Multiplier: 1.00x · Stake: ₹100.00</div>
-      <button class="result-btn" id="resultBtn" type="button">PLAY AGAIN</button>
-    </div>
-  </div>
-
   <script type="module">
     import { ChickenEngine } from './engine.js';
-    import { ChickenRenderer, formatINR } from './renderer.js';
     import { ChickenAudio } from './audio.js';
 
     const embedded = Boolean(window.parent && window.parent !== window);
+    const fmt = (n) => '₹' + Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+    const trackEl = document.getElementById('track');
+    const chickenEl = document.getElementById('chicken');
+    const spriteEl = document.getElementById('chickenSprite');
+    const hudLaneEl = document.getElementById('hudLane');
+    const hudMultEl = document.getElementById('hudMult');
+    const hudRiskEl = document.getElementById('hudRisk');
+    const hudRtpEl = document.getElementById('hudRtp');
+    const balPillEl = document.getElementById('balPill');
+    const cashBtnEl = document.getElementById('cashBtn');
+    const goBtnEl = document.getElementById('goBtn');
+    const stakeInputEl = document.getElementById('stakeInput');
     const statusEl = document.getElementById('statusLine');
     const soundBtn = document.getElementById('soundBtn');
-    const stakeInput = document.getElementById('stakeInput');
-    const overlayEl = document.getElementById('resultOverlay');
-    const cardEl = document.getElementById('resultCard');
-    const artEl = document.getElementById('resultArt');
-    const titleEl = document.getElementById('resultTitle');
-    const amtEl = document.getElementById('resultAmt');
-    const metaEl = document.getElementById('resultMeta');
-    const resultBtn = document.getElementById('resultBtn');
+
+    const poses = {
+      idle: './chicken.png',
+      hop: './chicken-hop.png',
+      run: './chicken-run.png',
+      burned: './chicken-burned.png',
+      win: './chicken-win.png'
+    };
+    const loadedPoses = new Set(['idle']);
+    Object.entries(poses).forEach(([k, src]) => {
+      const img = new Image();
+      img.onload = () => loadedPoses.add(k);
+      img.src = src;
+    });
+    function setPose(pose) {
+      spriteEl.src = loadedPoses.has(pose) ? poses[pose] : poses.idle;
+    }
 
     const audio = new ChickenAudio();
+    let walletSynced = false;
+
+    function emitSyncRequest() {
+      if (!embedded) return;
+      window.parent.postMessage({ type: 'GAME_READY', game: 'Chicken Road' }, '*');
+      window.parent.postMessage({ type: 'BETX_REQUEST_WALLET_SYNC', game: 'Chicken Road' }, '*');
+    }
+
     const engine = new ChickenEngine({
       balance: embedded ? 0 : 1000,
       embedded,
       onWalletDelta: (payload) => {
-        if (embedded) {
-          window.parent.postMessage({ type: 'BETX_WALLET_DELTA', ...payload }, '*');
-        }
+        if (!embedded) return;
+        const eventId = `cr_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+        window.parent.postMessage({ type: 'BETX_WALLET_DELTA', eventId, ...payload }, '*');
       }
     });
 
-    const renderer = new ChickenRenderer({
-      trackEl: document.getElementById('track'),
-      chickenEl: document.getElementById('chicken'),
-      spriteEl: document.getElementById('chickenSprite'),
-      hudLaneEl: document.getElementById('hudLane'),
-      hudMultEl: document.getElementById('hudMult'),
-      hudRiskEl: document.getElementById('hudRisk'),
-      hudRtpEl: document.getElementById('hudRtp'),
-      balPillEl: document.getElementById('balPill'),
-      cashBtnEl: document.getElementById('cashBtn'),
-      goBtnEl: document.getElementById('goBtn'),
-      stakeInputEl: stakeInput
-    });
+    function render() {
+      const mults = Array.isArray(engine.mults) && engine.mults.length
+        ? engine.mults : [1.18, 1.36, 1.44, 1.53, 1.72, 2.1, 2.55, 3.1];
+      const total = mults.length;
+      const lane = Math.max(0, Math.min(total, Number(engine.lane ?? engine.currentLane ?? 0)));
+      const mult = lane <= 0 ? 1 : Number(engine.currentMult ?? mults[lane - 1] ?? 1);
 
-    function setStatus(msg) { statusEl.textContent = msg; }
+      if (trackEl.children.length !== total) {
+        trackEl.innerHTML = mults.map((m, i) => `
+          <div class="lane${i === total - 1 ? ' golden' : ''}">
+            <div class="medallion">${Number(m).toFixed(2)}x</div>
+            <div class="grate"></div>
+          </div>
+        `).join('');
+      }
 
-    function playHopSequence() {
-      renderer.setPose('hop');
-      renderer.playAnim('hop');
-      window.setTimeout(() => {
-        if (engine.active && engine.phase === 'playing') {
-          renderer.setPose('run', 220);
+      Array.from(trackEl.children).forEach((el, i) => {
+        const num = i + 1;
+        const st = engine.laneStates?.[i];
+        el.classList.toggle('current', engine.active && lane === num);
+        el.classList.toggle('cleared', st === 'safe' && lane !== num);
+        el.classList.toggle('burned', st === 'burned');
+      });
+
+      hudLaneEl.textContent = `Lane: ${lane} / ${total}`;
+      hudMultEl.textContent = `Mult: ${mult.toFixed(2)}x`;
+      hudRiskEl.textContent = `Risk: ${engine.config?.risk || '16%'}`;
+      hudRtpEl.textContent = engine.config?.rtp || '97% RTP';
+      balPillEl.textContent = fmt(engine.balance);
+
+      if (document.activeElement !== stakeInputEl) stakeInputEl.value = String(engine.stake || 100);
+      stakeInputEl.disabled = Boolean(engine.active);
+
+      const canCash = Boolean(engine.active && lane > 0);
+      cashBtnEl.disabled = !canCash;
+      cashBtnEl.textContent = canCash ? `CASH OUT ${fmt(engine.currentPayout ?? engine.stake * mult)}` : 'CASH OUT';
+      goBtnEl.textContent = engine.active ? 'HOP' : 'GO';
+
+      let targetX = 16;
+      if (lane > 0) {
+        const targetLane = trackEl.children[lane - 1];
+        if (targetLane) {
+          const desiredScroll = targetLane.offsetLeft - trackEl.clientWidth * 0.45;
+          trackEl.scrollTo({ left: Math.max(0, desiredScroll), behavior: 'smooth' });
+          targetX = targetLane.offsetLeft - trackEl.scrollLeft + (targetLane.offsetWidth - 66) / 2;
         }
-      }, 150);
+      }
+      chickenEl.style.setProperty('--x', `${Math.max(8, targetX)}px`);
     }
 
-    function setOverlayArt(src) {
-      artEl.classList.remove('visible');
-      artEl.onload = () => artEl.classList.add('visible');
-      artEl.onerror = () => artEl.classList.remove('visible');
-      artEl.src = src;
+    function anim(name) {
+      chickenEl.classList.remove('hop', 'win', 'shake');
+      void chickenEl.offsetWidth;
+      chickenEl.classList.add(name);
+      setTimeout(() => chickenEl.classList.remove(name), 600);
     }
 
-    function showResult({ type, title, amt, meta, cta, artSrc }) {
-      cardEl.className = `result-card ${type}`;
-      titleEl.textContent = title;
-      amtEl.textContent = amt;
-      metaEl.textContent = meta;
-      resultBtn.textContent = cta;
-      setOverlayArt(artSrc);
-      overlayEl.classList.add('open');
-    }
-
-    resultBtn.addEventListener('click', () => {
-      overlayEl.classList.remove('open');
-      renderer.setPose('idle');
-      renderer.playAnim('idle');
-      renderer.render(engine);
-    });
-
-    document.querySelectorAll('[data-stake]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        if (engine.setStake(Number(btn.dataset.stake))) renderer.render(engine);
-      });
-    });
-
-    document.querySelectorAll('[data-mul]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const next = Math.max(10, Math.round(engine.stake * Number(btn.dataset.mul)));
-        if (engine.setStake(next)) renderer.render(engine);
-      });
-    });
-
-    document.querySelectorAll('[data-max]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        if (engine.setStake(Math.max(10, Math.floor(engine.balance)))) renderer.render(engine);
-      });
-    });
-
-    stakeInput.addEventListener('change', () => {
-      if (engine.setStake(Number(stakeInput.value || 100))) renderer.render(engine);
-    });
-
-    document.querySelectorAll('#diffRow [data-d]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const d = btn.dataset.d;
-        if (!engine.setDiff(d)) return;
-        document.querySelectorAll('#diffRow [data-d]').forEach((b) => b.classList.toggle('active', b.dataset.d === d));
-        renderer.setPose('idle');
-        renderer.render(engine);
-      });
-    });
-
-    soundBtn.addEventListener('click', () => {
-      soundBtn.textContent = audio.toggle() ? 'Sound ON' : 'Muted';
-    });
-
-    document.getElementById('goBtn').addEventListener('click', () => {
+    goBtnEl.addEventListener('click', () => {
       const res = engine.stepOrStart();
-      if (!res.ok) {
-        setStatus('Insufficient BetX balance. Deposit in Wallet first.');
-        return;
-      }
+      if (!res.ok) { statusEl.textContent = 'Insufficient BetX balance.'; return; }
       if (res.phase === 'started') {
-        audio.start();
-        playHopSequence();
-        renderer.render(engine);
-        setStatus(`Round started (${formatINR(engine.stake)}). Tap HOP or CASH OUT.`);
+        audio.start(); setPose('hop'); anim('hop');
+        setTimeout(() => { if (engine.active) setPose('run'); }, 160);
+        statusEl.textContent = `Round started (${fmt(engine.stake)}). Tap HOP or CASH OUT.`;
       } else if (res.phase === 'hop') {
-        audio.hop(res.lane);
-        playHopSequence();
-        renderer.render(engine);
-        setStatus(`Lane ${res.lane}/${engine.mults.length} · Payout ready: ${formatINR(res.payout)}`);
+        audio.hop(res.lane); setPose('hop'); anim('hop');
+        setTimeout(() => { if (engine.active) setPose('run'); }, 160);
+        statusEl.textContent = `Lane ${res.lane}/${engine.mults.length} · Payout: ${fmt(res.payout)}`;
       } else if (res.phase === 'burned') {
-        audio.burn();
-        renderer.setPose('burned');
-        renderer.playAnim('shake');
-        renderer.render(engine);
-        setStatus(`Burned on lane ${res.lane}! Tap TRY AGAIN.`);
-        showResult({
-          type: 'burn',
-          title: 'BURNED!',
-          amt: `-${formatINR(res.bet)}`,
-          meta: `Lane ${res.lane} · You hit the fire grate!`,
-          cta: 'TRY AGAIN',
-          artSrc: './chicken-burned.png'
-        });
+        audio.burn(); setPose('burned'); anim('shake');
+        statusEl.textContent = `Burned on lane ${res.lane}! Tap GO to play again.`;
       } else if (res.phase === 'cashed_out') {
-        audio.cashOut();
-        renderer.setPose('win');
-        renderer.playAnim('win');
-        renderer.render(engine);
-        setStatus(`Golden Egg cleared ${res.mult.toFixed(2)}x → +${formatINR(res.payout)}!`);
-        showResult({
-          type: 'win',
-          title: 'WINNER!',
-          amt: `+${formatINR(res.payout)}`,
-          meta: `Multiplier: ${res.mult.toFixed(2)}x · Stake: ${formatINR(res.bet)}`,
-          cta: 'PLAY AGAIN',
-          artSrc: './chicken-win.png'
-        });
+        audio.cashOut(); setPose('win'); anim('win');
+        statusEl.textContent = `Golden Egg cleared ${res.mult.toFixed(2)}x → +${fmt(res.payout)}!`;
       }
+      render();
     });
 
-    document.getElementById('cashBtn').addEventListener('click', () => {
+    cashBtnEl.addEventListener('click', () => {
       const res = engine.cashOut();
       if (!res.ok) return;
-      audio.cashOut();
-      renderer.setPose('win');
-      renderer.playAnim('win');
-      renderer.render(engine);
-      setStatus(`Cashed out ${res.mult.toFixed(2)}x → +${formatINR(res.payout)}!`);
-      showResult({
-        type: 'win',
-        title: 'CASHED OUT!',
-        amt: `+${formatINR(res.payout)}`,
-        meta: `Multiplier: ${res.mult.toFixed(2)}x · Stake: ${formatINR(res.bet)}`,
-        cta: 'PLAY AGAIN',
-        artSrc: './chicken-win.png'
-      });
+      audio.cashOut(); setPose('win'); anim('win');
+      statusEl.textContent = `Cashed out ${res.mult.toFixed(2)}x → +${fmt(res.payout)}!`;
+      render();
     });
+
+    document.querySelectorAll('[data-stake]').forEach((b) => b.addEventListener('click', () => { if (engine.setStake(Number(b.dataset.stake))) render(); }));
+    document.querySelectorAll('[data-mul]').forEach((b) => b.addEventListener('click', () => { if (engine.setStake(Math.max(10, Math.round(engine.stake * Number(b.dataset.mul))))) render(); }));
+    document.querySelectorAll('[data-max]').forEach((b) => b.addEventListener('click', () => { if (engine.setStake(Math.max(10, Math.floor(engine.balance)))) render(); }));
+    stakeInputEl.addEventListener('change', () => { if (engine.setStake(Number(stakeInputEl.value || 100))) render(); });
+    document.querySelectorAll('#diffRow [data-d]').forEach((b) => b.addEventListener('click', () => {
+      const d = b.dataset.d;
+      if (!engine.setDiff(d)) return;
+      document.querySelectorAll('#diffRow [data-d]').forEach((x) => x.classList.toggle('active', x.dataset.d === d));
+      setPose('idle'); render();
+    }));
+    soundBtn.addEventListener('click', () => { soundBtn.textContent = audio.toggle() ? 'Sound ON' : 'Muted'; });
 
     window.addEventListener('message', (e) => {
       const d = e.data || {};
-      if (d.type === 'BETX_WALLET_SYNC' && Number.isFinite(Number(d.balance))) {
+      if ((d.type === 'BETX_WALLET_SYNC' || d.type === 'SET_BALANCE') && Number.isFinite(Number(d.balance))) {
+        walletSynced = true;
         engine.syncBalance(Number(d.balance));
-        renderer.render(engine);
-        setStatus(`Synced with BetX (${formatINR(engine.balance)}). Tap HOP or CASH OUT.`);
+        render();
+        statusEl.textContent = `Synced with BetX (${fmt(engine.balance)}). Tap GO to play.`;
       }
     });
 
-    window.addEventListener('resize', () => renderer.positionChicken(engine));
-    document.getElementById('track').addEventListener('scroll', () => renderer.positionChicken(engine));
+    window.addEventListener('resize', render);
+    trackEl.addEventListener('scroll', render);
 
-    renderer.setPose('idle');
-    renderer.render(engine);
-    setStatus(embedded ? 'Syncing wallet with BetX...' : 'Standalone demo mode (₹1,000.00).');
+    render();
+    emitSyncRequest();
+    const retry = setInterval(() => {
+      if (walletSynced || !embedded) return clearInterval(retry);
+      emitSyncRequest();
+    }, 500);
   </script>
 </body>
 </html>
