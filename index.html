@@ -875,6 +875,7 @@
     const CHAT_KEY = 'betx_live_chat_v1';
     const WAGER_KEY = 'betx_wager_state_v1';
     const TX_KEY = 'betx_transactions_v1';
+    const MY_BETS_KEY = 'betx_my_bets_v1';
     const CAT_KEY = 'betx_admin_categories_v1';
     const GAMES_CATALOG_KEY = 'betx_games_catalog_v1';
     const FEATURED_LOBBY_KEY = 'betx_featured_lobby_v1';
@@ -983,7 +984,7 @@
     const WAGER_AMOUNTS = [100, 200, 250, 500, 750, 1000, 1500, 2500, 5000, 10000, 15000];
     let wagerTab = 'all';
     let liveWagers = [];
-    let myWagers = [];
+    let myWagers = loadMyWagers();
 
     let pageMode = 'home';
     let categories = loadCategories();
@@ -996,10 +997,11 @@
     let chatMessages = loadChatMessages();
     let wagerState = loadWagerState();
     let transactions = loadTransactions();
-    let playerStats = { totalBets: 0, wagered: wagerState.wagered, biggestWin: 0 };
+    let playerStats = { totalBets: myWagers.length, wagered: wagerState.wagered, biggestWin: myWagers.reduce((m, w) => Math.max(m, Number(w.payout || 0)), 0) };
     let referralData = { referrals: 0, earnings: 0, items: [] };
     let historyTab = 'transactions';
     let settingsTab = 'user';
+    const processedBetxEvents = new Set();
 
     let wgState = {
       mode: 'deposit',
@@ -1022,6 +1024,14 @@
     }
     function nowTime() {
       return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function loadMyWagers() {
+      try { const arr = JSON.parse(localStorage.getItem(MY_BETS_KEY) || '[]'); return Array.isArray(arr) ? arr : []; }
+      catch (_) { return []; }
+    }
+    function saveMyWagers() {
+      try { localStorage.setItem(MY_BETS_KEY, JSON.stringify(myWagers.slice(0, 100))); } catch (_) {}
     }
 
     function loadAccounts() {
@@ -1213,7 +1223,7 @@
       const tbody = document.getElementById('liveWagersBody'); if (!tbody) return;
       let rows = liveWagers; if (wagerTab === 'high') rows = liveWagers.filter(w => w.bet >= 2500); else if (wagerTab === 'mine') rows = myWagers;
       if (!rows.length) { tbody.innerHTML = `<tr><td colspan="5" class="w-empty">${wagerTab === 'mine' ? 'No personal bets yet.' : 'No wagers matching filter.'}</td></tr>`; return; }
-      tbody.innerHTML = rows.slice(0, 10).map(w => `<tr><td class="w-game">${escapeHtml(w.game)}</td><td class="w-user">${escapeHtml(w.user)}</td><td class="w-right">${formatINR(w.bet)}</td><td class="w-right"><span class="w-mult ${w.won ? 'win' : ''}">${w.mult.toFixed(2)}x</span></td><td class="w-right ${w.won ? 'w-pay-win' : 'w-pay-loss'}">${w.won ? formatINR(w.payout) : '—'}</td></tr>`).join('');
+      tbody.innerHTML = rows.slice(0, 10).map(w => `<tr><td class="w-game">${escapeHtml(w.game)}</td><td class="w-user">${escapeHtml(w.user)}</td><td class="w-right">${formatINR(w.bet)}</td><td class="w-right"><span class="w-mult ${w.won ? 'win' : ''}">${Number(w.mult || 0).toFixed(2)}x</span></td><td class="w-right ${w.won ? 'w-pay-win' : 'w-pay-loss'}">${w.won ? formatINR(w.payout) : '—'}</td></tr>`).join('');
     }
     function initLiveWagers() { liveWagers = Array.from({ length: 10 }, makeRandomWager); renderLiveWagers(); setInterval(() => { liveWagers.unshift(makeRandomWager()); if (liveWagers.length > 25) liveWagers.pop(); renderLiveWagers(); }, 2400); }
 
@@ -1283,13 +1293,17 @@
     function launchGame(title) {
       const game = getUserGamesCatalog().find(g => g.title === title);
       if (!game) return;
-      const launchUrl = resolveGameUrl(game);
+      const rawUrl = resolveGameUrl(game);
+      const launchUrl = rawUrl ? `${rawUrl}${rawUrl.includes('?') ? '&' : '?'}v=${Date.now()}` : '';
       document.getElementById('gameModalTitle').textContent = game.title;
       const body = document.getElementById('gameModalBody');
       if (launchUrl) {
         body.innerHTML = `<iframe class="launcher-frame" id="gameIframe" src="${escapeHtml(launchUrl)}"></iframe>`;
         const frame = document.getElementById('gameIframe');
-        frame.addEventListener('load', syncActiveGameWallet);
+        frame.addEventListener('load', () => {
+          syncActiveGameWallet();
+          setTimeout(syncActiveGameWallet, 250);
+        });
       } else {
         body.innerHTML = `
           <p style="color:var(--muted);font-size:13px;margin-bottom:10px;">
@@ -1316,6 +1330,7 @@
       if (payout > playerStats.biggestWin) playerStats.biggestWin = payout;
       const entry = { game: gameTitle, user: currentUser || 'Guest', bet: stake, mult, payout, won };
       myWagers.unshift(entry);
+      saveMyWagers();
       liveWagers.unshift(entry);
       renderLiveWagers();
     }
@@ -1325,7 +1340,7 @@
     function switchHistoryTab(tab) {
       historyTab = tab; document.getElementById('histTabTx').classList.toggle('active', tab === 'transactions'); document.getElementById('histTabBets').classList.toggle('active', tab === 'bets');
       const box = document.getElementById('histEmptyBox');
-      if (tab === 'bets') { if (!myWagers.length) { box.textContent = 'No bets yet.'; return; } box.innerHTML = myWagers.map(w => `<div class="tx-item"><div><strong>${escapeHtml(w.game)}</strong><small>${w.mult.toFixed(2)}x</small></div><div class="tx-amt" style="color:${w.won ? 'var(--green)' : 'var(--muted)'};">${w.won ? formatINR(w.payout) : '-' + formatINR(w.bet)}</div></div>`).join(''); }
+      if (tab === 'bets') { if (!myWagers.length) { box.textContent = 'No bets yet.'; return; } box.innerHTML = myWagers.map(w => `<div class="tx-item"><div><strong>${escapeHtml(w.game)}</strong><small>${Number(w.mult || 0).toFixed(2)}x</small></div><div class="tx-amt" style="color:${w.won ? 'var(--green)' : 'var(--muted)'};">${w.won ? formatINR(w.payout) : '-' + formatINR(w.bet)}</div></div>`).join(''); }
       else { if (!transactions.length) { box.textContent = 'No transactions yet.'; return; } box.innerHTML = transactions.map(t => `<div class="tx-item"><div><strong>${escapeHtml(t.type)} · ${escapeHtml(t.method)}</strong><small>${escapeHtml(t.ref)} · ${escapeHtml(t.time)} · ${escapeHtml(t.status)}</small></div><div class="tx-amt">${formatINR(t.amount)}</div></div>`).join(''); }
     }
 
@@ -1443,12 +1458,11 @@
       if (!wgState.screenshotData) { setWgStatus('Payment screenshot is required. Deposit blocked.', true); return; }
 
       addTransaction('Deposit', amt, wgState.method, utr, wgState.screenshotData);
-      setUIbalance(uiBalance + amt);
       wagerState.required += amt; saveWagerState();
       persistCurrentAccountBalance();
       wgState.utr = ''; wgState.screenshotName = ''; wgState.screenshotData = '';
       openSheet('Wallet');
-      setWgStatus(`Deposit submitted & credited (${formatINR(amt)}). 1x wager added.`, false);
+      setWgStatus(`Deposit submitted (${formatINR(amt)}). Pending admin approval.`, false);
     }
 
     function submitWgWithdraw() {
@@ -1538,8 +1552,39 @@
 
     window.addEventListener('message', (e) => {
       const d = e.data || {};
+      if (d.type === 'GAME_READY' || d.type === 'BETX_REQUEST_WALLET_SYNC') {
+        syncActiveGameWallet();
+        return;
+      }
       if (d.type === 'BETX_WALLET_DELTA' && Number.isFinite(Number(d.delta))) {
-        setUIbalance(uiBalance + Number(d.delta));
+        if (d.eventId && processedBetxEvents.has(d.eventId)) return;
+        if (d.eventId) processedBetxEvents.add(d.eventId);
+
+        const delta = Number(d.delta);
+        setUIbalance(uiBalance + delta);
+
+        if (delta < 0) {
+          wagerState.wagered += Math.abs(delta);
+          saveWagerState();
+          playerStats.totalBets += 1;
+        }
+
+        if (d.phase === 'cash_out' || d.phase === 'golden_egg' || delta < 0) {
+          const entry = {
+            game: d.game || 'Chicken Road',
+            user: currentUser || 'Guest',
+            bet: Number(d.bet || Math.abs(delta)),
+            mult: Number(d.mult || 0),
+            payout: delta > 0 ? delta : 0,
+            won: delta > 0
+          };
+          if (entry.payout > playerStats.biggestWin) playerStats.biggestWin = entry.payout;
+          myWagers.unshift(entry);
+          saveMyWagers();
+          liveWagers.unshift(entry);
+          if (liveWagers.length > 25) liveWagers.pop();
+          renderLiveWagers();
+        }
       }
     });
 
@@ -1559,6 +1604,10 @@
         document.getElementById('walletBalance').textContent = formatINR(uiBalance);
         syncHeaderAvatar();
         syncActiveGameWallet();
+      }
+      if (e.key === MY_BETS_KEY) {
+        myWagers = loadMyWagers();
+        renderLiveWagers();
       }
     });
 
