@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BetX — Stake-Style Arcade</title>
+  <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+  <style>
+    :root { --bg: #0f212e; --card: #1a2c38; --card2: #213743; --green: #00e701; --red: #ff4d4f; --text: #fff; --muted: #8ca0b3; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding-bottom: 70px; }
+    header { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; background: var(--card); border-bottom: 1px solid #2a3f4e; }
+    .brand { font-weight: 800; font-size: 18px; color: var(--green); letter-spacing: 0.5px; }
+    .wallet { background: var(--bg); padding: 6px 12px; border-radius: 8px; font-weight: 700; display: flex; gap: 8px; align-items: center; }
+    .container { max-width: 960px; margin: 16px auto; padding: 0 12px; display: grid; gap: 14px; }
+    .card { background: var(--card); border-radius: 12px; padding: 16px; border: 1px solid #2a3f4e; }
+    .crash-screen { background: #0b1821; border-radius: 10px; height: 220px; display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; }
+    .mult { font-size: 48px; font-weight: 900; color: var(--green); }
+    .mult.crashed { color: var(--red); }
+    .phase { color: var(--muted); font-size: 13px; margin-top: 6px; text-transform: uppercase; letter-spacing: 1px; }
+    .history { display: flex; gap: 6px; overflow-x: auto; margin-top: 12px; }
+    .pill { padding: 4px 10px; border-radius: 99px; font-size: 12px; font-weight: 700; background: var(--card2); }
+    .pill.hi { color: var(--green); } .pill.lo { color: var(--red); }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+    input, button { width: 100%; padding: 12px; border-radius: 8px; border: none; font-size: 15px; font-weight: 700; }
+    input { background: var(--bg); color: var(--text); border: 1px solid #2a3f4e; }
+    .btn-green { background: var(--green); color: #052205; cursor: pointer; }
+    .btn-red { background: var(--red); color: #fff; cursor: pointer; }
+    .btn-dark { background: var(--card2); color: #fff; cursor: pointer; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 12px; }
+    .tab { flex: 1; padding: 10px; border-radius: 8px; background: var(--card2); color: var(--muted); text-align: center; cursor: pointer; font-weight: 700; }
+    .tab.active { background: var(--green); color: #052205; }
+    .hidden { display: none; }
+    .auth-box { max-width: 380px; margin: 40px auto; }
+    label { font-size: 12px; color: var(--muted); display: block; margin-bottom: 4px; }
+    #statusMsg { font-size: 13px; color: var(--green); margin-top: 8px; min-height: 18px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">BETX</div>
+    <div class="wallet">
+      <span id="balDisplay">₹0.00</span>
+      <button class="btn-dark" style="padding:4px 8px;width:auto;font-size:12px" id="logoutBtn" onclick="logout()">Logout</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <!-- Auth Card -->
+    <div class="card auth-box" id="authCard">
+      <h2 style="margin-bottom:12px">Login / Register</h2>
+      <div style="margin-bottom:10px"><label>Email</label><input id="email" type="email" placeholder="player@example.com" /></div>
+      <div style="margin-bottom:12px"><label>Password</label><input id="password" type="password" placeholder="••••••" /></div>
+      <div class="row">
+        <button class="btn-green" onclick="loginUser()">Login</button>
+        <button class="btn-dark" onclick="registerUser()">Register</button>
+      </div>
+      <div id="authMsg" style="color:#ff8f8f;font-size:13px;margin-top:8px"></div>
+    </div>
+
+    <!-- Main Game Area -->
+    <div id="gameArea" class="hidden">
+      <div class="tabs">
+        <div class="tab active" id="tabCrash" onclick="switchGame('crash')">Crash</div>
+        <div class="tab" id="tabDice" onclick="switchGame('dice')">Dice</div>
+      </div>
+
+      <!-- CRASH -->
+      <div class="card" id="panelCrash">
+        <div class="crash-screen">
+          <div class="mult" id="multText">1.00x</div>
+          <div class="phase" id="phaseText">CONNECTING...</div>
+        </div>
+        <div class="history" id="historyBar"></div>
+        <div class="row">
+          <div><label>Bet Amount (₹)</label><input id="crashAmount" type="number" value="50" min="1" /></div>
+          <div><label>Auto Cashout (x)</label><input id="crashAuto" type="number" value="2.00" step="0.1" /></div>
+        </div>
+        <div class="row">
+          <button class="btn-green" onclick="placeCrashBet()">Place Bet</button>
+          <button class="btn-red" onclick="cashoutCrash()">Cash Out</button>
+        </div>
+        <div id="statusMsg"></div>
+      </div>
+
+      <!-- DICE -->
+      <div class="card hidden" id="panelDice">
+        <div class="crash-screen" style="height:140px">
+          <div class="mult" id="diceResult">--</div>
+          <div class="phase">ROLL OVER TARGET</div>
+        </div>
+        <div class="row">
+          <div><label>Bet Amount (₹)</label><input id="diceAmount" type="number" value="25" min="1" /></div>
+          <div><label>Target (1–98)</label><input id="diceTarget" type="number" value="50" min="1" max="98" /></div>
+        </div>
+        <button class="btn-green" style="margin-top:12px" onclick="rollDice()">Roll Dice</button>
+        <div id="diceMsg" style="font-size:13px;margin-top:8px;color:var(--green)"></div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+    import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+    import { getDatabase, ref, onValue, set } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js';
+
+    const RENDER_URL = 'https://YOUR_RENDER_URL.onrender.com';
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBdC-Z3k41yf6O4qGNlYRMKS0ANmaeyy5E",
+      authDomain: "betx-3bf7e.firebaseapp.com",
+      databaseURL: "https://betx-3bf7e-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "betx-3bf7e",
+      storageBucket: "betx-3bf7e.firebasestorage.app",
+      messagingSenderId: "1000990297727",
+      appId: "1:1000990297727:web:5ed2313d2b78c6279af94a"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getDatabase(app);
+    let currentUser = null;
+
+    onAuthStateChanged(auth, (user) => {
+      currentUser = user;
+      document.getElementById('authCard').classList.toggle('hidden', !!user);
+      document.getElementById('gameArea').classList.toggle('hidden', !user);
+      document.getElementById('logoutBtn').classList.toggle('hidden', !user);
+      if (user) {
+        onValue(ref(db, `users/${user.uid}/balance`), (snap) => {
+          const val = parseFloat(snap.val() || 0).toFixed(2);
+          document.getElementById('balDisplay').textContent = `₹${val}`;
+        });
+      }
+    });
+
+    window.loginUser = async () => {
+      try {
+        await signInWithEmailAndPassword(auth, email.value.trim(), password.value);
+      } catch (e) { authMsg.textContent = e.message; }
+    };
+    window.registerUser = async () => {
+      try {
+        const cred = await createUserWithEmailAndPassword(auth, email.value.trim(), password.value);
+        await set(ref(db, `users/${cred.user.uid}`), { email: cred.user.email, balance: 1000 });
+      } catch (e) { authMsg.textContent = e.message; }
+    };
+    window.logout = () => signOut(auth);
+
+    window.switchGame = (g) => {
+      tabCrash.classList.toggle('active', g === 'crash');
+      tabDice.classList.toggle('active', g === 'dice');
+      panelCrash.classList.toggle('hidden', g !== 'crash');
+      panelDice.classList.toggle('hidden', g !== 'dice');
+    };
+
+    // Socket.IO live auto-run loop
+    const socket = io(RENDER_URL);
+    const multEl = document.getElementById('multText');
+    const phaseEl = document.getElementById('phaseText');
+    const histEl = document.getElementById('historyBar');
+
+    function renderHistory(arr = []) {
+      histEl.innerHTML = arr.map(v => `<span class="pill ${v >= 2 ? 'hi' : 'lo'}">${v.toFixed(2)}x</span>`).join('');
+    }
+
+    socket.on('gameState', (s) => {
+      multEl.classList.toggle('crashed', s.phase === 'CRASHED');
+      multEl.textContent = `${Number(s.multiplier).toFixed(2)}x`;
+      phaseEl.textContent = s.phase === 'WAITING' ? `NEXT ROUND IN ${s.countdown}s` : s.phase;
+      if (s.history) renderHistory(s.history);
+    });
+    socket.on('countdown', ({ countdown }) => { phaseEl.textContent = `NEXT ROUND IN ${countdown}s`; });
+    socket.on('tick', ({ multiplier }) => {
+      multEl.classList.remove('crashed');
+      multEl.textContent = `${Number(multiplier).toFixed(2)}x`;
+      phaseEl.textContent = 'RUNNING';
+    });
+    socket.on('crashed', ({ crashPoint, history }) => {
+      multEl.classList.add('crashed');
+      multEl.textContent = `${Number(crashPoint).toFixed(2)}x`;
+      phaseEl.textContent = 'CRASHED';
+      renderHistory(history);
+    });
+
+    window.placeCrashBet = async () => {
+      if (!currentUser) return;
+      const res = await fetch(`${RENDER_URL}/api/crash/bet`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ uid: currentUser.uid, amount: crashAmount.value, autoCashout: crashAuto.value })
+      });
+      const data = await res.json();
+      statusMsg.textContent = data.ok ? `Bet placed! ₹${crashAmount.value}` : data.error;
+    };
+
+    window.cashoutCrash = async () => {
+      if (!currentUser) return;
+      const res = await fetch(`${RENDER_URL}/api/crash/cashout`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ uid: currentUser.uid })
+      });
+      const data = await res.json();
+      statusMsg.textContent = data.ok ? `Cashed out at ${data.mult}x (+₹${data.payout})` : data.error;
+    };
+
+    window.rollDice = async () => {
+      if (!currentUser) return;
+      const res = await fetch(`${RENDER_URL}/api/dice/roll`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ uid: currentUser.uid, amount: diceAmount.value, target: Number(diceTarget.value), direction: 'over' })
+      });
+      const data = await res.json();
+      if (!data.ok) return (diceMsg.textContent = data.error);
+      diceResult.textContent = data.roll.toFixed(2);
+      diceResult.classList.toggle('crashed', !data.win);
+      diceMsg.textContent = data.win ? `WIN! +₹${data.payout} (${data.mult}x)` : `Rolled ${data.roll} — Loss`;
+    };
+  </script>
+</body>
+</html>
