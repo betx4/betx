@@ -1,5 +1,6 @@
 const express = require('express');
 const http = require('http');
+const path = require('path');
 const cors = require('cors');
 const crypto = require('crypto');
 const { Server } = require('socket.io');
@@ -13,7 +14,9 @@ const server = http.createServer(app);
 const io = new Server(server, { cors: { origin: '*' } });
 
 // Initialize Firebase Admin (Set these in Render Environment Variables)
-const DB_URL = process.env.FIREBASE_DATABASE_URL || 'https://betx-3bf7e-default-rtdb.asia-southeast1.firebasedatabase.app';
+const DB_URL =
+  process.env.FIREBASE_DATABASE_URL ||
+  'https://betx-3bf7e-default-rtdb.asia-southeast1.firebasedatabase.app';
 const ADMIN_SECRET = process.env.ADMIN_SECRET || 'betx-admin-secret-change-me';
 
 let db = null;
@@ -22,7 +25,7 @@ if (process.env.FIREBASE_SERVICE_ACCOUNT) {
     const serviceAccount = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT);
     admin.initializeApp({
       credential: admin.credential.cert(serviceAccount),
-      databaseURL: DB_URL
+      databaseURL: DB_URL,
     });
     db = admin.database();
     console.log('✅ Firebase Admin connected to', DB_URL);
@@ -36,20 +39,20 @@ if (process.env.FIREBASE_SERVICE_ACCOUNT) {
 // Live Game Config (Controlled by Admin Panel)
 let config = {
   autoRun: true,
-  houseEdge: 0.03,        // 3% default
-  bettingWindowMs: 5000,  // 5 seconds between rounds
-  forcedCrashPoint: null  // Admin override for next round
+  houseEdge: 0.03, // 3% default
+  bettingWindowMs: 5000, // 5 seconds between rounds
+  forcedCrashPoint: null, // Admin override for next round
 };
 
 // Live Crash State
 let roundId = 1001;
 let state = {
-  phase: 'WAITING', // WAITING | RUNNING | CRASHED
-  multiplier: 1.00,
-  crashPoint: 1.00,
+  phase: 'WAITING', // WAITING | RUNNING | CRASHED | PAUSED
+  multiplier: 1.0,
+  crashPoint: 1.0,
   roundId,
   countdown: 5,
-  history: []
+  history: [],
 };
 
 // Active bets for the current round
@@ -57,15 +60,15 @@ const activeBets = new Map(); // uid -> { amount, cashedOut, payout, autoCashout
 let loopTimer = null;
 
 function generateCrashPoint() {
-  if (config.forcedCrashPoint && config.forcedCrashPoint >= 1.00) {
+  if (config.forcedCrashPoint && config.forcedCrashPoint >= 1.0) {
     const forced = parseFloat(config.forcedCrashPoint);
     config.forcedCrashPoint = null;
     return forced;
   }
-  const r = crypto.randomBytes(4).readUInt32BE(0) / 0xFFFFFFFF;
-  if (r < config.houseEdge) return 1.00;
+  const r = crypto.randomBytes(4).readUInt32BE(0) / 0xffffffff;
+  if (r < config.houseEdge) return 1.0;
   const raw = (1 - config.houseEdge) / (1 - r);
-  return Math.max(1.00, Math.min(500.00, parseFloat(raw.toFixed(2))));
+  return Math.max(1.0, Math.min(500.0, parseFloat(raw.toFixed(2))));
 }
 
 async function updateBalance(uid, delta) {
@@ -88,7 +91,7 @@ function startWaitingPhase() {
   roundId += 1;
   activeBets.clear();
   state.phase = 'WAITING';
-  state.multiplier = 1.00;
+  state.multiplier = 1.0;
   state.roundId = roundId;
   state.countdown = Math.round(config.bettingWindowMs / 1000);
   io.emit('gameState', state);
@@ -105,7 +108,7 @@ function startWaitingPhase() {
 function startRunningPhase() {
   state.phase = 'RUNNING';
   state.crashPoint = generateCrashPoint();
-  io.emit('gameState', { ...state, crashPoint: undefined }); // Hide target crash point
+  io.emit('gameState', { ...state, crashPoint: undefined });
 
   const startTime = Date.now();
   const tickInterval = setInterval(async () => {
@@ -113,9 +116,13 @@ function startRunningPhase() {
     const mult = parseFloat(Math.exp(0.11 * elapsedSec).toFixed(2));
     state.multiplier = mult;
 
-    // Auto-cashout check
     for (const [uid, bet] of activeBets.entries()) {
-      if (!bet.cashedOut && bet.autoCashout && mult >= bet.autoCashout && mult < state.crashPoint) {
+      if (
+        !bet.cashedOut &&
+        bet.autoCashout &&
+        mult >= bet.autoCashout &&
+        mult < state.crashPoint
+      ) {
         bet.cashedOut = true;
         bet.payout = parseFloat((bet.amount * bet.autoCashout).toFixed(2));
         await updateBalance(uid, bet.payout);
@@ -134,7 +141,7 @@ function startRunningPhase() {
       io.emit('crashed', {
         roundId: state.roundId,
         crashPoint: state.crashPoint,
-        history: state.history
+        history: state.history,
       });
       loopTimer = setTimeout(startWaitingPhase, 3500);
     }
@@ -160,7 +167,7 @@ app.post('/api/crash/bet', async (req, res) => {
     amount: parseFloat(amount),
     autoCashout: autoCashout ? parseFloat(autoCashout) : null,
     cashedOut: false,
-    payout: 0
+    payout: 0,
   });
   io.emit('newBet', { uid: uid.slice(0, 6), amount: parseFloat(amount) });
   res.json({ ok: true, balance: newBal });
@@ -187,7 +194,7 @@ app.post('/api/dice/roll', async (req, res) => {
   const newBal = await updateBalance(uid, -parseFloat(amount));
   if (db && newBal === null) return res.status(400).json({ error: 'Insufficient balance' });
 
-  const roll = parseFloat((crypto.randomBytes(4).readUInt32BE(0) / 0xFFFFFFFF * 100).toFixed(2));
+  const roll = parseFloat(((crypto.randomBytes(4).readUInt32BE(0) / 0xffffffff) * 100).toFixed(2));
   const win = direction === 'over' ? roll > target : roll < target;
   const winChance = direction === 'over' ? 100 - target : target;
   const mult = parseFloat(((100 - config.houseEdge * 100) / Math.max(1, winChance)).toFixed(2));
@@ -217,7 +224,7 @@ app.post('/api/admin/config', requireAdmin, (req, res) => {
     config.autoRun = autoRun;
     if (wasPaused) startWaitingPhase();
   }
-  if (houseEdge !== undefined) config.houseEdge = Math.max(0.01, Math.min(0.20, parseFloat(houseEdge)));
+  if (houseEdge !== undefined) config.houseEdge = Math.max(0.01, Math.min(0.2, parseFloat(houseEdge)));
   if (bettingWindowMs !== undefined) config.bettingWindowMs = Math.max(2000, parseInt(bettingWindowMs, 10));
   if (forcedCrashPoint) config.forcedCrashPoint = parseFloat(forcedCrashPoint);
   res.json({ ok: true, config });
@@ -228,6 +235,16 @@ app.post('/api/admin/balance', requireAdmin, async (req, res) => {
   if (!uid || delta === undefined) return res.status(400).json({ error: 'Missing uid or delta' });
   const bal = await updateBalance(uid, parseFloat(delta));
   res.json({ ok: true, balance: bal });
+});
+
+// Serve static panels directly from Render too (prevents Cannot GET / or /admin.html)
+app.use(express.static(__dirname));
+app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'index.html')));
+app.get('/admin', (req, res) => res.sendFile(path.join(__dirname, 'admin.html')));
+
+// Friendly 404 JSON fallback for unknown routes
+app.use((req, res) => {
+  res.status(404).json({ error: `Route not found: ${req.method} ${req.originalUrl}` });
 });
 
 io.on('connection', (socket) => {
