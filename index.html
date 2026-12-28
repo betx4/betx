@@ -89,11 +89,19 @@
     }
     .game-tile {
       background: #0b121c; border: 1px solid var(--line); border-radius: 14px;
-      padding: 14px; display: grid; gap: 4px;
+      padding: 14px; display: grid; gap: 5px; cursor: pointer;
+      transition: border-color 0.15s ease, transform 0.15s ease;
     }
+    .game-tile:hover { border-color: var(--blue); transform: translateY(-1px); }
     .game-tile strong { font-size: 14px; color: var(--text); }
     .game-tile span { font-size: 11px; color: var(--green); font-weight: 700; }
     .game-tile small { font-size: 11px; color: var(--muted); }
+    .top-badge {
+      display: inline-block; width: fit-content; font-size: 10px; font-weight: 800;
+      padding: 2px 7px; border-radius: 999px;
+      background: rgba(245,185,66,0.16); color: var(--amber); border: 1px solid rgba(245,185,66,0.35);
+    }
+    .launcher-frame { width: 100%; height: 68vh; border: 1px solid var(--line); border-radius: 12px; background: #080d14; }
 
     /* Live Casino Wagers */
     .wagers-card {
@@ -642,6 +650,17 @@
     </div>
   </div>
 
+  <!-- Game Launcher Modal -->
+  <div class="modal-bg" id="gameModal" onclick="if(event.target===this)closeGameModal()">
+    <div class="sheet" style="max-width:780px;">
+      <div class="sheet-head">
+        <h3 id="gameModalTitle">Game</h3>
+        <button class="close-btn" type="button" onclick="closeGameModal()">Close</button>
+      </div>
+      <div id="gameModalBody"></div>
+    </div>
+  </div>
+
   <!-- Drawer Sheet UI -->
   <div class="modal-bg bottom" id="sheetModal" onclick="if(event.target===this)closeSheet()">
     <div class="sheet">
@@ -807,18 +826,20 @@
     const WAGER_KEY = 'betx_wager_state_v1';
     const TX_KEY = 'betx_transactions_v1';
     const CAT_KEY = 'betx_admin_categories_v1';
+    const GAMES_CATALOG_KEY = 'betx_games_catalog_v1';
+    const FEATURED_LOBBY_KEY = 'betx_featured_lobby_v1';
     const USDT_INR_RATE = 88;
     const PRESETS = [200, 500, 1000, 5000];
     const GIFT_CODES = [{ code: 'NAVNEET CRIMINAL', amount: 50000 }];
     const ADMIN_CATEGORIES = ['All Games', 'Cricket', 'Games For You', 'Trending Games'];
 
     const ALL_GAMES = [
-      { title: 'Aviator', category: 'Trending Games', players: 137 },
-      { title: 'Chicken Cross', category: 'Games For You', players: 265 },
-      { title: 'BetX CricketX', category: 'Cricket', players: 461 },
-      { title: 'Mines', category: 'All Games', players: 204 },
-      { title: 'Tower Rush', category: 'Games For You', players: 118 },
-      { title: 'Plinko', category: 'Trending Games', players: 154 }
+      { title: 'Aviator', category: 'Trending Games', players: 137, rtp: 97.0, url: '' },
+      { title: 'Chicken Cross', category: 'Games For You', players: 265, rtp: 96.5, url: './chicken_road.html' },
+      { title: 'BetX CricketX', category: 'Cricket', players: 461, rtp: 97.2, url: '' },
+      { title: 'Mines', category: 'All Games', players: 204, rtp: 98.0, url: '' },
+      { title: 'Tower Rush', category: 'Games For You', players: 118, rtp: 96.0, url: '' },
+      { title: 'Plinko', category: 'Trending Games', players: 154, rtp: 97.5, url: '' }
     ];
 
     const WAGER_USERS = ['Rohan**', 'Ankit**', 'Hidden', 'Vikram**', 'Karan**', 'Hidden', 'Aman**', 'Surya**', 'Nikhil**'];
@@ -874,7 +895,7 @@
     function persistCurrentAccountBalance() {
       if (!currentUser) return;
       const accounts = loadAccounts();
-      if (!accounts[currentUser]) accounts[currentUser] = { password: '', balance: 0, vault: 0, wagered: 0, required: 0, ref: '' };
+      if (!accounts[currentUser]) accounts[currentUser] = { password: '', balance: 0, vault: 0, wagered: 0, required: 0, status: 'Active', vip: 'VIP 1', ref: '' };
       accounts[currentUser].balance = uiBalance;
       accounts[currentUser].vault = vaultBalance;
       accounts[currentUser].wagered = wagerState.wagered;
@@ -899,7 +920,7 @@
       const accounts = loadAccounts();
       if (accounts[username]) { if (msg) msg.textContent = 'Username already exists. Sign in instead.'; return; }
 
-      accounts[username] = { password: pass, balance: 0, vault: 0, wagered: 0, required: 0, ref };
+      accounts[username] = { password: pass, balance: 0, vault: 0, wagered: 0, required: 0, status: 'Active', vip: 'VIP 1', ref };
       saveAccounts(accounts);
 
       currentUser = username;
@@ -921,6 +942,7 @@
       const accounts = loadAccounts();
       const acc = accounts[username];
       if (!acc || acc.password !== pass) { if (msg) msg.textContent = 'Invalid username or password.'; return; }
+      if (acc.status === 'Suspended') { if (msg) msg.textContent = 'Account is suspended.'; return; }
 
       currentUser = username;
       localStorage.setItem(SESSION_KEY, currentUser);
@@ -937,7 +959,7 @@
       currentUser = 'demoplayer';
       localStorage.setItem(SESSION_KEY, currentUser);
       const accounts = loadAccounts();
-      accounts[currentUser] = { password: '', balance: 10000, vault: 0, wagered: 0, required: 0, ref: '' };
+      accounts[currentUser] = { password: '', balance: 10000, vault: 0, wagered: 0, required: 0, status: 'Active', vip: 'VIP 1', ref: '' };
       saveAccounts(accounts);
       userProfile = { name: 'DemoPlayer', email: 'demo@betx.local', photo: userProfile.photo || '' };
       saveProfile();
@@ -960,6 +982,29 @@
       catch (_) {}
       return [...ADMIN_CATEGORIES];
     }
+    function getUserGamesCatalog() {
+      let catalog = ALL_GAMES;
+      try {
+        const saved = JSON.parse(localStorage.getItem(GAMES_CATALOG_KEY) || 'null');
+        if (Array.isArray(saved) && saved.length) {
+          catalog = saved.filter(g => g && g.active !== false);
+        }
+      } catch (_) {}
+
+      let lobby = [];
+      try {
+        const rawLobby = JSON.parse(localStorage.getItem(FEATURED_LOBBY_KEY) || 'null');
+        if (Array.isArray(rawLobby)) lobby = rawLobby;
+      } catch (_) {}
+
+      if (!lobby.length) return catalog;
+      const rank = new Map(lobby.map((t, i) => [String(t).toLowerCase(), i]));
+      return [...catalog].sort((a, b) => {
+        const ra = rank.has(String(a.title).toLowerCase()) ? rank.get(String(a.title).toLowerCase()) : 999;
+        const rb = rank.has(String(b.title).toLowerCase()) ? rank.get(String(b.title).toLowerCase()) : 999;
+        return ra - rb;
+      });
+    }
     function renderCategoryPills() {
       const box = document.getElementById('categoryPills');
       if (!box) return;
@@ -980,7 +1025,16 @@
 
     function loadTransactions() { try { const arr = JSON.parse(localStorage.getItem(TX_KEY) || '[]'); return Array.isArray(arr) ? arr : []; } catch (_) { return []; } }
     function saveTransactions() { localStorage.setItem(TX_KEY, JSON.stringify(transactions)); }
-    function addTransaction(type, amount, method, ref) { transactions.unshift({ type, amount, method, ref, status: 'Pending', time: nowTime() }); saveTransactions(); }
+    function addTransaction(type, amount, method, ref, proofData = '') {
+      transactions.unshift({
+        user: currentUser || userProfile.name || 'Guest',
+        type, amount, method, ref,
+        proofData: proofData || '',
+        status: 'Pending',
+        time: nowTime()
+      });
+      saveTransactions();
+    }
 
     function loadProfile() {
       try { const saved = JSON.parse(localStorage.getItem(PROFILE_KEY) || 'null'); if (saved && typeof saved === 'object') return { name: saved.name || 'Guest', email: saved.email || 'guest@betx.local', photo: saved.photo || '' }; }
@@ -996,7 +1050,8 @@
     }
 
     function makeRandomWager() {
-      const game = ALL_GAMES[Math.floor(Math.random() * ALL_GAMES.length)].title;
+      const catalog = getUserGamesCatalog();
+      const game = (catalog[Math.floor(Math.random() * catalog.length)] || ALL_GAMES[0]).title;
       const user = WAGER_USERS[Math.floor(Math.random() * WAGER_USERS.length)];
       const bet = WAGER_AMOUNTS[Math.floor(Math.random() * WAGER_AMOUNTS.length)];
       const won = Math.random() > 0.48;
@@ -1034,17 +1089,77 @@
     function showHomePage() { pageMode = 'home'; document.getElementById('dockHome')?.classList.add('active-dock'); document.getElementById('dockGames')?.classList.remove('active-dock'); renderMainView(); }
     function showAllGamesPage() { pageMode = 'games'; document.getElementById('dockHome')?.classList.remove('active-dock'); document.getElementById('dockGames')?.classList.add('active-dock'); renderMainView(); }
 
+    function renderGameTile(g, topSet) {
+      const isTop = topSet.has(String(g.title).toLowerCase());
+      return `
+        <div class="game-tile" onclick="launchGame('${escapeHtml(g.title)}')">
+          ${isTop ? '<span class="top-badge">★ TOP</span>' : ''}
+          <strong>${escapeHtml(g.title)}</strong>
+          <span>${escapeHtml(g.category || 'All Games')}</span>
+          <small>• ${Number(g.players || 120)} playing</small>
+        </div>
+      `;
+    }
+
     function renderMainView() {
-      const box = document.getElementById('mainView'); const wagersSec = document.getElementById('liveWagersSection'); const q = (document.getElementById('searchInput')?.value || '').trim().toLowerCase();
+      const box = document.getElementById('mainView');
+      const wagersSec = document.getElementById('liveWagersSection');
+      const q = (document.getElementById('searchInput')?.value || '').trim().toLowerCase();
+      const catalog = getUserGamesCatalog();
+      let lobby = [];
+      try { const raw = JSON.parse(localStorage.getItem(FEATURED_LOBBY_KEY) || '[]'); if (Array.isArray(raw)) lobby = raw; } catch (_) {}
+      const topSet = new Set(lobby.map(t => String(t).toLowerCase()));
+
       if (pageMode === 'games') {
         if (wagersSec) wagersSec.style.display = 'none';
-        const list = ALL_GAMES.filter(g => !q || g.title.toLowerCase().includes(q) || g.category.toLowerCase().includes(q));
-        box.innerHTML = `<h2 id="sectionHeading">All Games</h2><p>${list.length} games available</p><div class="games-grid">${list.map(g => `<div class="game-tile"><strong>${escapeHtml(g.title)}</strong><span>${escapeHtml(g.category)}</span><small>• ${g.players} playing</small></div>`).join('')}</div>`;
+        const list = catalog.filter(g => !q || `${g.title} ${g.category}`.toLowerCase().includes(q));
+        box.innerHTML = `<h2 id="sectionHeading">All Games</h2><p>${list.length} games available</p><div class="games-grid">${list.map(g => renderGameTile(g, topSet)).join('')}</div>`;
       } else {
         if (wagersSec) wagersSec.style.display = 'block';
-        const filtered = ALL_GAMES.filter(g => (activeCategory === 'All Games' || g.category === activeCategory) && (!q || g.title.toLowerCase().includes(q) || g.category.toLowerCase().includes(q)));
-        box.innerHTML = `<h2 id="sectionHeading">${escapeHtml(activeCategory)}</h2><p>${filtered.length} games in this category</p><div class="games-grid">${filtered.map(g => `<div class="game-tile"><strong>${escapeHtml(g.title)}</strong><span>${escapeHtml(g.category)}</span><small>• ${g.players} playing</small></div>`).join('')}</div>`;
+        const filtered = catalog.filter(g => (activeCategory === 'All Games' || g.category === activeCategory) && (!q || `${g.title} ${g.category}`.toLowerCase().includes(q)));
+        box.innerHTML = `<h2 id="sectionHeading">${escapeHtml(activeCategory)}</h2><p>${filtered.length} games in this category</p><div class="games-grid">${filtered.map(g => renderGameTile(g, topSet)).join('')}</div>`;
       }
+    }
+
+    function launchGame(title) {
+      const game = getUserGamesCatalog().find(g => g.title === title);
+      if (!game) return;
+      document.getElementById('gameModalTitle').textContent = game.title;
+      const body = document.getElementById('gameModalBody');
+      if (game.url) {
+        body.innerHTML = `<iframe class="launcher-frame" id="gameIframe" src="${escapeHtml(game.url)}"></iframe>`;
+        const frame = document.getElementById('gameIframe');
+        frame.addEventListener('load', () => {
+          frame.contentWindow?.postMessage({ type: 'BETX_WALLET_SYNC', balance: uiBalance, currency: 'INR', user: currentUser || 'Guest' }, '*');
+        });
+      } else {
+        body.innerHTML = `
+          <p style="color:var(--muted);font-size:13px;margin-bottom:10px;">
+            Category: <strong style="color:var(--text);">${escapeHtml(game.category || 'All Games')}</strong> · RTP: <strong style="color:var(--green);">${Number(game.rtp ?? 97).toFixed(1)}%</strong>
+          </p>
+          <button class="btn btn-green" type="button" onclick="placeQuickBet('${escapeHtml(game.title)}', 100)">Place ₹100 Test Bet</button>
+        `;
+      }
+      document.getElementById('gameModal').classList.add('open');
+    }
+    function closeGameModal() {
+      document.getElementById('gameModal').classList.remove('open');
+      document.getElementById('gameModalBody').innerHTML = '';
+    }
+    function placeQuickBet(gameTitle, stake) {
+      if (uiBalance < stake) { alert('Insufficient balance.'); return; }
+      const won = Math.random() > 0.5;
+      const mult = won ? 1.8 : 0;
+      const payout = won ? stake * mult : 0;
+      setUIbalance(uiBalance - stake + payout);
+      wagerState.wagered += stake;
+      saveWagerState();
+      playerStats.totalBets += 1;
+      if (payout > playerStats.biggestWin) playerStats.biggestWin = payout;
+      const entry = { game: gameTitle, user: currentUser || 'Guest', bet: stake, mult, payout, won };
+      myWagers.unshift(entry);
+      liveWagers.unshift(entry);
+      renderLiveWagers();
     }
 
     function openHistoryModal(tab) { closeMenu(); switchHistoryTab(tab || 'transactions'); document.getElementById('historyModal').classList.add('open'); }
@@ -1061,8 +1176,9 @@
     function switchSettingsTab(tab) {
       settingsTab = tab; document.getElementById('setTabUser').classList.toggle('active', tab === 'user'); document.getElementById('setTabGame').classList.toggle('active', tab === 'game'); document.getElementById('setTabMore').classList.toggle('active', tab === 'more');
       const body = document.getElementById('setBody');
+      const catalog = getUserGamesCatalog();
       if (tab === 'user') body.innerHTML = `<div class="set-kv"><div class="set-kv-row"><span>User</span><span>${escapeHtml(userProfile.name)}</span></div><div class="set-kv-row"><span>Balance</span><span style="color:var(--green);">${formatINR(uiBalance)}</span></div><div class="set-kv-row"><span>Vault</span><span>${formatINR(vaultBalance)}</span></div><div class="set-kv-row"><span>Ref</span><span>—</span></div></div><input class="set-input" id="curPass" type="password" placeholder="Current password" /><input class="set-input" id="newPass" type="password" placeholder="New password" /><input class="set-input" id="confPass" type="password" placeholder="Confirm password" /><button class="set-btn-blue" type="button" onclick="updatePasswordUI()">Update Password</button><div class="set-status" id="setStatus"></div>`;
-      else if (tab === 'game') body.innerHTML = `<p style="font-size:12px;color:var(--muted);margin-bottom:8px;">All Games (${ALL_GAMES.length})</p><div class="games-grid" style="margin-top:0;">${ALL_GAMES.map(g => `<div class="game-tile"><strong>${escapeHtml(g.title)}</strong><span>${escapeHtml(g.category)}</span><small>• ${g.players} playing</small></div>`).join('')}</div>`;
+      else if (tab === 'game') body.innerHTML = `<p style="font-size:12px;color:var(--muted);margin-bottom:8px;">All Games (${catalog.length})</p><div class="games-grid" style="margin-top:0;">${catalog.map(g => `<div class="game-tile" onclick="closeSettingsModal();launchGame('${escapeHtml(g.title)}')"><strong>${escapeHtml(g.title)}</strong><span>${escapeHtml(g.category || 'All Games')}</span><small>• ${Number(g.players || 120)} playing</small></div>`).join('')}</div>`;
       else body.innerHTML = `<div style="display:grid;gap:8px;"><button class="btn btn-green" type="button" onclick="closeSettingsModal(); openSheet('Wallet');">Open Wallet</button><button class="btn btn-blue" type="button" onclick="closeSettingsModal(); openSheet('Vault');">Open Vault</button><button class="mini-btn" style="padding:11px;" type="button" onclick="closeSettingsModal(); openGiftModal();">Redeem Gift Code</button><button class="mini-btn" style="padding:11px;" type="button" onclick="closeSettingsModal(); openReferModal();">Refer &amp; Earn</button></div>`;
     }
     function updatePasswordUI() { const n = document.getElementById('newPass')?.value || ''; const c = document.getElementById('confPass')?.value || ''; const st = document.getElementById('setStatus'); if (!n || n !== c) { if (st) st.textContent = 'New passwords do not match.'; return; } if (st) st.textContent = 'Password updated.'; }
@@ -1168,7 +1284,7 @@
       if (wgState.rail === 'upi' && !/^\d{12}$/.test(utr)) { setWgStatus('Enter a valid 12-digit numeric UTR.', true); return; }
       if (!wgState.screenshotData) { setWgStatus('Payment screenshot is required. Deposit blocked.', true); return; }
 
-      addTransaction('Deposit', amt, wgState.method, utr);
+      addTransaction('Deposit', amt, wgState.method, utr, wgState.screenshotData);
       setUIbalance(uiBalance + amt);
       wagerState.required += amt; saveWagerState();
       persistCurrentAccountBalance();
@@ -1260,6 +1376,31 @@
     function closeSheet() { document.getElementById('sheetModal').classList.remove('open'); }
 
     document.addEventListener('click', (e) => { if (!e.target.closest('.top-right') && !e.target.closest('#profileMenu')) closeMenu(); });
+
+    window.addEventListener('message', (e) => {
+      const d = e.data || {};
+      if (d.type === 'BETX_WALLET_DELTA' && Number.isFinite(Number(d.delta))) {
+        setUIbalance(uiBalance + Number(d.delta));
+      }
+    });
+
+    window.addEventListener('storage', (e) => {
+      if (e.key === CAT_KEY) {
+        categories = loadCategories();
+        if (!categories.includes(activeCategory)) activeCategory = categories[0] || 'All Games';
+        renderCategoryPills();
+      }
+      if (e.key === CAT_KEY || e.key === GAMES_CATALOG_KEY || e.key === FEATURED_LOBBY_KEY) {
+        renderMainView();
+      }
+      if (e.key === ACCOUNTS_KEY || e.key === SESSION_KEY || e.key === VAULT_KEY) {
+        currentUser = localStorage.getItem(SESSION_KEY) || '';
+        vaultBalance = loadVaultBalance();
+        uiBalance = loadSessionBalance();
+        document.getElementById('walletBalance').textContent = formatINR(uiBalance);
+        syncHeaderAvatar();
+      }
+    });
 
     uiBalance = loadSessionBalance();
     document.getElementById('walletBalance').textContent = formatINR(uiBalance);
