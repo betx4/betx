@@ -140,18 +140,27 @@
     }
 
     .chicken {
-      position: absolute; bottom: 16px; left: 0; width: 64px; height: 64px;
+      position: absolute; bottom: 16px; left: 0; width: 68px; height: 68px;
       transform: translateX(var(--x, 20px));
       transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
       pointer-events: none; z-index: 5; transform-origin: 50% 90%;
+    }
+    .chicken img,
+    .chicken svg.chicken-fallback {
+      width: 100%; height: 100%; object-fit: contain; display: block;
     }
     .chicken.idle { animation: idleBreathe 1.8s ease-in-out infinite; }
     .chicken.idle .wing { animation: wingIdle 1.8s ease-in-out infinite; transform-origin: 28px 48px; }
     .chicken.hop { animation: hopArc 0.34s cubic-bezier(0.2, 0.9, 0.3, 1); }
     .chicken.hop .wing { animation: wingFlap 0.34s ease; transform-origin: 28px 48px; }
+    .chicken.hop img { animation: spriteTilt 0.34s ease; }
     .chicken.win { animation: winBounce 0.54s ease 2; }
     .chicken.shake { animation: failShake 0.42s ease; }
 
+    @keyframes spriteTilt {
+      0%, 100% { transform: rotate(0deg); }
+      45% { transform: rotate(-8deg) scale(1.06); }
+    }
     @keyframes idleBreathe {
       0%, 100% { transform: translateX(var(--x, 20px)) scaleY(1); }
       50% { transform: translateX(var(--x, 20px)) scaleY(1.035); }
@@ -233,18 +242,28 @@
     </div>
 
     <div class="track" id="track"></div>
-    <svg class="chicken idle" id="chicken" viewBox="0 0 80 80" aria-hidden="true">
-      <ellipse cx="40" cy="51" rx="22" ry="17" fill="#f8fafc" />
-      <circle cx="53" cy="34" r="14" fill="#f8fafc" />
-      <path d="M44 21 C47 11, 56 12, 56 21 C62 17, 65 24, 58 28 Z" fill="#ef4444" />
-      <polygon points="65,35 76,39 65,44" fill="#f59e0b" />
-      <ellipse cx="56" cy="33" rx="6.2" ry="7.2" fill="#fef08a" stroke="#1e293b" stroke-width="2" />
-      <circle cx="58" cy="33" r="2.7" fill="#0f172a" />
-      <circle cx="55" cy="48" r="3.4" fill="#ef4444" />
-      <path class="wing" d="M27 48 Q14 40 20 56 Q27 60 34 54 Z" fill="#e2e8f0" />
-      <rect x="33" y="65" width="4.5" height="10" rx="2" fill="#f59e0b" />
-      <rect x="46" y="65" width="4.5" height="10" rx="2" fill="#f59e0b" />
-    </svg>
+
+    <div class="chicken idle" id="chicken" aria-hidden="true">
+      <img
+        id="chickenSprite"
+        src="./chicken.png"
+        alt=""
+        onload="this.dataset.loaded='1'; this.nextElementSibling.style.display='none';"
+        onerror="this.style.display='none';"
+      />
+      <svg class="chicken-fallback" viewBox="0 0 80 80">
+        <ellipse cx="40" cy="51" rx="22" ry="17" fill="#f8fafc" />
+        <circle cx="53" cy="34" r="14" fill="#f8fafc" />
+        <path d="M44 21 C47 11, 56 12, 56 21 C62 17, 65 24, 58 28 Z" fill="#ef4444" />
+        <polygon points="65,35 76,39 65,44" fill="#f59e0b" />
+        <ellipse cx="56" cy="33" rx="6.2" ry="7.2" fill="#fef08a" stroke="#1e293b" stroke-width="2" />
+        <circle cx="58" cy="33" r="2.7" fill="#0f172a" />
+        <circle cx="55" cy="48" r="3.4" fill="#ef4444" />
+        <path class="wing" d="M27 48 Q14 40 20 56 Q27 60 34 54 Z" fill="#e2e8f0" />
+        <rect x="33" y="65" width="4.5" height="10" rx="2" fill="#f59e0b" />
+        <rect x="46" y="65" width="4.5" height="10" rx="2" fill="#f59e0b" />
+      </svg>
+    </div>
   </main>
 
   <section class="dock">
