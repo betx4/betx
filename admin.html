@@ -15,491 +15,632 @@
       --blue: #2563eb;
       --green: #00e701;
       --amber: #f5b942;
-      --red: #ef4444;
+      --rose: #fb7185;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
-    body { background: var(--bg); color: var(--text); min-height: 100vh; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; padding-bottom: 48px; }
 
+    /* Topbar */
     .topbar {
-      position: sticky; top: 0; z-index: 50;
-      display: flex; align-items: center; justify-content: space-between; gap: 10px;
-      padding: 12px 14px; background: #0c1420; border-bottom: 1px solid var(--line);
+      position: sticky; top: 0; z-index: 40;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      padding: 10px 14px; background: rgba(8,13,20,0.96); backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--line);
     }
-    .top-left { display: flex; align-items: center; gap: 10px; }
-    .hamb {
-      width: 36px; height: 36px; border-radius: 9px; border: 1px solid var(--line);
-      background: var(--panel); color: var(--text); font-size: 18px; cursor: pointer;
+    .top-left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; flex: 1; min-width: 240px; }
+    .icon-btn {
+      width: 34px; height: 34px; border-radius: 8px; border: 1px solid var(--line);
+      background: var(--panel); color: var(--text); font-size: 16px; cursor: pointer;
+      display: grid; place-items: center;
     }
-    .brand { font-size: 18px; font-weight: 800; display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+    .brand { display: flex; align-items: center; gap: 6px; font-size: 16px; font-weight: 800; }
     .live-pill {
-      background: rgba(37,99,235,0.2); color: #60a5fa; border: 1px solid rgba(96,165,250,0.35);
-      font-size: 10px; font-weight: 800; padding: 4px 8px; border-radius: 6px; letter-spacing: 0.4px;
+      font-size: 10px; font-weight: 900; letter-spacing: 0.4px;
+      padding: 3px 7px; border-radius: 6px;
+      background: rgba(37,99,235,0.22); border: 1px solid rgba(59,130,246,0.5); color: #93c5fd;
     }
-    .top-right { display: flex; align-items: center; gap: 10px; }
-    .held { text-align: right; font-size: 12px; line-height: 1.15; }
-    .held strong { display: block; font-size: 13px; color: var(--text); }
-    .held span { color: var(--muted); font-size: 10px; }
+    .top-search {
+      flex: 1; min-width: 180px; max-width: 300px;
+      padding: 7px 11px; border-radius: 8px; border: 1px solid var(--line);
+      background: #0b121c; color: var(--text); font-size: 12px; outline: none;
+    }
+    .top-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .chip-tag {
+      font-size: 11px; font-weight: 700; padding: 5px 9px; border-radius: 8px;
+      background: var(--panel); border: 1px solid var(--line); color: var(--muted);
+    }
+    .held-box { text-align: right; line-height: 1.15; }
+    .held-amt { font-size: 12px; font-weight: 800; color: var(--text); }
+    .held-sub { font-size: 10px; color: var(--muted); }
     .conn-pill {
-      background: rgba(0,231,1,0.12); color: var(--green); border: 1px solid rgba(0,231,1,0.35);
-      font-size: 11px; font-weight: 800; padding: 6px 10px; border-radius: 999px; white-space: nowrap;
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 5px 9px; border-radius: 999px;
+      background: rgba(0,231,1,0.1); border: 1px solid rgba(0,231,1,0.35);
+      color: var(--green); font-size: 11px; font-weight: 800;
     }
-    .conn-pill.off { background: rgba(239,68,68,0.15); color: #fca5a5; border-color: rgba(239,68,68,0.4); }
+    .conn-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); }
 
-    .shell { display: flex; min-height: calc(100vh - 61px); }
-    .sidebar {
-      width: 260px; background: #0d1520; border-right: 1px solid var(--line);
-      padding: 14px 10px; flex-shrink: 0; display: flex; flex-direction: column; gap: 4px;
+    /* Drawer */
+    .drawer-bg {
+      display: none; position: fixed; inset: 0; z-index: 60;
+      background: rgba(0,0,0,0.72); backdrop-filter: blur(2px);
+    }
+    .drawer-bg.open { display: flex; }
+    .drawer {
+      width: 280px; max-width: 85vw; height: 100%;
+      background: #0b111a; border-right: 1px solid var(--line);
+      padding: 14px 12px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px;
+    }
+    .drawer-head {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 4px 6px 12px; border-bottom: 1px solid var(--line); margin-bottom: 6px;
     }
     .nav-btn {
-      width: 100%; display: flex; align-items: center; justify-content: space-between;
-      padding: 12px 14px; border-radius: 10px; border: 1px solid transparent;
-      background: none; color: var(--muted); font-size: 14px; font-weight: 700;
-      cursor: pointer; text-align: left;
+      width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 11px 12px; border-radius: 10px; border: 1px solid transparent;
+      background: none; color: var(--text); font-size: 13px; font-weight: 700;
+      text-align: left; cursor: pointer;
     }
-    .nav-btn span.lbl { display: flex; align-items: center; gap: 10px; }
-    .nav-btn.active { background: var(--panel); border-color: var(--line); color: var(--text); }
-    .nav-btn:hover { color: var(--text); background: rgba(255,255,255,0.03); }
-    .badge {
-      background: #422b08; color: var(--amber); font-size: 11px; font-weight: 800;
-      padding: 2px 7px; border-radius: 999px;
-    }
-
-    @media (max-width: 820px) {
-      .sidebar {
-        position: fixed; top: 61px; bottom: 0; left: -270px; z-index: 60;
-        transition: left 0.2s ease; box-shadow: 12px 0 32px rgba(0,0,0,0.6);
-      }
-      .sidebar.open { left: 0; }
-      .backdrop { display: none; position: fixed; inset: 0; top: 61px; background: rgba(0,0,0,0.55); z-index: 55; }
-      .backdrop.open { display: block; }
+    .nav-btn:hover { background: var(--panel); }
+    .nav-btn.active { background: var(--panel-2); border-color: #2f4664; color: #fff; }
+    .nav-count {
+      font-size: 11px; font-weight: 900; padding: 2px 7px; border-radius: 6px;
+      background: rgba(245,185,66,0.18); color: var(--amber);
     }
 
-    .main { flex: 1; padding: 16px; max-width: 960px; width: 100%; margin: 0 auto; display: grid; gap: 14px; align-content: start; }
-    .sec { display: none; gap: 14px; }
-    .sec.active { display: grid; }
-    .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
-    .card h2 { font-size: 16px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
-    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
-    .stat { background: var(--panel-2); border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
-    .stat small { color: var(--muted); font-size: 12px; display: block; margin-bottom: 6px; }
-    .stat strong { font-size: 20px; }
-
-    label { display: block; font-size: 12px; color: var(--muted); margin: 10px 0 4px; }
-    input, select {
-      width: 100%; padding: 11px; border-radius: 9px; border: 1px solid var(--line);
-      background: var(--bg); color: var(--text); font-size: 14px;
+    /* Main Content */
+    .wrap { max-width: 1160px; margin: 0 auto; padding: 14px; display: grid; gap: 12px; }
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    .stat-card {
+      background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px;
+      display: grid; gap: 6px;
     }
-    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .stat-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .stat-top small { font-size: 12px; color: var(--muted); font-weight: 700; }
+    .stat-badge {
+      font-size: 10px; font-weight: 800; padding: 2px 7px; border-radius: 999px;
+      background: rgba(142,160,181,0.14); color: var(--muted);
+    }
+    .stat-card strong { font-size: 20px; font-weight: 800; color: var(--text); }
+    .stat-card strong.green { color: var(--green); }
+    .stat-card span.hint { font-size: 11px; color: var(--muted); }
+
+    .card { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 14px; display: grid; gap: 12px; }
+    .card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .card-head h2 { font-size: 15px; font-weight: 800; }
+    .card-sub { font-size: 11px; color: var(--muted); font-weight: 600; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .input, .select {
+      flex: 1; min-width: 130px; padding: 9px 11px; border-radius: 9px;
+      border: 1px solid var(--line); background: #0b121c; color: var(--text);
+      font-size: 12px; font-weight: 700; outline: none;
+    }
     .btn {
-      width: 100%; padding: 11px; border-radius: 9px; border: none;
-      font-weight: 800; font-size: 14px; cursor: pointer; margin-top: 10px;
+      padding: 8px 12px; border-radius: 9px; border: none;
+      font-size: 11px; font-weight: 800; cursor: pointer; white-space: nowrap;
     }
-    .btn-green { background: var(--green); color: #052205; }
     .btn-blue { background: var(--blue); color: #fff; }
-    .btn-red { background: var(--red); color: #fff; }
-    .btn-dark { background: var(--panel-2); color: var(--text); border: 1px solid var(--line); }
+    .btn-green { background: var(--green); color: #052205; }
+    .btn-amber { background: var(--amber); color: #241800; }
+    .btn-red { background: rgba(251,113,133,0.16); color: var(--rose); border: 1px solid rgba(251,113,133,0.4); }
+    .btn-ghost { background: var(--panel-2); color: var(--text); border: 1px solid var(--line); }
 
-    .list-row {
-      display: flex; justify-content: space-between; align-items: center; gap: 10px;
-      padding: 10px 0; border-bottom: 1px solid var(--line);
+    .gw-grid { display: grid; grid-template-columns: repeat(4, minmax(120px, 1fr)); gap: 8px; }
+    @media (max-width: 720px) { .gw-grid { grid-template-columns: 1fr 1fr; } }
+
+    .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: #0b121c; }
+    table { width: 100%; border-collapse: collapse; min-width: 720px; font-size: 12px; }
+    th {
+      text-align: left; color: var(--muted); font-size: 11px; font-weight: 700;
+      padding: 10px 12px; border-bottom: 1px solid var(--line); white-space: nowrap;
     }
-    .list-row:last-child { border-bottom: none; }
-    .list-row img { width: 42px; height: 54px; object-fit: cover; border-radius: 7px; background: var(--bg); }
-    .info { flex: 1; min-width: 0; }
-    .info strong { display: block; font-size: 14px; }
-    .info small { color: var(--muted); font-size: 12px; word-break: break-all; }
-    .actions { display: flex; gap: 6px; }
-    .actions button { padding: 6px 10px; border-radius: 7px; border: none; font-size: 12px; font-weight: 700; cursor: pointer; }
-    .mono { font-family: monospace; font-size: 12px; color: var(--green); white-space: pre-wrap; margin-top: 8px; }
+    td {
+      padding: 10px 12px; border-bottom: 1px solid rgba(35,51,73,0.45);
+      color: var(--text); font-weight: 700; white-space: nowrap; vertical-align: middle;
+    }
+    tr:last-child td { border-bottom: none; }
+    .vip-pill {
+      display: inline-block; padding: 2px 7px; border-radius: 6px; font-size: 10px; font-weight: 800;
+      background: rgba(245,185,66,0.15); color: var(--amber); border: 1px solid rgba(245,185,66,0.35);
+    }
+    .rtp-pill {
+      display: inline-block; padding: 2px 7px; border-radius: 6px; font-size: 10px; font-weight: 800;
+      background: rgba(0,231,1,0.12); color: var(--green); border: 1px solid rgba(0,231,1,0.3);
+    }
+    .st-active, .st-completed { color: var(--green); font-weight: 800; }
+    .st-suspended, .st-rejected { color: var(--rose); font-weight: 800; }
+    .st-pending { color: var(--amber); font-weight: 800; }
+    .pill-type {
+      display: inline-block; padding: 2px 7px; border-radius: 6px; font-size: 10px; font-weight: 800;
+      background: rgba(0,231,1,0.14); color: var(--green);
+    }
+    .pill-type.withdraw { background: rgba(245,185,66,0.16); color: var(--amber); }
+    .proof-thumb { width: 42px; height: 28px; object-fit: cover; border-radius: 5px; border: 1px solid var(--line); cursor: pointer; }
+
+    .lobby-bar {
+      display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+      background: #0b121c; border: 1px solid var(--line); border-radius: 12px; padding: 10px;
+    }
+    .lobby-empty {
+      text-align: center; padding: 22px 12px; color: var(--muted); font-size: 12px;
+      background: #0b121c; border: 1px dashed var(--line); border-radius: 12px;
+    }
+
+    .list { display: grid; gap: 8px; }
+    .item {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      background: #0b121c; border: 1px solid var(--line); border-radius: 12px; padding: 12px;
+    }
+    .item strong { display: block; font-size: 13px; }
+    .item small { font-size: 11px; color: var(--muted); }
+    .chat-box {
+      max-height: 300px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px;
+      background: #0b121c; border: 1px solid var(--line); border-radius: 12px; padding: 12px;
+    }
+    .msg { max-width: 82%; padding: 9px 12px; border-radius: 10px; font-size: 13px; line-height: 1.4; }
+    .msg.user { align-self: flex-start; background: var(--panel-2); border: 1px solid var(--line); }
+    .msg.bot { align-self: flex-end; background: var(--blue); color: #fff; }
+    .toast { font-size: 12px; color: var(--green); font-weight: 700; min-height: 16px; }
+
+    /* Modals */
+    .modal-bg { display: none; position: fixed; inset: 0; z-index: 90; background: rgba(0,0,0,0.82); align-items: center; justify-content: center; padding: 14px; }
+    .modal-bg.open { display: flex; }
+    .modal-card { width: 100%; max-width: 420px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 16px; display: grid; gap: 10px; }
+    .modal-card img { width: 100%; max-height: 70vh; object-fit: contain; border-radius: 10px; background: #080d14; }
+    .label { display: block; font-size: 11px; color: var(--muted); font-weight: 700; margin-bottom: 4px; }
   </style>
 </head>
 <body>
   <header class="topbar">
     <div class="top-left">
-      <button class="hamb" onclick="toggleSidebar()">☰</button>
-      <div class="brand">🛡️ BetX Admin <span class="live-pill">LIVE SERVER</span></div>
+      <button class="icon-btn" type="button" onclick="toggleDrawer()" title="Menu">☰</button>
+      <div class="brand">🛡 BetX Admin</div>
+      <span class="live-pill">LIVE SERVER</span>
+      <input class="top-search" id="globalSearch" type="search" placeholder="Search users, transactions, UTR numbers..." oninput="renderSec()" />
     </div>
     <div class="top-right">
-      <div class="held"><strong id="totalHeld">₹0.00</strong><span>Total Held</span></div>
-      <div class="conn-pill off" id="connPill">● Connecting</div>
+      <span class="chip-tag">Admin: Superuser</span>
+      <div class="held-box">
+        <div class="held-amt" id="totalHeldAmt">₹0.00</div>
+        <div class="held-sub">Total Held</div>
+      </div>
+      <span class="conn-pill"><span class="conn-dot"></span>Connected</span>
+      <button class="btn btn-ghost" type="button" onclick="exportSnapshot()">Export</button>
     </div>
   </header>
 
-  <div class="backdrop" id="backdrop" onclick="toggleSidebar(false)"></div>
-
-  <div class="shell">
-    <aside class="sidebar" id="sidebar">
-      <button class="nav-btn active" onclick="showTab('dashboard', this)"><span class="lbl">⊞ Dashboard</span></button>
-      <button class="nav-btn" onclick="showTab('deposits', this)"><span class="lbl">📥 Deposits &amp; Withdrawals</span><span class="badge" id="pendingBadge">0</span></button>
-      <button class="nav-btn" onclick="showTab('users', this)"><span class="lbl">👥 Users Directory</span></button>
-      <button class="nav-btn" onclick="showTab('featured', this)"><span class="lbl">⭐ Featured Lobby</span></button>
-      <button class="nav-btn" onclick="showTab('games', this)"><span class="lbl">🎮 Games Catalog</span></button>
-      <button class="nav-btn" onclick="showTab('categories', this)"><span class="lbl">🏷️ Categories</span></button>
-      <button class="nav-btn" onclick="showTab('gifts', this)"><span class="lbl">🎁 Gift Codes &amp; Promos</span></button>
-      <button class="nav-btn" onclick="showTab('gateways', this)"><span class="lbl">💳 Payment Gateways</span></button>
-      <button class="nav-btn" onclick="showTab('p2p', this)"><span class="lbl">📢 P2P Ads</span></button>
-      <button class="nav-btn" onclick="showTab('risk', this)"><span class="lbl">🛡️ Risk Control</span></button>
-      <button class="nav-btn" onclick="showTab('settings', this)"><span class="lbl">⚙️ Settings &amp; Config</span></button>
+  <div class="drawer-bg" id="drawerBg" onclick="if(event.target===this)closeDrawer()">
+    <aside class="drawer">
+      <div class="drawer-head">
+        <strong>Admin Menu</strong>
+        <button class="icon-btn" type="button" onclick="closeDrawer()">✕</button>
+      </div>
+      <button class="nav-btn active" data-sec="dashboard" onclick="goSec('dashboard')">⊞ Dashboard</button>
+      <button class="nav-btn" data-sec="payments" onclick="goSec('payments')">
+        <span>⬇ Deposits &amp; Withdrawals</span>
+        <span class="nav-count" id="drawerPending">0</span>
+      </button>
+      <button class="nav-btn" data-sec="users" onclick="goSec('users')">👥 Users Directory</button>
+      <button class="nav-btn" data-sec="lobby" onclick="goSec('lobby')">★ Featured Lobby</button>
+      <button class="nav-btn" data-sec="games" onclick="goSec('games')">🎮 Games Catalog</button>
+      <button class="nav-btn" data-sec="categories" onclick="goSec('categories')">🏷 Categories</button>
+      <button class="nav-btn" data-sec="gifts" onclick="goSec('gifts')">🎁 Gift Codes &amp; Promos</button>
+      <button class="nav-btn" data-sec="gateways" onclick="goSec('gateways')">💳 Payment Gateways</button>
+      <button class="nav-btn" data-sec="p2p" onclick="goSec('p2p')">📢 P2P Ads</button>
+      <button class="nav-btn" data-sec="risk" onclick="goSec('risk')">🛡 Risk Control</button>
+      <button class="nav-btn" data-sec="settings" onclick="goSec('settings')">⚙ Settings &amp; Config</button>
+      <button class="nav-btn" data-sec="support" onclick="goSec('support')">💬 Live Support</button>
     </aside>
-
-    <main class="main">
-      <!-- DASHBOARD -->
-      <section class="sec active" id="tab-dashboard">
-        <div class="card">
-          <h2>Admin Auth (Firebase)</h2>
-          <div id="authStatus" style="font-size:13px;color:var(--muted);margin-bottom:8px;">Signed out</div>
-          <div class="row">
-            <div><label>Admin Email</label><input id="admEmail" type="email" placeholder="admin@betx.app" /></div>
-            <div><label>Password</label><input id="admPass" type="password" placeholder="••••••" /></div>
-          </div>
-          <div class="row">
-            <button class="btn btn-green" onclick="signInAdmin()">Sign In</button>
-            <button class="btn btn-dark" onclick="signOutAdmin()">Sign Out</button>
-          </div>
-        </div>
-
-        <div class="stats">
-          <div class="stat"><small>Active Games</small><strong id="statGames">0</strong></div>
-          <div class="stat"><small>Pending Requests</small><strong id="statPending">0</strong></div>
-          <div class="stat"><small>Users</small><strong id="statUsers">0</strong></div>
-          <div class="stat"><small>Engine Status</small><strong id="statEngine" style="color:var(--green)">Checking...</strong></div>
-        </div>
-      </section>
-
-      <!-- DEPOSITS & WITHDRAWALS -->
-      <section class="sec" id="tab-deposits">
-        <div class="card">
-          <h2>Deposits &amp; Withdrawals (/betx/requests)</h2>
-          <div id="requestsList"><p style="color:var(--muted);font-size:13px;">Sign in as admin to load requests.</p></div>
-        </div>
-      </section>
-
-      <!-- USERS DIRECTORY -->
-      <section class="sec" id="tab-users">
-        <div class="card">
-          <h2>Update User Balance (Render API)</h2>
-          <label>Admin Secret (from Render ENV)</label>
-          <input id="uSecret" type="password" placeholder="ADMIN_SECRET" />
-          <label>Firebase User UID</label>
-          <input id="uUid" placeholder="Paste user UID" />
-          <label>Amount (+ add / - deduct)</label>
-          <input id="uDelta" type="number" placeholder="500" />
-          <button class="btn btn-green" onclick="updateUserBal()">Update Balance</button>
-          <div id="uLog" class="mono"></div>
-        </div>
-        <div class="card">
-          <h2>Users Directory (/users)</h2>
-          <div id="usersList"><p style="color:var(--muted);font-size:13px;">Waiting for data...</p></div>
-        </div>
-      </section>
-
-      <!-- FEATURED LOBBY -->
-      <section class="sec" id="tab-featured">
-        <div class="card">
-          <h2>Featured Lobby</h2>
-          <div id="featuredList"><p style="color:var(--muted);font-size:13px;">Enabled games from /betx/games appear here.</p></div>
-        </div>
-      </section>
-
-      <!-- GAMES CATALOG -->
-      <section class="sec" id="tab-games">
-        <div class="card">
-          <h2>Add New Game</h2>
-          <div class="row">
-            <div><label>Game ID</label><input id="gId" placeholder="mines" /></div>
-            <div><label>Game Title</label><input id="gTitle" placeholder="Mines" /></div>
-          </div>
-          <div class="row">
-            <div>
-              <label>Category</label>
-              <select id="gCat">
-                <option>All Games</option>
-                <option>Games For You</option>
-                <option>Trending Games</option>
-              </select>
-            </div>
-            <div><label>Players Count</label><input id="gPlayers" type="number" value="120" /></div>
-          </div>
-          <label>Game File URL</label>
-          <input id="gUrl" placeholder="./games/mines.html" />
-          <label>Thumbnail URL</label>
-          <input id="gThumb" placeholder="./assets/mines.png" />
-          <button class="btn btn-green" onclick="addGame()">+ Add Game to Lobby</button>
-        </div>
-
-        <div class="card">
-          <h2>Live Games Catalog (/betx/games)</h2>
-          <div id="gamesList"><p style="color:var(--muted);font-size:13px;">Loading...</p></div>
-        </div>
-      </section>
-
-      <!-- CATEGORIES -->
-      <section class="sec" id="tab-categories">
-        <div class="card">
-          <h2>Categories (/betx/categories)</h2>
-          <div class="row">
-            <input id="catName" placeholder="New category name" />
-            <button class="btn btn-blue" style="margin-top:0" onclick="addCategory()">Add</button>
-          </div>
-          <div id="categoriesList" style="margin-top:10px;"></div>
-        </div>
-      </section>
-
-      <!-- GIFT CODES -->
-      <section class="sec" id="tab-gifts">
-        <div class="card">
-          <h2>Gift Codes (/betx/giftCodes)</h2>
-          <div class="row">
-            <input id="giftCode" placeholder="BETX100" />
-            <input id="giftAmt" type="number" placeholder="100" />
-          </div>
-          <button class="btn btn-green" onclick="addGiftCode()">Create Gift Code</button>
-          <div id="giftsList" style="margin-top:10px;"></div>
-        </div>
-      </section>
-
-      <!-- GATEWAYS -->
-      <section class="sec" id="tab-gateways">
-        <div class="card">
-          <h2>Payment Gateways (/betx/gateways)</h2>
-          <div class="row">
-            <input id="gwName" placeholder="UPI / USDT BEP-20" />
-            <input id="gwDetail" placeholder="wallet or upi id" />
-          </div>
-          <button class="btn btn-blue" onclick="saveGateway()">Save Gateway</button>
-          <div id="gatewaysList" style="margin-top:10px;"></div>
-        </div>
-      </section>
-
-      <!-- P2P ADS -->
-      <section class="sec" id="tab-p2p">
-        <div class="card">
-          <h2>P2P Ads (/payx/ads)</h2>
-          <div id="p2pList"><p style="color:var(--muted);font-size:13px;">Loading P2P ads...</p></div>
-        </div>
-      </section>
-
-      <!-- RISK CONTROL -->
-      <section class="sec" id="tab-risk">
-        <div class="card">
-          <h2>Risk Control</h2>
-          <div id="riskList"><p style="color:var(--muted);font-size:13px;">No flagged users.</p></div>
-        </div>
-      </section>
-
-      <!-- SETTINGS & CONFIG -->
-      <section class="sec" id="tab-settings">
-        <div class="card">
-          <h2>Render Auto-Run Engine Controls</h2>
-          <label>Render Backend URL</label>
-          <input id="sUrl" value="https://betx-1aoe.onrender.com" />
-          <label>Admin Secret</label>
-          <input id="sSecret" type="password" placeholder="ADMIN_SECRET" />
-          <div class="row">
-            <button class="btn btn-green" onclick="sendEngine({ autoRun: true })">Start Auto-Run</button>
-            <button class="btn btn-red" onclick="sendEngine({ autoRun: false })">Pause Auto-Run</button>
-          </div>
-          <div class="row">
-            <div><label>House Edge (0.03 = 3%)</label><input id="sEdge" type="number" step="0.01" value="0.03" /></div>
-            <div><label>Force Next Crash Point</label><input id="sForce" type="number" step="0.01" placeholder="Optional" /></div>
-          </div>
-          <button class="btn btn-blue" onclick="applyEngine()">Apply Settings</button>
-          <div id="logBox" class="mono"></div>
-        </div>
-      </section>
-    </main>
   </div>
 
-  <script type="module">
-    import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
-    import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-    import { getDatabase, ref, onValue, set, update, remove, push } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js';
+  <main class="wrap">
+    <section class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-top"><small>Total Users</small><span class="stat-badge">Live</span></div>
+        <strong id="kpiUsers">0</strong>
+        <span class="hint">Live directory sync</span>
+      </div>
+      <div class="stat-card">
+        <div class="stat-top"><small>Pending Deposits</small><span class="stat-badge" id="badgeDepPending">0 Pending</span></div>
+        <strong id="kpiPendingDep">₹0.00</strong>
+        <span class="hint">Atomic UTR check</span>
+      </div>
+      <div class="stat-card">
+        <div class="stat-top"><small>Pending Withdrawals</small><span class="stat-badge" id="badgeWdPending">0 Pending</span></div>
+        <strong id="kpiPendingWd">₹0.00</strong>
+        <span class="hint">Hold + refund guard</span>
+      </div>
+      <div class="stat-card">
+        <div class="stat-top"><small>Total Platform Balance</small><span class="stat-badge">RTDB</span></div>
+        <strong class="green" id="kpiTotalBal">₹0.00 INR</strong>
+        <span class="hint">Firebase RTDB + localStorage</span>
+      </div>
+    </section>
 
-    const RENDER_URL = 'https://betx-1aoe.onrender.com';
-    const firebaseConfig = {
-      apiKey: "AIzaSyBdC-Z3k41yf6O4qGNlYRMKS0ANmaeyy5E",
-      authDomain: "betx-3bf7e.firebaseapp.com",
-      databaseURL: "https://betx-3bf7e-default-rtdb.asia-southeast1.firebasedatabase.app",
-      projectId: "betx-3bf7e",
-      storageBucket: "betx-3bf7e.firebasestorage.app",
-      messagingSenderId: "1000990297727",
-      appId: "1:1000990297727:web:5ed2313d2b78c6279af94a"
-    };
+    <section class="card" id="secPanel"></section>
+    <div class="toast" id="adminToast"></div>
+  </main>
 
-    const app = initializeApp(firebaseConfig);
-    const auth = getAuth(app);
-    const db = getDatabase(app);
+  <!-- Edit User Modal -->
+  <div class="modal-bg" id="editUserModal" onclick="if(event.target===this)closeEditUserModal()">
+    <div class="modal-card">
+      <div class="card-head">
+        <h2 id="editUserTitle">Edit User</h2>
+        <button class="btn btn-ghost" type="button" onclick="closeEditUserModal()">Close</button>
+      </div>
+      <div><label class="label">VIP Tier</label><select class="select" id="editVip" style="width:100%;"><option>VIP 1</option><option>VIP 2</option><option>VIP 3</option></select></div>
+      <div><label class="label">Balance (INR)</label><input class="input" id="editBal" type="number" step="0.01" style="width:100%;" /></div>
+      <div><label class="label">Vault (INR)</label><input class="input" id="editVault" type="number" step="0.01" style="width:100%;" /></div>
+      <div><label class="label">Status</label><select class="select" id="editStatus" style="width:100%;"><option>Active</option><option>Suspended</option></select></div>
+      <button class="btn btn-green" type="button" onclick="saveEditedUser()">Save User</button>
+    </div>
+  </div>
 
-    const setConn = (ok, label) => {
-      const el = document.getElementById('connPill');
-      el.textContent = `● ${label}`;
-      el.classList.toggle('off', !ok);
-    };
+  <!-- Edit Game Modal -->
+  <div class="modal-bg" id="editGameModal" onclick="if(event.target===this)closeEditGameModal()">
+    <div class="modal-card">
+      <div class="card-head">
+        <h2 id="editGameTitle">Edit Game</h2>
+        <button class="btn btn-ghost" type="button" onclick="closeEditGameModal()">Close</button>
+      </div>
+      <div><label class="label">RTP (%)</label><input class="input" id="editRtp" type="number" step="0.1" min="50" max="99.9" style="width:100%;" /></div>
+      <div><label class="label">Runs Count</label><input class="input" id="editRuns" type="number" min="0" style="width:100%;" /></div>
+      <div><label class="label">Total Bets Count</label><input class="input" id="editBets" type="number" min="0" style="width:100%;" /></div>
+      <div><label class="label">Wagered Volume (INR)</label><input class="input" id="editWagered" type="number" min="0" step="0.01" style="width:100%;" /></div>
+      <button class="btn btn-green" type="button" onclick="saveEditedGame()">Save Game</button>
+    </div>
+  </div>
 
-    onValue(ref(db, '.info/connected'), (snap) => {
-      if (snap.val()) setConn(true, 'Connected');
-    });
+  <!-- Analyse Game Modal -->
+  <div class="modal-bg" id="analyseGameModal" onclick="if(event.target===this)closeAnalyseGameModal()">
+    <div class="modal-card">
+      <div class="card-head">
+        <h2 id="analyseGameTitle">Analyse Game</h2>
+        <button class="btn btn-ghost" type="button" onclick="closeAnalyseGameModal()">Close</button>
+      </div>
+      <div id="analyseGameBody" class="list"></div>
+    </div>
+  </div>
 
-    const checkEngine = async () => {
-      try {
-        const res = await fetch(`${RENDER_URL}/health`);
-        const d = await res.json();
-        const st = document.getElementById('statEngine');
-        st.textContent = d.autoRun ? 'AUTO-RUN' : 'PAUSED';
-        st.style.color = d.autoRun ? 'var(--green)' : 'var(--amber)';
-        setConn(true, 'Connected');
-      } catch {
-        const st = document.getElementById('statEngine');
-        st.textContent = 'Offline';
-        st.style.color = 'var(--red)';
-        setConn(false, 'API Offline');
-      }
-    };
-    checkEngine();
-
-    onAuthStateChanged(auth, (user) => {
-      document.getElementById('authStatus').textContent =
-        user ? `Signed in: ${user.email} (UID: ${user.uid})` : 'Signed out';
-    });
-
-    window.signInAdmin = async () => {
-      try {
-        await signInWithEmailAndPassword(auth, admEmail.value.trim(), admPass.value);
-      } catch (e) { alert(e.message); }
-    };
-    window.signOutAdmin = () => signOut(auth).catch(() => {});
-
-    // Games Catalog
-    onValue(ref(db, 'betx/games'), (snap) => {
-      const entries = Object.entries(snap.val() || {});
-      document.getElementById('statGames').textContent = entries.length;
-      const box = document.getElementById('gamesList');
-      const feat = document.getElementById('featuredList');
-      if (!entries.length) {
-        box.innerHTML = '<p style="color:var(--muted);font-size:13px;">No games in /betx/games yet.</p>';
-        feat.innerHTML = '<p style="color:var(--muted);font-size:13px;">No featured games yet.</p>';
-        return;
-      }
-      box.innerHTML = entries.map(([id, g]) => `
-        <div class="list-row">
-          <img src="${g.thumb || ''}" onerror="this.style.opacity='0.2'" />
-          <div class="info"><strong>${g.title || id}</strong><small>${g.category || 'All Games'} · ${g.url || ''}</small></div>
-          <div class="actions">
-            <button style="background:#162233;color:#fff" onclick="toggleGame('${id}', ${g.enabled === false})">${g.enabled === false ? 'Show' : 'Hide'}</button>
-            <button style="background:#ef4444;color:#fff" onclick="deleteGame('${id}')">Del</button>
-          </div>
-        </div>
-      `).join('');
-      feat.innerHTML = entries.filter(([, g]) => g.enabled !== false).map(([id, g]) =>
-        `<div class="list-row"><div class="info"><strong>${g.title || id}</strong><small>${g.category || 'All Games'}</small></div></div>`
-      ).join('');
-    });
-
-    window.addGame = async () => {
-      const id = gId.value.trim().toLowerCase().replace(/[^a-z0-9_-]/g, '');
-      const title = gTitle.value.trim();
-      if (!id || !title) return alert('Enter Game ID and Title');
-      await set(ref(db, `betx/games/${id}`), {
-        title, category: gCat.value, players: Number(gPlayers.value || 0),
-        url: gUrl.value.trim(), thumb: gThumb.value.trim(), enabled: true
-      });
-      gId.value = ''; gTitle.value = '';
-    };
-    window.toggleGame = (id, enabled) => update(ref(db, `betx/games/${id}`), { enabled });
-    window.deleteGame = (id) => { if (confirm(`Delete ${id}?`)) remove(ref(db, `betx/games/${id}`)); };
-
-    // Requests (Deposits & Withdrawals) + Total Held
-    onValue(ref(db, 'betx/requests'), (snap) => {
-      const entries = Object.entries(snap.val() || {});
-      const pending = entries.filter(([, r]) => r.status === 'pending');
-      document.getElementById('pendingBadge').textContent = pending.length;
-      document.getElementById('statPending').textContent = pending.length;
-      const held = pending.reduce((sum, [, r]) => sum + Number(r.amount || 0), 0);
-      document.getElementById('totalHeld').textContent =
-        '₹' + held.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-
-      const box = document.getElementById('requestsList');
-      if (!entries.length) return (box.innerHTML = '<p style="color:var(--muted);font-size:13px;">0 requests.</p>');
-      box.innerHTML = entries.map(([id, r]) => `
-        <div class="list-row">
-          <div class="info"><strong>${r.type || 'req'} · ₹${Number(r.amount || 0)}</strong><small>${r.uid || ''} · ${r.status || 'pending'}</small></div>
-          <div class="actions">
-            <button style="background:#00e701;color:#052205" onclick="resolveReq('${id}','approved')">Approve</button>
-            <button style="background:#ef4444;color:#fff" onclick="resolveReq('${id}','rejected')">Reject</button>
-          </div>
-        </div>
-      `).join('');
-    }, () => {});
-
-    window.resolveReq = (id, status) => update(ref(db, `betx/requests/${id}`), { status });
-
-    // Users Directory
-    onValue(ref(db, 'users'), (snap) => {
-      const entries = Object.entries(snap.val() || {});
-      document.getElementById('statUsers').textContent = entries.length;
-      const box = document.getElementById('usersList');
-      if (!entries.length) return (box.innerHTML = '<p style="color:var(--muted);font-size:13px;">No users visible.</p>');
-      box.innerHTML = entries.map(([uid, u]) => `
-        <div class="list-row">
-          <div class="info"><strong>${u.email || uid}</strong><small>UID: ${uid} · Bal: ₹${Number(u.balance || 0).toFixed(2)}</small></div>
-          <div class="actions"><button style="background:#2563eb;color:#fff" onclick="uUid.value='${uid}';showTab('users',document.querySelectorAll('.nav-btn')[2])">Select</button></div>
-        </div>
-      `).join('');
-    }, () => {});
-
-    // Categories, Gift Codes, Gateways, P2P Ads
-    const bindSimpleList = (path, elId, renderItem) => onValue(ref(db, path), (snap) => {
-      const entries = Object.entries(snap.val() || {});
-      const el = document.getElementById(elId);
-      el.innerHTML = entries.length ? entries.map(renderItem).join('') : '<p style="color:var(--muted);font-size:13px;">Empty.</p>';
-    }, () => {});
-
-    bindSimpleList('betx/categories', 'categoriesList', ([k, v]) => `<div class="list-row"><div class="info"><strong>${v.name || k}</strong></div><button style="background:#ef4444;color:#fff;padding:6px 10px;border:none;border-radius:7px" onclick="remove(ref(db,'betx/categories/${k}'))">Del</button></div>`);
-    bindSimpleList('betx/giftCodes', 'giftsList', ([k, v]) => `<div class="list-row"><div class="info"><strong>${k}</strong><small>₹${v.amount || 0}</small></div></div>`);
-    bindSimpleList('betx/gateways', 'gatewaysList', ([k, v]) => `<div class="list-row"><div class="info"><strong>${v.name || k}</strong><small>${v.detail || ''}</small></div></div>`);
-    bindSimpleList('payx/ads', 'p2pList', ([k, v]) => `<div class="list-row"><div class="info"><strong>${v.title || k}</strong><small>${v.rate || ''}</small></div></div>`);
-
-    window.addCategory = async () => { if (catName.value.trim()) { await push(ref(db, 'betx/categories'), { name: catName.value.trim() }); catName.value = ''; } };
-    window.addGiftCode = async () => { const c = giftCode.value.trim().toUpperCase(); if (c) { await set(ref(db, `betx/giftCodes/${c}`), { amount: Number(giftAmt.value || 0), active: true }); giftCode.value = ''; } };
-    window.saveGateway = async () => { if (gwName.value.trim()) { await push(ref(db, 'betx/gateways'), { name: gwName.value.trim(), detail: gwDetail.value.trim() }); gwName.value = ''; gwDetail.value = ''; } };
-  </script>
+  <!-- Proof Modal -->
+  <div class="modal-bg" id="proofModal" onclick="if(event.target===this)closeProofModal()">
+    <div class="modal-card">
+      <div class="card-head">
+        <h2 id="proofTitle">Payment Proof</h2>
+        <button class="btn btn-ghost" type="button" onclick="closeProofModal()">Close</button>
+      </div>
+      <img id="proofImg" alt="Payment screenshot" />
+    </div>
+  </div>
 
   <script>
-    function toggleSidebar(force) {
-      const s = document.getElementById('sidebar'), b = document.getElementById('backdrop');
-      const open = typeof force === 'boolean' ? force : !s.classList.contains('open');
-      s.classList.toggle('open', open); b.classList.toggle('open', open);
+    const KEYS = {
+      accounts: 'betx_accounts_v1',
+      session: 'betx_session_user_v1',
+      cats: 'betx_admin_categories_v1',
+      tx: 'betx_transactions_v1',
+      gifts: 'betx_gift_codes_v1',
+      usedGifts: 'betx_used_gift_codes_v1',
+      chat: 'betx_live_chat_v1',
+      vault: 'betx_vault_balance_v1',
+      profile: 'betx_user_profile_v1',
+      games: 'betx_games_catalog_v1',
+      lobby: 'betx_featured_lobby_v1',
+      gateways: 'betx_payment_gateways_v1',
+      p2p: 'betx_p2p_ads_v1',
+      risk: 'betx_risk_config_v1'
+    };
+
+    const DEFAULTS = {
+      cats: ['All Games', 'Cricket', 'Games For You', 'Trending Games'],
+      gifts: [{ code: 'NAVNEET CRIMINAL', amount: 50000 }],
+      games: [
+        { title: 'Aviator', category: 'Trending Games', players: 137, rtp: 97.0, runs: 1420, bets: 3890, wagered: 412500, active: true },
+        { title: 'Chicken Cross', category: 'Games For You', players: 265, rtp: 96.5, runs: 2110, bets: 5420, wagered: 298000, active: true },
+        { title: 'BetX CricketX', category: 'Cricket', players: 461, rtp: 97.2, runs: 980, bets: 2610, wagered: 685000, active: true },
+        { title: 'Mines', category: 'All Games', players: 204, rtp: 98.0, runs: 1640, bets: 4100, wagered: 340200, active: true },
+        { title: 'Tower Rush', category: 'Games For You', players: 118, rtp: 96.0, runs: 620, bets: 1290, wagered: 154000, active: true },
+        { title: 'Plinko', category: 'Trending Games', players: 154, rtp: 97.5, runs: 890, bets: 2040, wagered: 221800, active: true }
+      ],
+      lobby: [],
+      gateways: [
+        { rail: 'UPI', subtype: 'UPI', label: 'Upi Shadwkwiw', address: 'shadwkwiw@okaxis' },
+        { rail: 'BEP20', subtype: 'USDT', label: 'Bians 12358999', address: '0x71C9a4E2B8f10d55e91C4A7209B38e6140F2a118' }
+      ],
+      p2p: [
+        { id: 'P2P-101', side: 'BUY', asset: 'USDT', rate: '₹89.50', limit: '₹500 – ₹50,000', active: true },
+        { id: 'P2P-102', side: 'SELL', asset: 'USDT', rate: '₹88.20', limit: '₹1,000 – ₹1,00,000', active: true }
+      ],
+      risk: { wager1x: true, requireUtr: true, requireScreenshot: true, flaggedCount: 0, firebaseProject: 'betx-3bf7e' }
+    };
+
+    let currentSec = 'dashboard';
+    let userFilter = 'all';
+    let userSearch = '';
+    let queueFilter = 'all';
+    let editingUsername = '';
+    let editingGameIndex = -1;
+
+    function readJSON(k, fb) { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v ?? fb; } catch (_) { return fb; } }
+    function readArray(k, fb) { const v = readJSON(k, fb); return Array.isArray(v) ? v : [...fb]; }
+    function writeJSON(k, v) { localStorage.setItem(k, JSON.stringify(v)); }
+    function esc(s) { return String(s ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m])); }
+    function fmtINR(n) { return '₹' + Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+    function toast(msg) { const el = document.getElementById('adminToast'); if (el) el.textContent = msg; }
+
+    function initDefaults() {
+      if (!Array.isArray(readJSON(KEYS.cats, null))) writeJSON(KEYS.cats, DEFAULTS.cats);
+      if (!Array.isArray(readJSON(KEYS.gifts, null))) writeJSON(KEYS.gifts, DEFAULTS.gifts);
+      if (!Array.isArray(readJSON(KEYS.games, null))) writeJSON(KEYS.games, DEFAULTS.games);
+      if (!Array.isArray(readJSON(KEYS.lobby, null))) writeJSON(KEYS.lobby, DEFAULTS.lobby);
+      if (!Array.isArray(readJSON(KEYS.gateways, null))) writeJSON(KEYS.gateways, DEFAULTS.gateways);
+      if (!Array.isArray(readJSON(KEYS.p2p, null))) writeJSON(KEYS.p2p, DEFAULTS.p2p);
+      if (!localStorage.getItem(KEYS.risk)) writeJSON(KEYS.risk, DEFAULTS.risk);
     }
-    function showTab(name, btn) {
-      document.querySelectorAll('.sec').forEach(s => s.classList.remove('active'));
-      document.getElementById('tab-' + name).classList.add('active');
-      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      toggleSidebar(false);
+
+    function toggleDrawer() { document.getElementById('drawerBg').classList.toggle('open'); }
+    function closeDrawer() { document.getElementById('drawerBg').classList.remove('open'); }
+    function goSec(sec) {
+      currentSec = sec;
+      document.querySelectorAll('.drawer .nav-btn').forEach(b => b.classList.toggle('active', b.dataset.sec === sec));
+      closeDrawer();
+      renderSec();
     }
-    async function sendEngine(payload) {
-      const url = document.getElementById('sUrl').value.trim();
-      const secret = document.getElementById('sSecret').value;
-      const res = await fetch(`${url}/api/admin/config`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json', 'x-admin-secret': secret },
-        body: JSON.stringify(payload)
+
+    function refreshHeaderAndKPIs() {
+      const vault = Number(localStorage.getItem(KEYS.vault) || 0);
+      const tx = readArray(KEYS.tx, []);
+      const accounts = readJSON(KEYS.accounts, {});
+      const names = Object.keys(accounts);
+
+      const pendingDep = tx.filter(t => t.type === 'Deposit' && t.status === 'Pending');
+      const pendingWd = tx.filter(t => t.type === 'Withdrawal' && t.status === 'Pending');
+      const depSum = pendingDep.reduce((a, b) => a + Number(b.amount || 0), 0);
+      const wdSum = pendingWd.reduce((a, b) => a + Number(b.amount || 0), 0);
+      const totalBal = names.reduce((sum, u) => sum + Number(accounts[u]?.balance || 0) + Number(accounts[u]?.vault || 0), 0) + vault;
+
+      document.getElementById('totalHeldAmt').textContent = fmtINR(vault);
+      document.getElementById('kpiUsers').textContent = String(names.length);
+      document.getElementById('badgeDepPending').textContent = `${pendingDep.length} Pending`;
+      document.getElementById('kpiPendingDep').textContent = fmtINR(depSum);
+      document.getElementById('badgeWdPending').textContent = `${pendingWd.length} Pending`;
+      document.getElementById('kpiPendingWd').textContent = fmtINR(wdSum);
+      document.getElementById('kpiTotalBal').textContent = `${fmtINR(totalBal)} INR`;
+      document.getElementById('drawerPending').textContent = String(pendingDep.length + pendingWd.length);
+    }
+
+    function renderSec() {
+      refreshHeaderAndKPIs();
+      const panel = document.getElementById('secPanel');
+      if (currentSec === 'dashboard') renderDashboardCombined(panel);
+      else if (currentSec === 'gateways') renderGatewaysPanel(panel);
+      else if (currentSec === 'games') renderGamesPanel(panel);
+      else if (currentSec === 'users') renderUsersPanel(panel);
+      else if (currentSec === 'lobby') renderLobbyPanel(panel);
+      else if (currentSec === 'payments') renderPaymentsPanel(panel);
+      else if (currentSec === 'categories') renderCategoriesPanel(panel);
+      else if (currentSec === 'gifts') renderGiftsPanel(panel);
+      else if (currentSec === 'p2p') renderP2PPanel(panel);
+      else if (currentSec === 'risk') renderRiskPanel(panel);
+      else if (currentSec === 'settings') renderSettingsPanel(panel);
+      else if (currentSec === 'support') renderSupportPanel(panel);
+    }
+
+    function renderDashboardCombined(panel) {
+      panel.innerHTML = '';
+      const gwBox = document.createElement('div'); gwBox.style.display = 'grid'; gwBox.style.gap = '12px';
+      renderGatewaysPanel(gwBox);
+      const gamesBox = document.createElement('div'); gamesBox.style.display = 'grid'; gamesBox.style.gap = '12px'; gamesBox.style.marginTop = '14px';
+      renderGamesPanel(gamesBox);
+      panel.appendChild(gwBox); panel.appendChild(gamesBox);
+    }
+
+    function renderGatewaysPanel(panel) {
+      const gws = readArray(KEYS.gateways, DEFAULTS.gateways);
+      panel.innerHTML = `
+        <div class="card-head"><h2>💳 Payment Gateways</h2></div>
+        <div class="gw-grid">
+          <select class="select" id="gwRail"><option value="UPI">UPI</option><option value="BEP20">BEP20</option><option value="TRC20">TRC20</option></select>
+          <select class="select" id="gwSubtype"><option value="UPI">UPI</option><option value="USDT">USDT</option><option value="INR">INR</option></select>
+          <input class="input" id="gwLabel" type="text" placeholder="Label" />
+          <input class="input" id="gwAddress" type="text" placeholder="UPI ID / Address" />
+        </div>
+        <button class="btn btn-green" style="width:100%;padding:10px;" type="button" onclick="addGateway()">+ Add Gateway</button>
+        <div class="list">
+          ${gws.map((g, i) => `
+            <div class="item">
+              <div><strong>${esc(g.rail || 'UPI')} • ${esc(g.label || 'Gateway')}</strong><small>${esc(g.subtype || 'UPI')} · ${esc(g.address || '')}</small></div>
+              <div class="row">
+                <button class="btn btn-ghost" type="button" onclick="editGateway(${i})">Edit</button>
+                <button class="btn btn-red" type="button" onclick="deleteGateway(${i})">Delete</button>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+    function addGateway() {
+      const rail = document.getElementById('gwRail')?.value || 'UPI';
+      const subtype = document.getElementById('gwSubtype')?.value || 'UPI';
+      const label = (document.getElementById('gwLabel')?.value || '').trim();
+      const address = (document.getElementById('gwAddress')?.value || '').trim();
+      if (!label) { toast('Enter a gateway label.'); return; }
+      const gws = readArray(KEYS.gateways, DEFAULTS.gateways);
+      gws.unshift({ rail, subtype, label, address });
+      writeJSON(KEYS.gateways, gws); toast(`Added gateway "${label}".`); renderSec();
+    }
+    function editGateway(i) {
+      const gws = readArray(KEYS.gateways, DEFAULTS.gateways);
+      const g = gws[i]; if (!g) return;
+      const nextLabel = prompt('Gateway label:', g.label || ''); if (nextLabel === null) return;
+      const nextAddr = prompt('UPI ID / Address:', g.address || ''); if (nextAddr === null) return;
+      g.label = nextLabel.trim() || g.label; g.address = nextAddr.trim();
+      writeJSON(KEYS.gateways, gws); toast('Gateway updated.'); renderSec();
+    }
+    function deleteGateway(i) { const gws = readArray(KEYS.gateways, DEFAULTS.gateways); gws.splice(i, 1); writeJSON(KEYS.gateways, gws); toast('Gateway deleted.'); renderSec(); }
+
+    function renderGamesPanel(panel) {
+      const q = (document.getElementById('globalSearch')?.value || '').trim().toLowerCase();
+      const games = readArray(KEYS.games, DEFAULTS.games).filter(g => !q || `${g.title} ${g.category}`.toLowerCase().includes(q));
+      const cats = readArray(KEYS.cats, DEFAULTS.cats);
+      const count = games.length || 1;
+      const totalRuns = games.reduce((s, g) => s + Number(g.runs || 0), 0);
+      const totalBets = games.reduce((s, g) => s + Number(g.bets || 0), 0);
+      const totalWagered = games.reduce((s, g) => s + Number(g.wagered || 0), 0);
+      const meanRtp = games.reduce((s, g) => s + Number(g.rtp ?? 97), 0) / count;
+      const meanRuns = totalRuns / count;
+      const avgBet = totalBets > 0 ? totalWagered / totalBets : 0;
+
+      panel.innerHTML = `
+        <div class="card-head">
+          <h2>🎮 Games Catalog (RTP &amp; Telemetry)</h2>
+          <span class="card-sub">Mean RTP: <strong>${meanRtp.toFixed(1)}%</strong> · Mean Runs: <strong>${meanRuns.toFixed(1)}</strong> · Avg Bet: <strong>${fmtINR(avgBet)}</strong> · Volume: <strong>${fmtINR(totalWagered)}</strong></span>
+        </div>
+        <div class="row">
+          <input class="input" id="gTitle" type="text" placeholder="Game name" />
+          <select class="select" id="gCat">${cats.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('')}</select>
+          <input class="input" id="gRtp" type="number" step="0.1" min="50" max="99.9" value="97.0" placeholder="RTP %" />
+          <button class="btn btn-green" type="button" onclick="addGame()">Add Game</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Game</th><th>Category</th><th>RTP</th><th>Runs</th><th>Bets</th><th>Wagered</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody>
+              ${games.map((g, i) => `
+                <tr>
+                  <td>${esc(g.title)}</td><td>${esc(g.category)}</td>
+                  <td><span class="rtp-pill">${Number(g.rtp ?? 97).toFixed(1)}%</span></td>
+                  <td>${Number(g.runs || 0).toLocaleString('en-IN')}</td>
+                  <td>${Number(g.bets || 0).toLocaleString('en-IN')}</td>
+                  <td>${fmtINR(g.wagered || 0)}</td>
+                  <td class="${g.active !== false ? 'st-active' : 'st-rejected'}">${g.active !== false ? 'Active' : 'Disabled'}</td>
+                  <td>
+                    <div class="row">
+                      <button class="btn btn-amber" type="button" onclick="openAnalyseGameModal(${i})">Analyse</button>
+                      <button class="btn btn-blue" type="button" onclick="simulateRun(${i})">+1 Run</button>
+                      <button class="btn btn-ghost" type="button" onclick="openEditGameModal(${i})">Edit</button>
+                      <button class="btn btn-red" type="button" onclick="deleteGame(${i})">Delete</button>
+                    </div>
+                  </td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+    function addGame() {
+      const title = (document.getElementById('gTitle')?.value || '').trim();
+      const category = document.getElementById('gCat')?.value || 'All Games';
+      const rtp = Number(document.getElementById('gRtp')?.value || 97);
+      if (!title) return;
+      const games = readArray(KEYS.games, DEFAULTS.games);
+      games.unshift({ title, category, players: 50, rtp, runs: 0, bets: 0, wagered: 0, active: true });
+      writeJSON(KEYS.games, games); toast(`Added "${title}".`); renderSec();
+    }
+    function simulateRun(i) {
+      const games = readArray(KEYS.games, DEFAULTS.games);
+      const g = games[i]; if (!g) return;
+      g.runs = Number(g.runs || 0) + 1; g.bets = Number(g.bets || 0) + 1; g.wagered = Number(g.wagered || 0) + 500;
+      writeJSON(KEYS.games, games); toast(`Simulated run on ${g.title}.`); renderSec();
+    }
+    function openAnalyseGameModal(i) {
+      const games = readArray(KEYS.games, DEFAULTS.games);
+      const g = games[i]; if (!g) return;
+      const rtp = Number(g.rtp ?? 97);
+      const runs = Number(g.runs || 0);
+      const bets = Number(g.bets || 0);
+      const wagered = Number(g.wagered || 0);
+      const edge = Math.max(0, 100 - rtp);
+      const avgBet = bets > 0 ? wagered / bets : 0;
+      const betsPerRun = runs > 0 ? bets / runs : 0;
+      const estHold = wagered * (edge / 100);
+
+      document.getElementById('analyseGameTitle').textContent = `Analyse · ${g.title}`;
+      document.getElementById('analyseGameBody').innerHTML = `
+        <div class="item"><div><strong>RTP &amp; Edge</strong><small>Configured return vs implied house edge</small></div><span class="rtp-pill">${rtp.toFixed(1)}% · ${edge.toFixed(1)}% edge</span></div>
+        <div class="item"><div><strong>Runs Count</strong><small>Total rounds launched</small></div><strong>${runs.toLocaleString('en-IN')}</strong></div>
+        <div class="item"><div><strong>Total Bets &amp; Avg Bet</strong><small>${betsPerRun.toFixed(2)} bets/run</small></div><strong>${bets.toLocaleString('en-IN')} · ${fmtINR(avgBet)}</strong></div>
+        <div class="item"><div><strong>Wagered &amp; Est. Hold</strong><small>Based on ${edge.toFixed(1)}% edge</small></div><strong>${fmtINR(wagered)} · ${fmtINR(estHold)}</strong></div>
+        <div class="row">
+          <button class="btn btn-blue" style="flex:1;" type="button" onclick="simulateRun(${i}); openAnalyseGameModal(${i});">+1 Run</button>
+          <button class="btn btn-ghost" style="flex:1;" type="button" onclick="closeAnalyseGameModal(); openEditGameModal(${i});">Edit Values</button>
+        </div>
+      `;
+      document.getElementById('analyseGameModal').classList.add('open');
+    }
+    function closeAnalyseGameModal() { document.getElementById('analyseGameModal').classList.remove('open'); }
+    function openEditGameModal(i) {
+      const games = readArray(KEYS.games, DEFAULTS.games); const g = games[i]; if (!g) return;
+      editingGameIndex = i;
+      document.getElementById('editGameTitle').textContent = `Edit Game · ${g.title}`;
+      document.getElementById('editRtp').value = Number(g.rtp ?? 97);
+      document.getElementById('editRuns').value = Number(g.runs || 0);
+      document.getElementById('editBets').value = Number(g.bets || 0);
+      document.getElementById('editWagered').value = Number(g.wagered || 0);
+      document.getElementById('editGameModal').classList.add('open');
+    }
+    function closeEditGameModal() { document.getElementById('editGameModal').classList.remove('open'); }
+    function saveEditedGame() {
+      const games = readArray(KEYS.games, DEFAULTS.games); const g = games[editingGameIndex]; if (!g) return;
+      g.rtp = Math.max(50, Math.min(99.9, Number(document.getElementById('editRtp').value || 97)));
+      g.runs = Math.max(0, Number(document.getElementById('editRuns').value || 0));
+      g.bets = Math.max(0, Number(document.getElementById('editBets').value || 0));
+      g.wagered = Math.max(0, Number(document.getElementById('editWagered').value || 0));
+      writeJSON(KEYS.games, games); closeEditGameModal(); toast(`Updated ${g.title}.`); renderSec();
+    }
+    function deleteGame(i) { const games = readArray(KEYS.games, DEFAULTS.games); games.splice(i, 1); writeJSON(KEYS.games, games); renderSec(); }
+
+    function renderUsersPanel(panel) {
+      const topQ = (document.getElementById('globalSearch')?.value || '').trim().toLowerCase();
+      const q = (userSearch || topQ).toLowerCase();
+      const accounts = readJSON(KEYS.accounts, {});
+      const rows = Object.keys(accounts).map(u => ({ user: u, ...(accounts[u] || {}) })).filter(r => {
+        const st = r.status || 'Active';
+        if (userFilter !== 'all' && st !== userFilter) return false;
+        return !q || `${r.user} ${r.vip || 'VIP 1'} ${st}`.toLowerCase().includes(q);
       });
-      document.getElementById('logBox').textContent = JSON.stringify(await res.json(), null, 2);
+      panel.innerHTML = `<div class="card-head"><h2>👥 Users Directory</h2><div class="row"><input class="input" type="search" placeholder="Search users..." value="${esc(userSearch)}" oninput="userSearch=this.value;renderSec()" /><select class="select" style="flex:0;" onchange="userFilter=this.value;renderSec()"><option value="all">All</option><option value="Active">Active</option><option value="Suspended">Suspended</option></select></div></div><div class="table-wrap"><table><thead><tr><th>User</th><th>VIP Tier</th><th>Balance</th><th>Vault</th><th>Status</th><th>Actions</th></tr></thead><tbody>${rows.length?rows.map(r=>{const st=r.status||'Active';return`<tr><td>${esc(r.user)}</td><td><span class="vip-pill">${esc(r.vip||'VIP 1')}</span></td><td>${fmtINR(r.balance||0)}</td><td>${fmtINR(r.vault||0)}</td><td class="${st==='Suspended'?'st-suspended':'st-active'}">${esc(st)}</td><td><button class="btn btn-ghost" onclick="openEditUserModal('${esc(r.user)}')">Edit</button></td></tr>`;}).join(''):`<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:18px;">No users.</td></tr>`}</tbody></table></div>`;
     }
-    function applyEngine() {
-      const payload = { houseEdge: parseFloat(document.getElementById('sEdge').value) };
-      const f = document.getElementById('sForce').value;
-      if (f) payload.forcedCrashPoint = parseFloat(f);
-      sendEngine(payload);
-    }
-    async function updateUserBal() {
-      const res = await fetch('https://betx-1aoe.onrender.com/api/admin/balance', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-admin-secret': document.getElementById('uSecret').value },
-        body: JSON.stringify({ uid: document.getElementById('uUid').value.trim(), delta: parseFloat(document.getElementById('uDelta').value) })
-      });
-      document.getElementById('uLog').textContent = JSON.stringify(await res.json(), null, 2);
-    }
+    function openEditUserModal(u){editingUsername=u;const a=readJSON(KEYS.accounts,{})[u]||{};document.getElementById('editUserTitle').textContent=`Edit User · ${u}`;document.getElementById('editVip').value=a.vip||'VIP 1';document.getElementById('editBal').value=Number(a.balance||0);document.getElementById('editVault').value=Number(a.vault||0);document.getElementById('editStatus').value=a.status||'Active';document.getElementById('editUserModal').classList.add('open');}
+    function closeEditUserModal(){document.getElementById('editUserModal').classList.remove('open');}
+    function saveEditedUser(){const a=readJSON(KEYS.accounts,{});if(!a[editingUsername])return;a[editingUsername].vip=document.getElementById('editVip').value;a[editingUsername].balance=Math.max(0,Number(document.getElementById('editBal').value||0));a[editingUsername].vault=Math.max(0,Number(document.getElementById('editVault').value||0));a[editingUsername].status=document.getElementById('editStatus').value;writeJSON(KEYS.accounts,a);closeEditUserModal();renderSec();}
+
+    function renderLobbyPanel(panel){const games=readArray(KEYS.games,DEFAULTS.games);const lobby=readArray(KEYS.lobby,DEFAULTS.lobby);panel.innerHTML=`<div class="card-head"><h2>★ Featured Lobby (Top Games)</h2><span class="card-sub">Appears at top of index.html</span></div><div class="lobby-bar"><select class="select" id="lobbyGameSelect">${games.map(g=>`<option value="${esc(g.title)}">${esc(g.title)}</option>`).join('')}</select><button class="btn btn-amber" onclick="addGameToLobby()">+ Add to Top</button></div>${lobby.length?`<div class="list">${lobby.map((t,i)=>`<div class="item"><strong>#${i+1} · ${esc(t)}</strong><button class="btn btn-red" onclick="removeLobby(${i})">Remove</button></div>`).join('')}</div>`:`<div class="lobby-empty">No games in top Featured Lobby yet.</div>`}`;}
+    function addGameToLobby(){const t=(document.getElementById('lobbyGameSelect')?.value||'').trim();if(!t)return;const l=readArray(KEYS.lobby,DEFAULTS.lobby);if(!l.includes(t))l.push(t);writeJSON(KEYS.lobby,l);renderSec();}
+    function removeLobby(i){const l=readArray(KEYS.lobby,DEFAULTS.lobby);l.splice(i,1);writeJSON(KEYS.lobby,l);renderSec();}
+
+    function applyTxApprovalToAccount(entry){if(!entry||entry.status==='Completed'||entry.status==='Approved')return;const a=readJSON(KEYS.accounts,{});const u=entry.user||localStorage.getItem(KEYS.session)||'';if(!u)return;if(!a[u])a[u]={password:'',balance:0,vault:0,wagered:0,required:0,ref:''};const amt=Number(entry.amount||0);if(entry.type==='Deposit'){a[u].balance=Number(a[u].balance||0)+amt;a[u].required=Number(a[u].required||0)+amt;}writeJSON(KEYS.accounts,a);}
+    function setTxDecision(i,d){const tx=readArray(KEYS.tx,[]);const item=tx[i];if(!item)return;if(d==='approve'){applyTxApprovalToAccount(item);item.status='Completed';delete item.proofData;delete item.proofName;delete item.screenshotData;delete item.screenshotName;toast(`Approved #${i+1} and deleted proof.`);}else{item.status='Rejected';toast(`Rejected #${i+1} (proof kept).`);}writeJSON(KEYS.tx,tx);renderSec();}
+    function openProofModal(src,title){if(!src)return;document.getElementById('proofTitle').textContent=title||'Payment Proof';document.getElementById('proofImg').src=src;document.getElementById('proofModal').classList.add('open');}
+    function closeProofModal(){document.getElementById('proofModal').classList.remove('open');}
+    function renderPaymentsPanel(panel){const q=(document.getElementById('globalSearch')?.value||'').trim().toLowerCase();const tx=readArray(KEYS.tx,[]).map((t,idx)=>({t,idx})).filter(({t})=>{if(queueFilter==='deposit'&&t.type!=='Deposit')return false;if(queueFilter==='withdraw'&&t.type!=='Withdrawal')return false;return!q||`${t.user||''} ${t.type||''} ${t.ref||''} ${t.status||''}`.toLowerCase().includes(q);});panel.innerHTML=`<div class="card-head"><h2>↓ Pending Requests Queue</h2><div class="row"><button class="btn ${queueFilter==='all'?'btn-blue':'btn-ghost'}" onclick="queueFilter='all';renderSec()">All</button><button class="btn ${queueFilter==='deposit'?'btn-blue':'btn-ghost'}" onclick="queueFilter='deposit';renderSec()">Deposits</button><button class="btn ${queueFilter==='withdraw'?'btn-blue':'btn-ghost'}" onclick="queueFilter='withdraw';renderSec()">Withdrawals</button></div></div><div class="table-wrap"><table><thead><tr><th>User</th><th>Type</th><th>Amount</th><th>UTR / Ref</th><th>Proof</th><th>Time</th><th>Actions</th></tr></thead><tbody>${tx.length?tx.map(({t,idx})=>{const p=t.proofData||t.screenshotData||'';const st=t.status||'Pending';const cls=(st==='Completed'||st==='Approved')?'st-completed':(st==='Rejected'?'st-rejected':'st-pending');return`<tr><td>${esc(t.user||'Guest')}</td><td><span class="pill-type ${t.type==='Withdrawal'?'withdraw':''}">${esc((t.type||'deposit').toLowerCase())}</span></td><td>${fmtINR(t.amount)}</td><td>${esc(t.ref||'—')}</td><td>${p?`<img class="proof-thumb" src="${p}" onclick="openProofModal('${p}','${esc(t.ref||'Proof')}')" />`:'—'}</td><td>${esc(t.time||'—')}</td><td>${st==='Pending'?`<div class="row"><button class="btn btn-green" onclick="setTxDecision(${idx},'approve')">Approve</button><button class="btn btn-red" onclick="setTxDecision(${idx},'reject')">Reject</button></div>`:`<span class="${cls}">${esc(st)}</span>`}</td></tr>`;}).join(''):`<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:18px;">No requests.</td></tr>`}</tbody></table></div>`;}
+
+    function renderCategoriesPanel(panel){const c=readArray(KEYS.cats,DEFAULTS.cats);panel.innerHTML=`<h2>Categories</h2><div class="row"><input class="input" id="catInput" placeholder="New category" /><button class="btn btn-blue" onclick="addCat()">Add</button></div><div class="list">${c.map((x,i)=>`<div class="item"><strong>${esc(x)}</strong><button class="btn btn-red" onclick="delCat(${i})">Remove</button></div>`).join('')}</div>`;}
+    function addCat(){const n=(document.getElementById('catInput')?.value||'').trim();if(!n)return;const c=readArray(KEYS.cats,DEFAULTS.cats);if(!c.some(x=>x.toLowerCase()===n.toLowerCase()))c.push(n);writeJSON(KEYS.cats,c);renderSec();}
+    function delCat(i){const c=readArray(KEYS.cats,DEFAULTS.cats);c.splice(i,1);writeJSON(KEYS.cats,c.length?c:DEFAULTS.cats);renderSec();}
+
+    function renderGiftsPanel(panel){const g=readArray(KEYS.gifts,DEFAULTS.gifts);const u=readArray(KEYS.usedGifts,[]);panel.innerHTML=`<h2>Gift Codes &amp; Promos</h2><div class="row"><input class="input" id="giftCode" placeholder="CODE" /><input class="input" id="giftAmt" type="number" placeholder="Amount (₹)" /><button class="btn btn-green" onclick="addGift()">Create</button></div><div class="list">${g.map((x,i)=>`<div class="item"><div><strong>${esc(x.code)}</strong><small>${fmtINR(x.amount)} · ${u.includes(x.code)?'Redeemed':'Active'}</small></div><button class="btn btn-red" onclick="delGift(${i})">Delete</button></div>`).join('')}</div>`;}
+    function addGift(){const c=(document.getElementById('giftCode')?.value||'').trim().toUpperCase();const a=Number(document.getElementById('giftAmt')?.value||0);if(!c||a<=0)return;const g=readArray(KEYS.gifts,DEFAULTS.gifts);g.unshift({code:c,amount:a});writeJSON(KEYS.gifts,g);renderSec();}
+    function delGift(i){const g=readArray(KEYS.gifts,DEFAULTS.gifts);g.splice(i,1);writeJSON(KEYS.gifts,g);renderSec();}
+
+    function renderP2PPanel(panel){const ads=readArray(KEYS.p2p,DEFAULTS.p2p);panel.innerHTML=`<h2>P2P Ads</h2><div class="list">${ads.map((a,i)=>`<div class="item"><div><strong>${esc(a.id)} · ${esc(a.side)} ${esc(a.asset)}</strong><small>${esc(a.rate)} · ${esc(a.limit)}</small></div><button class="btn ${a.active?'btn-green':'btn-ghost'}" onclick="toggleP2P(${i})">${a.active?'Live':'Paused'}</button></div>`).join('')}</div>`;}
+    function toggleP2P(i){const ads=readArray(KEYS.p2p,DEFAULTS.p2p);if(!ads[i])return;ads[i].active=!ads[i].active;writeJSON(KEYS.p2p,ads);renderSec();}
+
+    function renderRiskPanel(panel){const r=readJSON(KEYS.risk,DEFAULTS.risk);panel.innerHTML=`<h2>Risk Control</h2><div class="item"><div><strong>1x Wager Lock</strong><small>Block withdrawals until playthrough completes</small></div><button class="btn ${r.wager1x?'btn-green':'btn-ghost'}" onclick="toggleRisk('wager1x')">${r.wager1x?'ON':'OFF'}</button></div><div class="item"><div><strong>Require 12-Digit UTR / TxID</strong><small>Block deposits without reference ID</small></div><button class="btn ${r.requireUtr?'btn-green':'btn-ghost'}" onclick="toggleRisk('requireUtr')">${r.requireUtr?'ON':'OFF'}</button></div><div class="item"><div><strong>Require Payment Screenshot</strong><small>Block deposits without uploaded proof</small></div><button class="btn ${r.requireScreenshot?'btn-green':'btn-ghost'}" onclick="toggleRisk('requireScreenshot')">${r.requireScreenshot?'ON':'OFF'}</button></div>`;}
+    function toggleRisk(k){const r=readJSON(KEYS.risk,DEFAULTS.risk);r[k]=!r[k];writeJSON(KEYS.risk,r);renderSec();}
+
+    function renderSettingsPanel(panel){const r=readJSON(KEYS.risk,DEFAULTS.risk);panel.innerHTML=`<h2>Settings &amp; Config</h2><div class="row"><input class="input" id="cfgProject" value="${esc(r.firebaseProject||'betx-3bf7e')}" /><button class="btn btn-blue" onclick="saveConfig()">Save</button><button class="btn btn-amber" onclick="exportSnapshot()">Export JSON</button></div>`;}
+    function saveConfig(){const r=readJSON(KEYS.risk,DEFAULTS.risk);r.firebaseProject=document.getElementById('cfgProject').value.trim()||'betx-3bf7e';writeJSON(KEYS.risk,r);toast('Saved.');}
+
+    function renderSupportPanel(panel){const chat=readArray(KEYS.chat,[]);panel.innerHTML=`<h2>Live Support Inbox</h2><div class="chat-box">${chat.length?chat.map(m=>`<div class="msg ${m.sender==='user'?'user':'bot'}"><strong>${m.sender==='user'?'User':'Agent'}:</strong> ${esc(m.text)}</div>`).join(''):'<small style="color:var(--muted);">No messages yet.</small>'}</div><div class="row"><input class="input" id="agentMsg" placeholder="Reply to user..." /><button class="btn btn-blue" onclick="sendReply()">Send</button></div>`;}
+    function sendReply(){const text=(document.getElementById('agentMsg')?.value||'').trim();if(!text)return;const chat=readArray(KEYS.chat,[]);chat.push({sender:'bot',text,time:new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})});writeJSON(KEYS.chat,chat);toast('Reply sent.');renderSec();}
+
+    function exportSnapshot(){const snap=Object.fromEntries(Object.entries(KEYS).map(([k,sk])=>[k,readJSON(sk,null)]));const blob=new Blob([JSON.stringify(snap,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='betx-admin-snapshot.json';a.click();URL.revokeObjectURL(url);toast('Exported betx-admin-snapshot.json');}
+
+    window.addEventListener('storage', () => renderSec());
+    initDefaults();
+    renderSec();
   </script>
 </body>
 </html>
