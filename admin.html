@@ -129,7 +129,7 @@
     @media (max-width: 720px) { .gw-grid { grid-template-columns: 1fr 1fr; } }
 
     .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: #0b121c; }
-    table { width: 100%; border-collapse: collapse; min-width: 720px; font-size: 12px; }
+    table { width: 100%; border-collapse: collapse; min-width: 780px; font-size: 12px; }
     th {
       text-align: left; color: var(--muted); font-size: 11px; font-weight: 700;
       padding: 10px 12px; border-bottom: 1px solid var(--line); white-space: nowrap;
@@ -146,6 +146,11 @@
     .rtp-pill {
       display: inline-block; padding: 2px 7px; border-radius: 6px; font-size: 10px; font-weight: 800;
       background: rgba(0,231,1,0.12); color: var(--green); border: 1px solid rgba(0,231,1,0.3);
+    }
+    .url-tag {
+      display: inline-block; max-width: 190px; overflow: hidden; text-overflow: ellipsis;
+      font-size: 10px; color: #93c5fd; background: rgba(37,99,235,0.14);
+      border: 1px solid rgba(59,130,246,0.3); border-radius: 6px; padding: 2px 6px;
     }
     .st-active, .st-completed { color: var(--green); font-weight: 800; }
     .st-suspended, .st-rejected { color: var(--rose); font-weight: 800; }
@@ -185,7 +190,7 @@
     /* Modals */
     .modal-bg { display: none; position: fixed; inset: 0; z-index: 90; background: rgba(0,0,0,0.82); align-items: center; justify-content: center; padding: 14px; }
     .modal-bg.open { display: flex; }
-    .modal-card { width: 100%; max-width: 420px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 16px; display: grid; gap: 10px; }
+    .modal-card { width: 100%; max-width: 440px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 16px; display: grid; gap: 10px; }
     .modal-card img { width: 100%; max-height: 70vh; object-fit: contain; border-radius: 10px; background: #080d14; }
     .label { display: block; font-size: 11px; color: var(--muted); font-weight: 700; margin-bottom: 4px; }
   </style>
@@ -283,6 +288,7 @@
         <h2 id="editGameTitle">Edit Game</h2>
         <button class="btn btn-ghost" type="button" onclick="closeEditGameModal()">Close</button>
       </div>
+      <div><label class="label">Game URL (relative or full)</label><input class="input" id="editGameUrl" type="text" placeholder="./games/chicken_road/chicken_road.html" style="width:100%;" /></div>
       <div><label class="label">RTP (%)</label><input class="input" id="editRtp" type="number" step="0.1" min="50" max="99.9" style="width:100%;" /></div>
       <div><label class="label">Runs Count</label><input class="input" id="editRuns" type="number" min="0" style="width:100%;" /></div>
       <div><label class="label">Total Bets Count</label><input class="input" id="editBets" type="number" min="0" style="width:100%;" /></div>
@@ -335,12 +341,12 @@
       cats: ['All Games', 'Cricket', 'Games For You', 'Trending Games'],
       gifts: [{ code: 'NAVNEET CRIMINAL', amount: 50000 }],
       games: [
-        { title: 'Aviator', category: 'Trending Games', players: 137, rtp: 97.0, runs: 1420, bets: 3890, wagered: 412500, active: true },
-        { title: 'Chicken Cross', category: 'Games For You', players: 265, rtp: 96.5, runs: 2110, bets: 5420, wagered: 298000, active: true },
-        { title: 'BetX CricketX', category: 'Cricket', players: 461, rtp: 97.2, runs: 980, bets: 2610, wagered: 685000, active: true },
-        { title: 'Mines', category: 'All Games', players: 204, rtp: 98.0, runs: 1640, bets: 4100, wagered: 340200, active: true },
-        { title: 'Tower Rush', category: 'Games For You', players: 118, rtp: 96.0, runs: 620, bets: 1290, wagered: 154000, active: true },
-        { title: 'Plinko', category: 'Trending Games', players: 154, rtp: 97.5, runs: 890, bets: 2040, wagered: 221800, active: true }
+        { title: 'Aviator', category: 'Trending Games', players: 137, rtp: 97.0, runs: 1420, bets: 3890, wagered: 412500, active: true, url: './games/aviator/aviator.html' },
+        { title: 'Chicken Cross', category: 'Games For You', players: 265, rtp: 96.5, runs: 2110, bets: 5420, wagered: 298000, active: true, url: './games/chicken_road/chicken_road.html' },
+        { title: 'BetX CricketX', category: 'Cricket', players: 461, rtp: 97.2, runs: 980, bets: 2610, wagered: 685000, active: true, url: '' },
+        { title: 'Mines', category: 'All Games', players: 204, rtp: 98.0, runs: 1640, bets: 4100, wagered: 340200, active: true, url: '' },
+        { title: 'Tower Rush', category: 'Games For You', players: 118, rtp: 96.0, runs: 620, bets: 1290, wagered: 154000, active: true, url: '' },
+        { title: 'Plinko', category: 'Trending Games', players: 154, rtp: 97.5, runs: 890, bets: 2040, wagered: 221800, active: true, url: '' }
       ],
       lobby: [],
       gateways: [
@@ -371,7 +377,24 @@
     function initDefaults() {
       if (!Array.isArray(readJSON(KEYS.cats, null))) writeJSON(KEYS.cats, DEFAULTS.cats);
       if (!Array.isArray(readJSON(KEYS.gifts, null))) writeJSON(KEYS.gifts, DEFAULTS.gifts);
-      if (!Array.isArray(readJSON(KEYS.games, null))) writeJSON(KEYS.games, DEFAULTS.games);
+      if (!Array.isArray(readJSON(KEYS.games, null))) {
+        writeJSON(KEYS.games, DEFAULTS.games);
+      } else {
+        const games = readArray(KEYS.games, DEFAULTS.games);
+        let changed = false;
+        games.forEach(g => {
+          const title = String(g.title || '').toLowerCase();
+          if (!g.url && (title.includes('chicken') || title === 'chicken road')) {
+            g.url = './games/chicken_road/chicken_road.html';
+            changed = true;
+          }
+          if (!g.url && title === 'aviator') {
+            g.url = './games/aviator/aviator.html';
+            changed = true;
+          }
+        });
+        if (changed) writeJSON(KEYS.games, games);
+      }
       if (!Array.isArray(readJSON(KEYS.lobby, null))) writeJSON(KEYS.lobby, DEFAULTS.lobby);
       if (!Array.isArray(readJSON(KEYS.gateways, null))) writeJSON(KEYS.gateways, DEFAULTS.gateways);
       if (!Array.isArray(readJSON(KEYS.p2p, null))) writeJSON(KEYS.p2p, DEFAULTS.p2p);
@@ -481,13 +504,14 @@
 
     function renderGamesPanel(panel) {
       const q = (document.getElementById('globalSearch')?.value || '').trim().toLowerCase();
-      const games = readArray(KEYS.games, DEFAULTS.games).filter(g => !q || `${g.title} ${g.category}`.toLowerCase().includes(q));
+      const allGames = readArray(KEYS.games, DEFAULTS.games);
+      const rows = allGames.map((g, idx) => ({ g, idx })).filter(({ g }) => !q || `${g.title} ${g.category} ${g.url || ''}`.toLowerCase().includes(q));
       const cats = readArray(KEYS.cats, DEFAULTS.cats);
-      const count = games.length || 1;
-      const totalRuns = games.reduce((s, g) => s + Number(g.runs || 0), 0);
-      const totalBets = games.reduce((s, g) => s + Number(g.bets || 0), 0);
-      const totalWagered = games.reduce((s, g) => s + Number(g.wagered || 0), 0);
-      const meanRtp = games.reduce((s, g) => s + Number(g.rtp ?? 97), 0) / count;
+      const count = rows.length || 1;
+      const totalRuns = rows.reduce((s, x) => s + Number(x.g.runs || 0), 0);
+      const totalBets = rows.reduce((s, x) => s + Number(x.g.bets || 0), 0);
+      const totalWagered = rows.reduce((s, x) => s + Number(x.g.wagered || 0), 0);
+      const meanRtp = rows.reduce((s, x) => s + Number(x.g.rtp ?? 97), 0) / count;
       const meanRuns = totalRuns / count;
       const avgBet = totalBets > 0 ? totalWagered / totalBets : 0;
 
@@ -500,15 +524,18 @@
           <input class="input" id="gTitle" type="text" placeholder="Game name" />
           <select class="select" id="gCat">${cats.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('')}</select>
           <input class="input" id="gRtp" type="number" step="0.1" min="50" max="99.9" value="97.0" placeholder="RTP %" />
+          <input class="input" id="gUrl" type="text" placeholder="./games/chicken_road/chicken_road.html" />
           <button class="btn btn-green" type="button" onclick="addGame()">Add Game</button>
         </div>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>Game</th><th>Category</th><th>RTP</th><th>Runs</th><th>Bets</th><th>Wagered</th><th>Status</th><th>Actions</th></tr></thead>
+            <thead><tr><th>Game</th><th>Category</th><th>URL</th><th>RTP</th><th>Runs</th><th>Bets</th><th>Wagered</th><th>Status</th><th>Actions</th></tr></thead>
             <tbody>
-              ${games.map((g, i) => `
+              ${rows.map(({ g, idx }) => `
                 <tr>
-                  <td>${esc(g.title)}</td><td>${esc(g.category)}</td>
+                  <td>${esc(g.title)}</td>
+                  <td>${esc(g.category)}</td>
+                  <td>${g.url ? `<span class="url-tag" title="${esc(g.url)}">${esc(g.url)}</span>` : '<span style="color:var(--muted);">Fallback</span>'}</td>
                   <td><span class="rtp-pill">${Number(g.rtp ?? 97).toFixed(1)}%</span></td>
                   <td>${Number(g.runs || 0).toLocaleString('en-IN')}</td>
                   <td>${Number(g.bets || 0).toLocaleString('en-IN')}</td>
@@ -516,10 +543,11 @@
                   <td class="${g.active !== false ? 'st-active' : 'st-rejected'}">${g.active !== false ? 'Active' : 'Disabled'}</td>
                   <td>
                     <div class="row">
-                      <button class="btn btn-amber" type="button" onclick="openAnalyseGameModal(${i})">Analyse</button>
-                      <button class="btn btn-blue" type="button" onclick="simulateRun(${i})">+1 Run</button>
-                      <button class="btn btn-ghost" type="button" onclick="openEditGameModal(${i})">Edit</button>
-                      <button class="btn btn-red" type="button" onclick="deleteGame(${i})">Delete</button>
+                      ${g.url ? `<a class="btn btn-ghost" href="${esc(g.url)}" target="_blank" rel="noopener">Open</a>` : ''}
+                      <button class="btn btn-amber" type="button" onclick="openAnalyseGameModal(${idx})">Analyse</button>
+                      <button class="btn btn-blue" type="button" onclick="simulateRun(${idx})">+1 Run</button>
+                      <button class="btn btn-ghost" type="button" onclick="openEditGameModal(${idx})">Edit</button>
+                      <button class="btn btn-red" type="button" onclick="deleteGame(${idx})">Delete</button>
                     </div>
                   </td>
                 </tr>
@@ -533,9 +561,10 @@
       const title = (document.getElementById('gTitle')?.value || '').trim();
       const category = document.getElementById('gCat')?.value || 'All Games';
       const rtp = Number(document.getElementById('gRtp')?.value || 97);
+      const url = (document.getElementById('gUrl')?.value || '').trim();
       if (!title) return;
       const games = readArray(KEYS.games, DEFAULTS.games);
-      games.unshift({ title, category, players: 50, rtp, runs: 0, bets: 0, wagered: 0, active: true });
+      games.unshift({ title, category, players: 50, rtp, runs: 0, bets: 0, wagered: 0, active: true, url });
       writeJSON(KEYS.games, games); toast(`Added "${title}".`); renderSec();
     }
     function simulateRun(i) {
@@ -558,6 +587,7 @@
 
       document.getElementById('analyseGameTitle').textContent = `Analyse · ${g.title}`;
       document.getElementById('analyseGameBody').innerHTML = `
+        <div class="item"><div><strong>Launch URL</strong><small>Iframe target for index.html</small></div><span class="url-tag">${esc(g.url || 'Not set')}</span></div>
         <div class="item"><div><strong>RTP &amp; Edge</strong><small>Configured return vs implied house edge</small></div><span class="rtp-pill">${rtp.toFixed(1)}% · ${edge.toFixed(1)}% edge</span></div>
         <div class="item"><div><strong>Runs Count</strong><small>Total rounds launched</small></div><strong>${runs.toLocaleString('en-IN')}</strong></div>
         <div class="item"><div><strong>Total Bets &amp; Avg Bet</strong><small>${betsPerRun.toFixed(2)} bets/run</small></div><strong>${bets.toLocaleString('en-IN')} · ${fmtINR(avgBet)}</strong></div>
@@ -574,6 +604,7 @@
       const games = readArray(KEYS.games, DEFAULTS.games); const g = games[i]; if (!g) return;
       editingGameIndex = i;
       document.getElementById('editGameTitle').textContent = `Edit Game · ${g.title}`;
+      document.getElementById('editGameUrl').value = g.url || '';
       document.getElementById('editRtp').value = Number(g.rtp ?? 97);
       document.getElementById('editRuns').value = Number(g.runs || 0);
       document.getElementById('editBets').value = Number(g.bets || 0);
@@ -583,6 +614,7 @@
     function closeEditGameModal() { document.getElementById('editGameModal').classList.remove('open'); }
     function saveEditedGame() {
       const games = readArray(KEYS.games, DEFAULTS.games); const g = games[editingGameIndex]; if (!g) return;
+      g.url = (document.getElementById('editGameUrl').value || '').trim();
       g.rtp = Math.max(50, Math.min(99.9, Number(document.getElementById('editRtp').value || 97)));
       g.runs = Math.max(0, Number(document.getElementById('editRuns').value || 0));
       g.bets = Math.max(0, Number(document.getElementById('editBets').value || 0));
