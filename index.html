@@ -729,7 +729,7 @@
         <button class="ref-copy-dark" type="button" onclick="copyReferral('refCodeInput', 'Referral code copied.')">Copy</button>
       </div>
       <div class="ref-row">
-        <input class="ref-input" id="refLinkInput" type="text" readonly value="https://adminfine.github.io/Betx/?ref=BETX-GUEST" />
+        <input class="ref-input" id="refLinkInput" type="text" readonly value="https://betx4.github.io/betx/?ref=BETX-GUEST" />
         <button class="ref-copy-blue" type="button" onclick="copyReferral('refLinkInput', 'Referral link copied.')">Copy</button>
       </div>
       <div class="vip-stats" style="margin-bottom:12px;">
@@ -817,6 +817,18 @@
   </div>
 
   <script>
+    const FIREBASE_CONFIG = {
+      apiKey: "AIzaSyBdC-Z3k41yf6O4qGNlYRMKS0ANmaeyy5E",
+      authDomain: "betx-3bf7e.firebaseapp.com",
+      databaseURL: "https://betx-3bf7e-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "betx-3bf7e",
+      storageBucket: "betx-3bf7e.firebasestorage.app",
+      messagingSenderId: "1000990297727",
+      appId: "1:1000990297727:web:5ed2313d2b78c6279af94a"
+    };
+    const RTDB_BASE = FIREBASE_CONFIG.databaseURL.replace(/\/+$/, '');
+    const RTDB_GAMES_URL = `${RTDB_BASE}/betx/games.json`;
+
     const ACCOUNTS_KEY = 'betx_accounts_v1';
     const SESSION_KEY = 'betx_session_user_v1';
     const PROFILE_KEY = 'betx_user_profile_v1';
@@ -834,13 +846,64 @@
     const ADMIN_CATEGORIES = ['All Games', 'Cricket', 'Games For You', 'Trending Games'];
 
     const ALL_GAMES = [
-      { title: 'Aviator', category: 'Trending Games', players: 137, rtp: 97.0, url: '' },
-      { title: 'Chicken Cross', category: 'Games For You', players: 265, rtp: 96.5, url: './chicken_road.html' },
-      { title: 'BetX CricketX', category: 'Cricket', players: 461, rtp: 97.2, url: '' },
-      { title: 'Mines', category: 'All Games', players: 204, rtp: 98.0, url: '' },
-      { title: 'Tower Rush', category: 'Games For You', players: 118, rtp: 96.0, url: '' },
-      { title: 'Plinko', category: 'Trending Games', players: 154, rtp: 97.5, url: '' }
+      { title: 'Aviator', category: 'Trending Games', players: 137, rtp: 97.0, url: './games/aviator/aviator.html' },
+      { title: 'Chicken Road', category: 'Games For You', players: 265, rtp: 96.5, url: './games/chicken_road/chicken_road.html' },
+      { title: 'BetX CricketX', category: 'Cricket', players: 461, rtp: 97.2, url: './games/cricketx/cricketx.html' },
+      { title: 'Mines', category: 'All Games', players: 204, rtp: 98.0, url: './games/mines/mines.html' },
+      { title: 'Tower Rush', category: 'Games For You', players: 118, rtp: 96.0, url: './games/tower_rush/tower_rush.html' },
+      { title: 'Plinko', category: 'Trending Games', players: 154, rtp: 97.5, url: './games/plinko/plinko.html' }
     ];
+
+    function slugifyGame(title) {
+      return String(title || '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+    }
+    function resolveGameUrl(game) {
+      if (game && game.url) return game.url;
+      const slug = slugifyGame(game?.title);
+      if (slug === 'chicken_cross' || slug === 'chicken_road') return './games/chicken_road/chicken_road.html';
+      return slug ? `./games/${slug}/${slug}.html` : '';
+    }
+    function normalizeGamesPayload(raw) {
+      if (!raw) return [];
+      if (Array.isArray(raw)) return raw.filter(Boolean);
+      if (typeof raw === 'object') {
+        return Object.entries(raw).map(([key, val]) => ({
+          id: key,
+          ...(val && typeof val === 'object' ? val : { title: String(val) })
+        }));
+      }
+      return [];
+    }
+    function mergeGamesFromRTDB(remoteRaw) {
+      const list = normalizeGamesPayload(remoteRaw);
+      if (!list.length) return;
+      const normalized = list
+        .filter(g => g && g.title)
+        .map(g => ({ ...g, active: g.active !== false, url: resolveGameUrl(g) }));
+      if (!normalized.length) return;
+      try { localStorage.setItem(GAMES_CATALOG_KEY, JSON.stringify(normalized)); } catch (_) {}
+      renderMainView();
+    }
+    async function syncGamesFromRTDB() {
+      try {
+        const res = await fetch(RTDB_GAMES_URL, { cache: 'no-store' });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data) mergeGamesFromRTDB(data);
+      } catch (_) {}
+    }
+    function startGamesStream() {
+      if (typeof EventSource === 'undefined') return;
+      try {
+        const es = new EventSource(RTDB_GAMES_URL);
+        es.addEventListener('put', (ev) => {
+          const payload = JSON.parse(ev.data || '{}');
+          if (payload.path === '/' && payload.data) mergeGamesFromRTDB(payload.data);
+          else syncGamesFromRTDB();
+        });
+        es.addEventListener('patch', () => syncGamesFromRTDB());
+      } catch (_) {}
+    }
 
     const WAGER_USERS = ['Rohan**', 'Ankit**', 'Hidden', 'Vikram**', 'Karan**', 'Hidden', 'Aman**', 'Surya**', 'Nikhil**'];
     const WAGER_AMOUNTS = [100, 200, 250, 500, 750, 1000, 1500, 2500, 5000, 10000, 15000];
@@ -987,7 +1050,9 @@
       try {
         const saved = JSON.parse(localStorage.getItem(GAMES_CATALOG_KEY) || 'null');
         if (Array.isArray(saved) && saved.length) {
-          catalog = saved.filter(g => g && g.active !== false);
+          catalog = saved
+            .filter(g => g && g.active !== false)
+            .map(g => ({ ...g, url: resolveGameUrl(g) }));
         }
       } catch (_) {}
 
@@ -1124,10 +1189,11 @@
     function launchGame(title) {
       const game = getUserGamesCatalog().find(g => g.title === title);
       if (!game) return;
+      const launchUrl = resolveGameUrl(game);
       document.getElementById('gameModalTitle').textContent = game.title;
       const body = document.getElementById('gameModalBody');
-      if (game.url) {
-        body.innerHTML = `<iframe class="launcher-frame" id="gameIframe" src="${escapeHtml(game.url)}"></iframe>`;
+      if (launchUrl) {
+        body.innerHTML = `<iframe class="launcher-frame" id="gameIframe" src="${escapeHtml(launchUrl)}"></iframe>`;
         const frame = document.getElementById('gameIframe');
         frame.addEventListener('load', () => {
           frame.contentWindow?.postMessage({ type: 'BETX_WALLET_SYNC', balance: uiBalance, currency: 'INR', user: currentUser || 'Guest' }, '*');
@@ -1218,7 +1284,7 @@
     function getReferralCode() { const clean = String(userProfile.name || 'GUEST').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12); return `BETX-${clean || 'GUEST'}`; }
     function openReferModal() {
       closeMenu(); const code = getReferralCode();
-      document.getElementById('refCodeInput').value = code; document.getElementById('refLinkInput').value = `https://adminfine.github.io/Betx/?ref=${code}`;
+      document.getElementById('refCodeInput').value = code; document.getElementById('refLinkInput').value = `https://betx4.github.io/betx/?ref=${code}`;
       document.getElementById('refCount').textContent = String(referralData.referrals); document.getElementById('refEarnings').textContent = formatINR(referralData.earnings);
       document.getElementById('refList').textContent = referralData.items.length ? referralData.items.join(', ') : 'No referrals yet.'; document.getElementById('refStatus').textContent = '';
       document.getElementById('referModal').classList.add('open');
@@ -1408,6 +1474,8 @@
     renderCategoryPills();
     renderMainView();
     initLiveWagers();
+    syncGamesFromRTDB();
+    startGamesStream();
   </script>
 </body>
 </html>
