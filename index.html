@@ -76,17 +76,47 @@
     }
     .pill.active { background: var(--blue); border-color: var(--blue); }
 
+    /* Carousel Poster Lobby */
     .empty-shell {
-      background: var(--panel); border: 1px solid var(--line); border-radius: 18px;
-      padding: 28px 18px; text-align: center;
+      background: transparent; border: none; border-radius: 0;
+      padding: 0; text-align: left;
     }
-    .empty-shell h2 { font-size: 18px; font-weight: 800; margin-bottom: 6px; }
-    .empty-shell p { color: var(--muted); font-size: 14px; }
-
+    .section-block { display: grid; gap: 10px; }
+    .section-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .section-head h2 { font-size: 17px; font-weight: 800; color: var(--text); }
+    .see-all-btn {
+      background: none; border: none; color: var(--muted); font-size: 12px; font-weight: 800; cursor: pointer;
+    }
+    .see-all-btn:hover { color: var(--text); }
+    .shelf-track {
+      display: grid; grid-auto-flow: column; grid-auto-columns: minmax(152px, 166px);
+      gap: 12px; overflow-x: auto; padding-bottom: 6px; scroll-snap-type: x proximity;
+    }
     .games-grid {
-      display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px;
-      margin-top: 10px; text-align: left;
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 12px;
+      margin-top: 4px; text-align: left;
     }
+    .poster-card {
+      position: relative; aspect-ratio: 3 / 4; border-radius: 16px; overflow: hidden;
+      border: 1px solid var(--line); background: var(--panel); cursor: pointer;
+      scroll-snap-align: start; transition: transform 0.16s ease, border-color 0.16s ease;
+    }
+    .poster-card:hover { transform: translateY(-2px); border-color: var(--blue); }
+    .poster-card img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .poster-rank {
+      position: absolute; top: 8px; left: 8px; z-index: 2;
+      padding: 3px 7px; border-radius: 7px; font-size: 11px; font-weight: 900;
+      background: rgba(8,13,20,0.82); color: #fff; border: 1px solid rgba(255,255,255,0.18);
+    }
+    .poster-overlay {
+      position: absolute; inset: auto 0 0 0; z-index: 2; padding: 28px 10px 10px;
+      background: linear-gradient(180deg, transparent 0%, rgba(8,13,20,0.95) 100%);
+      display: grid; gap: 2px;
+    }
+    .poster-overlay strong { font-size: 14px; font-weight: 900; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .poster-overlay span { font-size: 11px; font-weight: 800; color: var(--green); }
+    .live-sync-tag { font-size: 12px; font-weight: 800; color: var(--green); display: inline-flex; align-items: center; gap: 6px; }
+
     .game-tile {
       background: #0b121c; border: 1px solid var(--line); border-radius: 14px;
       padding: 14px; display: grid; gap: 5px; cursor: pointer;
@@ -96,11 +126,6 @@
     .game-tile strong { font-size: 14px; color: var(--text); }
     .game-tile span { font-size: 11px; color: var(--green); font-weight: 700; }
     .game-tile small { font-size: 11px; color: var(--muted); }
-    .top-badge {
-      display: inline-block; width: fit-content; font-size: 10px; font-weight: 800;
-      padding: 2px 7px; border-radius: 999px;
-      background: rgba(245,185,66,0.16); color: var(--amber); border: 1px solid rgba(245,185,66,0.35);
-    }
     .launcher-frame { width: 100%; height: 68vh; border: 1px solid var(--line); border-radius: 12px; background: #080d14; }
 
     /* Live Casino Wagers */
@@ -574,10 +599,7 @@
 
     <div class="pills" id="categoryPills"></div>
 
-    <section class="empty-shell" id="mainView">
-      <h2 id="sectionHeading">All Games</h2>
-      <p>Tap <strong>₹0.00</strong> for <strong>Wallet &amp; Gateway</strong>, <strong>🎮</strong> for <strong>All Games</strong>, or the avatar for <strong>Profile</strong>.</p>
-    </section>
+    <section class="empty-shell" id="mainView"></section>
 
     <!-- Live Casino Wagers -->
     <section class="wagers-card" id="liveWagersSection">
@@ -586,10 +608,13 @@
           <span class="live-dot"></span>
           <span>Live Casino Wagers</span>
         </div>
-        <div class="wagers-tabs">
-          <button class="wagers-tab active" id="wTabAll" type="button" onclick="setWagerTab('all')">All Bets</button>
-          <button class="wagers-tab" id="wTabHigh" type="button" onclick="setWagerTab('high')">High Rollers</button>
-          <button class="wagers-tab" id="wTabMine" type="button" onclick="setWagerTab('mine')">My Bets</button>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+          <span class="live-sync-tag">● Live Sync</span>
+          <div class="wagers-tabs">
+            <button class="wagers-tab active" id="wTabAll" type="button" onclick="setWagerTab('all')">All Bets</button>
+            <button class="wagers-tab" id="wTabHigh" type="button" onclick="setWagerTab('high')">High Rollers</button>
+            <button class="wagers-tab" id="wTabMine" type="button" onclick="setWagerTab('mine')">My Bets</button>
+          </div>
         </div>
       </div>
       <div class="wagers-scroll">
@@ -843,7 +868,7 @@
     const USDT_INR_RATE = 88;
     const PRESETS = [200, 500, 1000, 5000];
     const GIFT_CODES = [{ code: 'NAVNEET CRIMINAL', amount: 50000 }];
-    const ADMIN_CATEGORIES = ['All Games', 'Cricket', 'Games For You', 'Trending Games'];
+    const ADMIN_CATEGORIES = ['All Games', 'Originals', 'Cricket', 'Games For You', 'Trending Games'];
 
     const ALL_GAMES = [
       { title: 'Aviator', category: 'Trending Games', players: 137, rtp: 97.0, url: './games/aviator/aviator.html' },
@@ -903,6 +928,41 @@
         });
         es.addEventListener('patch', () => syncGamesFromRTDB());
       } catch (_) {}
+    }
+
+    function getGameArtwork(title) {
+      const key = String(title || '').toLowerCase();
+      let palette = ['#1d4ed8', '#0f172a', '🎮'];
+      if (key.includes('aviator')) palette = ['#e11d48', '#7f1d1d', '✈️'];
+      else if (key.includes('chicken')) palette = ['#f59e0b', '#78350f', '🐔'];
+      else if (key.includes('mine')) palette = ['#16a34a', '#14532d', '💣'];
+      else if (key.includes('plinko')) palette = ['#eab308', '#713f12', '🟡'];
+      else if (key.includes('cricket')) palette = ['#0284c7', '#0c4a6e', '🏏'];
+      else if (key.includes('tower')) palette = ['#7c3aed', '#3b0764', '🏯'];
+
+      const [c1, c2, icon] = palette;
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="400" viewBox="0 0 300 400">
+        <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${c1}"/><stop offset="100%" stop-color="${c2}"/></linearGradient></defs>
+        <rect width="300" height="400" fill="url(#g)"/>
+        <circle cx="150" cy="155" r="74" fill="rgba(255,255,255,0.12)"/>
+        <text x="150" y="182" text-anchor="middle" font-size="78">${icon}</text>
+        <text x="150" y="292" text-anchor="middle" fill="#ffffff" font-family="system-ui,sans-serif" font-size="26" font-weight="900">${escapeHtml(String(title || '').toUpperCase().slice(0, 14))}</text>
+      </svg>`;
+      return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
+    }
+
+    function renderPosterCard(g, rankNum) {
+      const thumb = g.thumbnail || getGameArtwork(g.title);
+      return `
+        <div class="poster-card" onclick="launchGame('${escapeHtml(g.title)}')">
+          <span class="poster-rank">#${rankNum}</span>
+          <img src="${thumb}" alt="${escapeHtml(g.title)}" loading="lazy" />
+          <div class="poster-overlay">
+            <strong>${escapeHtml(g.title)}</strong>
+            <span>Play →</span>
+          </div>
+        </div>
+      `;
     }
 
     const WAGER_USERS = ['Rohan**', 'Ankit**', 'Hidden', 'Vikram**', 'Karan**', 'Hidden', 'Aman**', 'Surya**', 'Nikhil**'];
@@ -1154,36 +1214,46 @@
     function showHomePage() { pageMode = 'home'; document.getElementById('dockHome')?.classList.add('active-dock'); document.getElementById('dockGames')?.classList.remove('active-dock'); renderMainView(); }
     function showAllGamesPage() { pageMode = 'games'; document.getElementById('dockHome')?.classList.remove('active-dock'); document.getElementById('dockGames')?.classList.add('active-dock'); renderMainView(); }
 
-    function renderGameTile(g, topSet) {
-      const isTop = topSet.has(String(g.title).toLowerCase());
-      return `
-        <div class="game-tile" onclick="launchGame('${escapeHtml(g.title)}')">
-          ${isTop ? '<span class="top-badge">★ TOP</span>' : ''}
-          <strong>${escapeHtml(g.title)}</strong>
-          <span>${escapeHtml(g.category || 'All Games')}</span>
-          <small>• ${Number(g.players || 120)} playing</small>
-        </div>
-      `;
-    }
-
     function renderMainView() {
       const box = document.getElementById('mainView');
       const wagersSec = document.getElementById('liveWagersSection');
       const q = (document.getElementById('searchInput')?.value || '').trim().toLowerCase();
-      const catalog = getUserGamesCatalog();
-      let lobby = [];
-      try { const raw = JSON.parse(localStorage.getItem(FEATURED_LOBBY_KEY) || '[]'); if (Array.isArray(raw)) lobby = raw; } catch (_) {}
-      const topSet = new Set(lobby.map(t => String(t).toLowerCase()));
+      const catalog = getUserGamesCatalog().filter(g => !q || `${g.title} ${g.category}`.toLowerCase().includes(q));
 
       if (pageMode === 'games') {
         if (wagersSec) wagersSec.style.display = 'none';
-        const list = catalog.filter(g => !q || `${g.title} ${g.category}`.toLowerCase().includes(q));
-        box.innerHTML = `<h2 id="sectionHeading">All Games</h2><p>${list.length} games available</p><div class="games-grid">${list.map(g => renderGameTile(g, topSet)).join('')}</div>`;
-      } else {
-        if (wagersSec) wagersSec.style.display = 'block';
-        const filtered = catalog.filter(g => (activeCategory === 'All Games' || g.category === activeCategory) && (!q || `${g.title} ${g.category}`.toLowerCase().includes(q)));
-        box.innerHTML = `<h2 id="sectionHeading">${escapeHtml(activeCategory)}</h2><p>${filtered.length} games in this category</p><div class="games-grid">${filtered.map(g => renderGameTile(g, topSet)).join('')}</div>`;
+        box.className = 'section-block';
+        box.innerHTML = `
+          <div class="section-head">
+            <h2>All Games</h2>
+            <span class="live-sync-tag">${catalog.length} titles</span>
+          </div>
+          <div class="games-grid">${catalog.map((g, i) => renderPosterCard(g, i + 1)).join('')}</div>
+        `;
+        return;
       }
+
+      if (wagersSec) wagersSec.style.display = 'block';
+      box.className = 'empty-shell';
+
+      const groups = activeCategory === 'All Games'
+        ? [
+            { label: 'Originals ›', items: catalog.filter(g => String(g.category || '').toLowerCase() !== 'cricket') },
+            { label: 'Cricket ›', items: catalog.filter(g => String(g.category || '').toLowerCase() === 'cricket') }
+          ].filter(grp => grp.items.length)
+        : [{ label: `${activeCategory} ›`, items: catalog.filter(g => g.category === activeCategory || (activeCategory === 'Originals' && String(g.category || '').toLowerCase() !== 'cricket')) }];
+
+      box.innerHTML = groups.map(grp => `
+        <div class="section-block" style="margin-bottom:18px;">
+          <div class="section-head">
+            <h2>${escapeHtml(grp.label)}</h2>
+            <button class="see-all-btn" type="button" onclick="showAllGamesPage()">See All</button>
+          </div>
+          <div class="shelf-track">
+            ${grp.items.map((g, idx) => renderPosterCard(g, idx + 1)).join('')}
+          </div>
+        </div>
+      `).join('') || '<p style="color:var(--muted);padding:20px 0;">No games match your filter.</p>';
     }
 
     function launchGame(title) {
