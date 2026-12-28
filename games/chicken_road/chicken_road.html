@@ -3,258 +3,385 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BetX — Chicken Road</title>
+  <title>Chicken Road — BetX</title>
   <style>
     :root {
-      --bg: #080d14; --panel: #101926; --panel-2: #162233; --line: #233349;
-      --text: #f3f7fc; --muted: #8ea0b5; --blue: #2563eb; --green: #00e701;
-      --amber: #f5b942; --rose: #fb7185;
+      --bg: #080d14;
+      --panel: #101926;
+      --panel-2: #172336;
+      --line: #263852;
+      --text: #f3f7fc;
+      --muted: #8ea0b5;
+      --green: #00e701;
+      --amber: #f5b942;
+      --blue: #5865f2;
+      --rose: #fb7185;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
-    body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; gap: 12px; padding: 12px; }
-    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; }
-    .brand { display: flex; align-items: center; gap: 8px; font-weight: 900; font-size: 16px; }
-    .pill { font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 999px; background: rgba(245,185,66,0.16); color: var(--amber); border: 1px solid rgba(245,185,66,0.35); }
-    .top-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .bal-chip { padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 800; background: #0b121c; border: 1px solid var(--green); color: var(--green); }
-    .btn { border: none; border-radius: 10px; padding: 9px 14px; font-size: 12px; font-weight: 900; cursor: pointer; }
-    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
-    .btn-ghost { background: var(--panel-2); color: var(--text); border: 1px solid var(--line); }
-    .btn-green { background: var(--green); color: #052205; }
-    .btn-amber { background: var(--amber); color: #241800; }
-
-    .stage {
-      position: relative;
-      background: repeating-linear-gradient(90deg, rgba(255,255,255,0.02) 0 2px, transparent 2px 68px), linear-gradient(180deg, #121d2e 0%, #0d1522 72%, #090e16 100%);
-      border: 1px solid var(--line); border-radius: 18px; padding: 18px 14px 12px; overflow: hidden;
+    body {
+      background: var(--bg); color: var(--text); min-height: 100vh;
+      display: flex; flex-direction: column; overflow: hidden;
     }
-    .stage.shake { animation: stageShake 0.35s ease; }
-    @keyframes stageShake { 0%,100%{transform:translateX(0)} 20%{transform:translateX(-7px)} 40%{transform:translateX(7px)} 60%{transform:translateX(-5px)} 80%{transform:translateX(5px)} }
-    .stage-meta { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 12px; color: var(--muted); margin-bottom: 12px; }
-    .stage-meta strong { color: var(--text); }
-    .track-wrap { overflow-x: auto; padding-bottom: 8px; }
-    .lanes { display: flex; gap: 10px; min-width: max-content; position: relative; padding: 18px 6px 56px; }
-    .lane { position: relative; width: 106px; height: 176px; border-radius: 14px; background: #0b121c; border: 1px dashed #263852; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 12px 8px 10px; flex-shrink: 0; }
-    .lane.passed { border-style: solid; border-color: rgba(0,231,1,0.45); background: rgba(0,231,1,0.05); }
-    .lane.current { border-style: solid; border-color: var(--amber); animation: lanePulse 1.3s ease-in-out infinite; }
-    .lane.burned { border-color: var(--rose); background: rgba(251,113,133,0.12); }
-    .lane.burned::after { content: ""; position: absolute; inset: 0; border-radius: 14px; background: radial-gradient(circle at 50% 80%, rgba(251,113,133,0.35), transparent 70%); animation: impactFlash 0.38s ease-out; pointer-events: none; }
-    @keyframes lanePulse { 0%,100%{box-shadow:0 0 0 1px rgba(245,185,66,0.28)} 50%{box-shadow:0 0 14px rgba(245,185,66,0.35)} }
-    @keyframes impactFlash { 0%{opacity:1} 100%{opacity:0} }
-    .medallion { width: 74px; height: 74px; border-radius: 50%; display: grid; place-items: center; text-align: center; font-size: 12px; font-weight: 900; padding: 6px; background: #162233; border: 2px solid #2e4361; }
-    .lane.passed .medallion { background: rgba(0,231,1,0.16); border-color: var(--green); color: var(--green); animation: medalPop 0.32s cubic-bezier(0.2,1.3,0.4,1); }
-    .lane.egg .medallion { background: radial-gradient(circle at 30% 25%, #ffe680, #d99b16); border-color: #fff0a8; color: #241600; }
-    @keyframes medalPop { 0%{transform:scale(0.84)} 65%{transform:scale(1.14)} 100%{transform:scale(1)} }
-    .grate { width: 82px; height: 22px; border-radius: 6px; background: repeating-linear-gradient(90deg, #06090f 0 4px, #27374d 4px 8px); border: 1px solid #384d69; }
-    .flame { display: none; position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); width: 44px; height: 56px; border-radius: 50% 50% 20% 20%; background: radial-gradient(circle at 50% 75%, #fff59d, #ff6d00 55%, rgba(251,113,133,0) 100%); animation: flameRise 0.45s ease-out infinite; }
-    .lane.burned .flame { display: block; }
-    @keyframes flameRise { 0%{transform:translateX(-50%) translateY(6px) scale(0.85);opacity:0.9} 100%{transform:translateX(-50%) translateY(-10px) scale(1.12);opacity:0.35} }
 
-    .chicken { position: absolute; bottom: 44px; left: 24px; width: 58px; height: 58px; z-index: 5; transition: left 0.24s cubic-bezier(0.22,1,0.36,1); animation: idleBob 1.3s ease-in-out infinite; pointer-events: none; }
-    .chicken.hop { animation: hopArc 0.28s ease; }
-    .chicken.flap .wing { transform-origin: 28px 35px; animation: wingFlap 0.24s ease-in-out 2; }
-    .chicken.land { animation: landSquash 0.22s cubic-bezier(0.22,1,0.36,1); }
-    .chicken.celebrate { filter: drop-shadow(0 0 14px rgba(245,185,66,0.85)); animation: eggBounce 0.55s ease-in-out 2; }
-    .chicken.burned { filter: grayscale(0.4) sepia(0.85) hue-rotate(-35deg) brightness(0.75); animation: none; }
-    @keyframes idleBob { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-4px)} }
-    @keyframes hopArc { 0%,100%{transform:translateY(0) scale(1)} 50%{transform:translateY(-24px) scale(1.06)} }
-    @keyframes wingFlap { 0%,100%{transform:rotate(0deg)} 50%{transform:rotate(-28deg)} }
-    @keyframes landSquash { 0%{transform:scale(1.1,0.82)} 60%{transform:scale(0.95,1.06)} 100%{transform:scale(1)} }
-    @keyframes eggBounce { 0%,100%{transform:translateY(0) scale(1)} 50%{transform:translateY(-14px) scale(1.08)} }
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 10px 14px; background: #0c131e; border-bottom: 1px solid var(--line);
+    }
+    .brand { display: flex; align-items: center; gap: 8px; font-weight: 900; letter-spacing: 0.7px; font-size: 16px; }
+    .egg-badge {
+      width: 14px; height: 18px; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+      background: radial-gradient(circle at 35% 30%, #fffbeb, var(--amber) 62%, #92400e);
+      display: inline-block;
+    }
+    .top-right { display: flex; align-items: center; gap: 8px; }
+    .pill {
+      background: var(--panel); border: 1px solid var(--line); color: var(--text);
+      border-radius: 999px; padding: 6px 12px; font-size: 12px; font-weight: 800; cursor: pointer;
+    }
+    .pill.bal { border-color: var(--green); color: var(--green); }
 
-    .float-pop { position: absolute; bottom: 108px; transform: translateX(-50%); font-size: 13px; font-weight: 900; color: var(--green); text-shadow: 0 2px 10px rgba(0,0,0,0.85); pointer-events: none; z-index: 8; animation: floatUp 0.85s ease-out forwards; }
-    .float-pop.loss { color: var(--rose); }
-    .spark { position: absolute; bottom: 34px; width: 6px; height: 6px; border-radius: 50%; background: var(--amber); pointer-events: none; z-index: 7; animation: sparkFly 0.55s ease-out forwards; }
-    @keyframes floatUp { 0%{opacity:0;transform:translate(-50%,6px) scale(0.9)} 20%{opacity:1} 100%{opacity:0;transform:translate(-50%,-44px) scale(1.06)} }
-    @keyframes sparkFly { 0%{opacity:1;transform:translate(0,0) scale(1)} 100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(0.2)} }
+    /* Screenshot-inspired Slate Brick Stage */
+    .stage {
+      position: relative; flex: 1; display: flex; flex-direction: column; justify-content: flex-end;
+      background:
+        repeating-linear-gradient(0deg, rgba(255,255,255,0.035) 0 2px, transparent 2px 38px),
+        repeating-linear-gradient(90deg, rgba(15,23,42,0.28) 0 2px, transparent 2px 92px),
+        linear-gradient(180deg, #3b425c 0%, #2f364d 66%, #1c2233 66%, #101522 100%);
+      overflow: hidden;
+    }
+    .hud-strip {
+      position: absolute; top: 12px; left: 14px; right: 14px; z-index: 6;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      pointer-events: none;
+    }
+    .hud-box {
+      background: rgba(8,13,20,0.78); border: 1px solid rgba(148,163,184,0.28); border-radius: 10px;
+      padding: 6px 11px; font-size: 12px; font-weight: 800; color: var(--text);
+    }
 
-    .controls { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 12px; display: grid; gap: 10px; }
-    .ctrl-row { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: center; }
-    @media (max-width: 640px) { .ctrl-row { grid-template-columns: 1fr; } }
-    .input { width: 100%; padding: 11px 12px; border-radius: 10px; border: 1px solid var(--line); background: #0b121c; color: var(--text); font-size: 14px; font-weight: 800; outline: none; }
-    .chips { display: flex; gap: 6px; flex-wrap: wrap; }
-    .chip { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: #0b121c; color: var(--muted); font-size: 11px; font-weight: 800; cursor: pointer; }
-    .chip.active { border-color: var(--blue); background: rgba(37,99,235,0.2); color: var(--text); }
-    .go-btn { padding: 14px 24px; font-size: 15px; border-radius: 12px; }
-    .cash-btn { padding: 14px 18px; font-size: 13px; border-radius: 12px; min-width: 148px; }
-    .status-line { font-size: 12px; font-weight: 700; color: var(--muted); min-height: 18px; }
-    .status-line.win { color: var(--green); }
-    .status-line.loss { color: var(--rose); }
+    .track {
+      display: flex; align-items: flex-end; gap: 0;
+      padding: 20px 16px 14px; overflow-x: auto; scroll-behavior: smooth;
+      scrollbar-width: none;
+    }
+    .track::-webkit-scrollbar { display: none; }
+
+    .lane {
+      position: relative; flex: 0 0 116px; height: 260px;
+      border-right: 2px dashed rgba(226,232,240,0.34);
+      display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+      padding-bottom: 10px;
+    }
+    .lane:last-child { border-right: none; flex: 0 0 132px; }
+
+    .spotlight {
+      position: absolute; inset: 0 4px 0 4px; opacity: 0; pointer-events: none;
+      background: linear-gradient(180deg, rgba(255,255,255,0.03) 0%, rgba(255,255,255,0.13) 100%);
+      transition: opacity 0.2s ease;
+    }
+    .lane.current .spotlight, .lane.cleared .spotlight { opacity: 1; }
+
+    .medallion {
+      position: relative; z-index: 2; width: 84px; height: 84px; border-radius: 50%;
+      display: grid; place-items: center; font-weight: 900; font-size: 15px;
+      background: radial-gradient(circle at 35% 30%, #7d89c2, #475285 72%, #2c3357);
+      color: #eef2ff; border: 3px solid rgba(15,23,42,0.55);
+      box-shadow: inset 0 2px 5px rgba(255,255,255,0.22), 0 8px 18px rgba(0,0,0,0.35);
+      margin-bottom: 66px; transition: transform 0.2s ease, background 0.2s ease;
+    }
+    .lane.cleared .medallion {
+      background: radial-gradient(circle at 35% 30%, #4ade80, #16a34a 74%, #14532d);
+      color: #f0fdf4; border-color: rgba(20,83,45,0.7);
+      box-shadow: 0 0 22px rgba(34,197,94,0.45);
+    }
+    .lane.current .medallion {
+      transform: scale(1.06); border-color: #bbf7d0;
+    }
+    .lane.golden .medallion {
+      background: radial-gradient(circle at 35% 30%, #fef08a, #eab308 72%, #854d0e);
+      color: #1f1300;
+    }
+    .lane.burned .medallion {
+      background: radial-gradient(circle at 35% 30%, #fda4af, #e11d48 75%, #4c0519);
+      color: #fff;
+    }
+
+    .grate {
+      position: relative; z-index: 2; width: 88px; height: 42px;
+      border-radius: 44px 44px 4px 4px;
+      background: repeating-linear-gradient(90deg, #111624 0 6px, #2b334a 6px 11px);
+      border: 2px solid #181e2e; border-bottom: none;
+      box-shadow: inset 0 6px 14px rgba(0,0,0,0.75);
+    }
+    .lane.burned .grate {
+      background: radial-gradient(circle at 50% 70%, #fef08a 0%, #f97316 52%, #dc2626 100%);
+      box-shadow: 0 0 24px rgba(249,115,22,0.85);
+    }
+
+    .chicken {
+      position: absolute; bottom: 14px; left: 0; width: 72px; height: 72px;
+      transform: translateX(var(--x, 22px));
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+      pointer-events: none; z-index: 5; transform-origin: 50% 90%;
+    }
+    .chicken.idle { animation: idleBreathe 1.8s ease-in-out infinite; }
+    .chicken.idle .wing { animation: wingIdle 1.8s ease-in-out infinite; transform-origin: 28px 48px; }
+    .chicken.hop { animation: hopArc 0.34s cubic-bezier(0.2, 0.9, 0.3, 1); }
+    .chicken.hop .wing { animation: wingFlap 0.34s ease; transform-origin: 28px 48px; }
+    .chicken.win { animation: winBounce 0.54s ease 2; }
+    .chicken.shake { animation: failShake 0.42s ease; }
+
+    @keyframes idleBreathe {
+      0%, 100% { transform: translateX(var(--x, 22px)) scaleY(1); }
+      50% { transform: translateX(var(--x, 22px)) scaleY(1.035); }
+    }
+    @keyframes wingIdle {
+      0%, 100% { transform: rotate(0deg); }
+      50% { transform: rotate(-9deg); }
+    }
+    @keyframes hopArc {
+      0%   { transform: translateX(var(--x, 22px)) translateY(0) scale(1.08, 0.88); }
+      45%  { transform: translateX(var(--x, 22px)) translateY(-44px) scale(0.94, 1.08) rotate(-6deg); }
+      82%  { transform: translateX(var(--x, 22px)) translateY(2px) scale(1.12, 0.84); }
+      100% { transform: translateX(var(--x, 22px)) translateY(0) scale(1, 1); }
+    }
+    @keyframes wingFlap {
+      0%, 100% { transform: rotate(0deg); }
+      35% { transform: rotate(-34deg); }
+      70% { transform: rotate(18deg); }
+    }
+    @keyframes winBounce {
+      0%, 100% { transform: translateX(var(--x, 22px)) translateY(0) scale(1); }
+      45% { transform: translateX(var(--x, 22px)) translateY(-22px) scale(1.06); }
+    }
+    @keyframes failShake {
+      0%, 100% { transform: translateX(var(--x, 22px)) rotate(0deg); }
+      20% { transform: translateX(var(--x, 22px)) rotate(-14deg); }
+      55% { transform: translateX(var(--x, 22px)) rotate(14deg); }
+      85% { transform: translateX(var(--x, 22px)) rotate(-7deg); }
+    }
+
+    .dock {
+      background: var(--panel); border-top: 1px solid var(--line);
+      padding: 12px 14px; display: grid; gap: 10px;
+    }
+    .box {
+      background: #0b121c; border: 1px solid var(--line); border-radius: 12px;
+      padding: 10px 12px; display: grid; gap: 8px;
+    }
+    .box-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .box-top input {
+      width: 100%; background: none; border: none; color: var(--text);
+      font-size: 15px; font-weight: 900; outline: none;
+    }
+    .mini-row { display: flex; gap: 6px; flex-wrap: wrap; }
+    .mini-btn {
+      flex: 1; padding: 7px 8px; border-radius: 8px; border: 1px solid var(--line);
+      background: var(--panel-2); color: var(--muted); font-size: 12px; font-weight: 800; cursor: pointer;
+    }
+    .mini-btn.active { color: var(--text); border-color: var(--amber); background: rgba(245,185,66,0.16); }
+    .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .btn {
+      border: none; border-radius: 12px; padding: 14px 18px; font-size: 14px;
+      font-weight: 900; cursor: pointer; letter-spacing: 0.4px;
+    }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-cash { background: #856427; color: #191103; }
+    .btn-cash:not(:disabled) { background: var(--amber); color: #241400; }
+    .btn-go { background: var(--green); color: #052205; }
+    .status { font-size: 12px; color: var(--muted); font-weight: 700; min-height: 16px; }
   </style>
 </head>
 <body>
   <header class="topbar">
-    <div class="brand"><span>🐔 Chicken Road</span><span class="pill">BETX ARCADE</span></div>
-    <div class="top-actions">
-      <span class="bal-chip" id="balLabel">₹0.00</span>
-      <button class="btn btn-ghost" type="button" id="muteBtn">🔊 Sound ON</button>
+    <div class="brand"><span class="egg-badge"></span> CHICKEN ROAD</div>
+    <div class="top-right">
+      <button class="pill bal" id="balPill" type="button">₹0.00</button>
+      <button class="pill" id="soundBtn" type="button">Sound ON</button>
     </div>
   </header>
 
-  <section class="stage" id="stage">
-    <div class="stage-meta">
-      <div>Lane: <strong id="laneLabel">0 / 8</strong> · Multiplier: <strong id="multLabel">1.00x</strong></div>
-      <div>Streak: <strong id="streakLabel">0</strong> · Risk: <strong id="riskLabel">16%</strong></div>
+  <main class="stage">
+    <div class="hud-strip">
+      <div class="hud-box" id="hudLane">Lane: 0 / 8</div>
+      <div class="hud-box" id="hudMult">Mult: 1.00x</div>
+      <div class="hud-box" id="hudRisk">Risk: 16%</div>
     </div>
-    <div class="track-wrap" id="trackWrap">
-      <div class="lanes" id="lanes">
-        <svg class="chicken" id="chicken" viewBox="0 0 64 64" aria-hidden="true">
-          <ellipse cx="32" cy="57" rx="14" ry="4" fill="rgba(0,0,0,0.45)" />
-          <path d="M24 12 C24 5, 34 5, 34 12 C38 7, 45 11, 40 16 L32 18 Z" fill="#fb7185" />
-          <circle cx="33" cy="27" r="16" fill="#f8fafc" />
-          <circle cx="40" cy="24" r="3" fill="#080d14" />
-          <polygon points="46,27 58,31 46,35" fill="#f5b942" />
-          <path class="wing" d="M20 34 Q28 42 36 35" fill="none" stroke="#cbd5e1" stroke-width="3.5" stroke-linecap="round" />
-          <path d="M26 43 L24 54 M38 43 L40 54" stroke="#f5b942" stroke-width="3.5" stroke-linecap="round" />
-        </svg>
-      </div>
-    </div>
-  </section>
 
-  <section class="controls">
-    <div class="ctrl-row">
-      <div>
-        <input class="input" id="stakeInput" type="number" min="10" step="10" value="100" />
-        <div class="chips" style="margin-top:6px;">
-          <button class="chip" type="button" data-stake="100">₹100</button>
-          <button class="chip" type="button" data-stake="500">₹500</button>
-          <button class="chip" type="button" data-stake="1000">₹1,000</button>
-          <button class="chip" type="button" data-stake="5000">₹5,000</button>
-        </div>
+    <div class="track" id="track"></div>
+    <svg class="chicken idle" id="chicken" viewBox="0 0 80 80" aria-hidden="true">
+      <ellipse cx="40" cy="51" rx="22" ry="17" fill="#f8fafc" />
+      <circle cx="53" cy="34" r="14" fill="#f8fafc" />
+      <path d="M44 21 C47 11, 56 12, 56 21 C62 17, 65 24, 58 28 Z" fill="#ef4444" />
+      <polygon points="65,35 76,39 65,44" fill="#f59e0b" />
+      <ellipse cx="56" cy="33" rx="6.2" ry="7.2" fill="#fef08a" stroke="#1e293b" stroke-width="2" />
+      <circle cx="58" cy="33" r="2.7" fill="#0f172a" />
+      <circle cx="55" cy="48" r="3.4" fill="#ef4444" />
+      <path class="wing" d="M27 48 Q14 40 20 56 Q27 60 34 54 Z" fill="#e2e8f0" />
+      <rect x="33" y="65" width="4.5" height="10" rx="2" fill="#f59e0b" />
+      <rect x="46" y="65" width="4.5" height="10" rx="2" fill="#f59e0b" />
+    </svg>
+  </main>
+
+  <section class="dock">
+    <div class="box">
+      <div class="box-top">
+        <span style="font-size:13px;color:var(--muted);font-weight:800;">₹</span>
+        <input id="stakeInput" type="number" min="10" step="10" value="100" />
       </div>
-      <button class="btn btn-amber cash-btn" type="button" id="cashBtn" disabled>CASH OUT<br /><span id="cashAmt">₹0.00</span></button>
-      <button class="btn btn-green go-btn" type="button" id="goBtn">GO</button>
+      <div class="mini-row">
+        <button class="mini-btn" type="button" data-stake="10">MIN</button>
+        <button class="mini-btn" type="button" data-mul="2">x2</button>
+        <button class="mini-btn" type="button" data-stake="100">₹100</button>
+        <button class="mini-btn" type="button" data-stake="500">₹500</button>
+        <button class="mini-btn" type="button" data-max="1">MAX</button>
+      </div>
     </div>
-    <div class="chips" id="diffChips">
-      <button class="chip active" type="button" data-diff="easy">Easy</button>
-      <button class="chip" type="button" data-diff="medium">Medium</button>
-      <button class="chip" type="button" data-diff="hard">Hard</button>
-      <button class="chip" type="button" data-diff="hardcore">Hardcore</button>
+
+    <div class="box">
+      <div class="box-top">
+        <span style="font-size:12px;color:var(--muted);font-weight:800;">Difficulty</span>
+        <span id="hudRtp" style="font-size:12px;color:var(--amber);font-weight:800;">97% RTP</span>
+      </div>
+      <div class="mini-row" id="diffRow">
+        <button class="mini-btn active" data-d="easy" type="button">Easy</button>
+        <button class="mini-btn" data-d="medium" type="button">Medium</button>
+        <button class="mini-btn" data-d="hard" type="button">Hard</button>
+        <button class="mini-btn" data-d="hardcore" type="button">Hardcore</button>
+      </div>
     </div>
-    <div class="status-line" id="statusLine">Ready. Syncing wallet with BetX...</div>
+
+    <div class="actions">
+      <button class="btn btn-cash" id="cashBtn" type="button" disabled>CASH OUT</button>
+      <button class="btn btn-go" id="goBtn" type="button">GO</button>
+    </div>
+    <div class="status" id="statusLine">Syncing wallet with BetX...</div>
   </section>
 
   <script type="module">
-    import { DIFFS, createEngine } from './engine.js';
-    import { createAudio } from './audio.js';
-    import { createRenderer } from './renderer.js';
+    import { ChickenEngine } from './engine.js';
+    import { ChickenRenderer, formatINR } from './renderer.js';
+    import { ChickenAudio } from './audio.js';
 
-    const fmtINR = (n) => '₹' + Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    const audio = createAudio();
-    const renderer = createRenderer({
-      stageEl: document.getElementById('stage'),
-      wrapEl: document.getElementById('trackWrap'),
-      lanesEl: document.getElementById('lanes'),
-      chickenEl: document.getElementById('chicken')
-    });
+    const embedded = Boolean(window.parent && window.parent !== window);
+    const statusEl = document.getElementById('statusLine');
+    const soundBtn = document.getElementById('soundBtn');
+    const stakeInput = document.getElementById('stakeInput');
 
-    const engine = createEngine((delta) => {
-      if (window.parent && window.parent !== window) {
-        window.parent.postMessage({ type: 'BETX_WALLET_DELTA', delta }, '*');
+    const audio = new ChickenAudio();
+    const engine = new ChickenEngine({
+      balance: embedded ? 0 : 1000,
+      embedded,
+      onWalletDelta: (delta) => {
+        if (embedded) {
+          window.parent.postMessage({ type: 'BETX_WALLET_DELTA', delta }, '*');
+        }
       }
     });
 
-    const statusEl = document.getElementById('statusLine');
-    const setStatus = (msg, cls = '') => { statusEl.className = 'status-line ' + cls; statusEl.textContent = msg; };
-
-    function syncUI() {
-      const { state } = engine;
-      const cfg = DIFFS[state.diff];
-      const mult = engine.currentMult();
-      document.getElementById('balLabel').textContent = fmtINR(state.balance);
-      document.getElementById('laneLabel').textContent = `${state.step} / ${cfg.mults.length}`;
-      document.getElementById('multLabel').textContent = `${mult.toFixed(2)}x`;
-      document.getElementById('streakLabel').textContent = String(state.streak);
-      document.getElementById('riskLabel').textContent = `${Math.round(cfg.fail * 100)}%`;
-      document.getElementById('cashAmt').textContent = fmtINR(state.stake * mult);
-      document.getElementById('cashBtn').disabled = !(state.inRound && state.step > 0);
-      document.getElementById('goBtn').textContent = state.inRound ? 'HOP' : 'GO';
-      document.getElementById('stakeInput').disabled = state.inRound;
-      document.querySelectorAll('#diffChips .chip').forEach(b => b.classList.toggle('active', b.dataset.diff === state.diff));
-    }
-
-    document.getElementById('muteBtn').addEventListener('click', (e) => {
-      const muted = audio.toggleMute();
-      e.currentTarget.textContent = muted ? '🔇 Muted' : '🔊 Sound ON';
+    const renderer = new ChickenRenderer({
+      trackEl: document.getElementById('track'),
+      chickenEl: document.getElementById('chicken'),
+      hudLaneEl: document.getElementById('hudLane'),
+      hudMultEl: document.getElementById('hudMult'),
+      hudRiskEl: document.getElementById('hudRisk'),
+      hudRtpEl: document.getElementById('hudRtp'),
+      balPillEl: document.getElementById('balPill'),
+      cashBtnEl: document.getElementById('cashBtn'),
+      goBtnEl: document.getElementById('goBtn'),
+      stakeInputEl: stakeInput
     });
 
-    document.querySelectorAll('[data-stake]').forEach(btn => {
+    function setStatus(msg) { statusEl.textContent = msg; }
+
+    document.querySelectorAll('[data-stake]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        const v = Number(btn.dataset.stake);
-        engine.setStake(v);
-        document.getElementById('stakeInput').value = v;
-        syncUI();
+        if (engine.setStake(Number(btn.dataset.stake))) renderer.render(engine);
       });
     });
 
-    document.querySelectorAll('#diffChips .chip').forEach(btn => {
+    document.querySelectorAll('[data-mul]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        engine.setDiff(btn.dataset.diff);
-        renderer.renderLanes(engine.state);
-        syncUI();
+        const next = Math.max(10, Math.round(engine.stake * Number(btn.dataset.mul)));
+        if (engine.setStake(next)) renderer.render(engine);
       });
+    });
+
+    document.querySelectorAll('[data-max]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (engine.setStake(Math.max(10, Math.floor(engine.balance)))) renderer.render(engine);
+      });
+    });
+
+    stakeInput.addEventListener('change', () => {
+      if (engine.setStake(Number(stakeInput.value || 100))) renderer.render(engine);
+    });
+
+    document.querySelectorAll('#diffRow [data-d]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const d = btn.dataset.d;
+        if (!engine.setDiff(d)) return;
+        document.querySelectorAll('#diffRow [data-d]').forEach((b) => b.classList.toggle('active', b.dataset.d === d));
+        renderer.render(engine);
+      });
+    });
+
+    soundBtn.addEventListener('click', () => {
+      soundBtn.textContent = audio.toggle() ? 'Sound ON' : 'Muted';
     });
 
     document.getElementById('goBtn').addEventListener('click', () => {
-      engine.setStake(document.getElementById('stakeInput').value);
-      const { state } = engine;
-
-      if (!state.inRound) {
-        const res = engine.startRound();
-        if (!res.ok) { setStatus('Insufficient BetX balance for this stake.', 'loss'); return; }
-        document.getElementById('chicken').classList.remove('celebrate', 'burned');
-        renderer.renderLanes(state);
-        renderer.panToStep(0);
-        setStatus(`Round started (${fmtINR(state.stake)}). Tap HOP or CASH OUT.`);
-        syncUI();
+      const res = engine.stepOrStart();
+      if (!res.ok) {
+        setStatus('Insufficient BetX balance. Deposit in Wallet first.');
         return;
       }
-
-      renderer.animateHop();
-      const res = engine.hop();
-      renderer.renderLanes(state);
-      renderer.panToStep(res.lane);
-
-      if (res.event === 'burn') {
+      if (res.phase === 'started') {
+        audio.start();
+        renderer.playAnim('hop');
+        renderer.render(engine);
+        setStatus(`Round started (${formatINR(engine.stake)}). Tap HOP or CASH OUT.`);
+      } else if (res.phase === 'hop') {
+        audio.hop(res.lane);
+        renderer.playAnim('hop');
+        renderer.render(engine);
+        setStatus(`Lane ${res.lane}/${engine.mults.length} · Payout ready: ${formatINR(res.payout)}`);
+      } else if (res.phase === 'burned') {
         audio.burn();
-        renderer.shakeStage();
-        renderer.spawnSparks(res.lane);
-        renderer.spawnPopup('-' + fmtINR(res.lost), res.lane, true);
-        setStatus(`Burned on lane ${res.lane + 1}! Lost ${fmtINR(res.lost)}.`, 'loss');
-      } else if (res.event === 'egg') {
-        audio.cash();
-        renderer.animateCelebrate();
-        renderer.spawnPopup('+' + fmtINR(res.payout), res.lane, false);
-        setStatus(`Golden Egg! Cashed out ${fmtINR(res.payout)} (${res.mult.toFixed(2)}x).`, 'win');
-      } else {
-        audio.hop(state.step);
-        renderer.spawnPopup(`${res.mult.toFixed(2)}x`, res.lane, false);
-        setStatus(`Safe! Multiplier is ${res.mult.toFixed(2)}x.`, 'win');
+        renderer.playAnim('shake');
+        renderer.render(engine);
+        setStatus(`Burned on lane ${res.lane}! Tap GO to play again.`);
+      } else if (res.phase === 'cashed_out') {
+        audio.cashOut();
+        renderer.playAnim('win');
+        renderer.render(engine);
+        setStatus(`Golden Egg cleared ${res.mult.toFixed(2)}x → +${formatINR(res.payout)}!`);
       }
-      syncUI();
     });
 
     document.getElementById('cashBtn').addEventListener('click', () => {
-      const res = engine.cashOut();
-      if (!res) return;
-      audio.cash();
-      renderer.animateCelebrate();
-      renderer.spawnPopup('+' + fmtINR(res.payout), res.lane, false);
-      setStatus(`Cashed out ${fmtINR(res.payout)} (${res.mult.toFixed(2)}x).`, 'win');
-      syncUI();
+      const res = engine.cashOut(false);
+      if (!res.ok) return;
+      audio.cashOut();
+      renderer.playAnim('win');
+      renderer.render(engine);
+      setStatus(`Cashed out ${res.mult.toFixed(2)}x → +${formatINR(res.payout)}!`);
     });
 
     window.addEventListener('message', (e) => {
       const d = e.data || {};
-      if (d.type === 'BETX_WALLET_SYNC') {
-        engine.syncWallet(d.balance, d.user);
-        setStatus(`Synced with BetX (${engine.state.user}).`);
-        syncUI();
+      if (d.type === 'BETX_WALLET_SYNC' && Number.isFinite(Number(d.balance))) {
+        engine.syncBalance(Number(d.balance));
+        renderer.render(engine);
+        setStatus(`Synced with BetX (${formatINR(engine.balance)}). Tap GO to start.`);
       }
     });
 
-    renderer.renderLanes(engine.state);
-    syncUI();
+    window.addEventListener('resize', () => renderer.positionChicken(engine));
+    document.getElementById('track').addEventListener('scroll', () => renderer.positionChicken(engine));
+
+    renderer.render(engine);
+    setStatus(embedded ? 'Syncing wallet with BetX...' : 'Standalone demo mode (₹1,000.00).');
   </script>
 </body>
 </html>
