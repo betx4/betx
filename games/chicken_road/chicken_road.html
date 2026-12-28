@@ -46,22 +46,30 @@
     }
     .pill.bal { border-color: var(--green); color: var(--green); }
 
-    /* Brick dungeon stage + stone floor ledge */
+    /* Brick Wall & Dungeon Stage (Matching 28733385.png) */
     .stage {
       position: relative; flex: 1; min-height: 220px;
       display: flex; flex-direction: column; justify-content: flex-end;
-      background:
-        repeating-linear-gradient(0deg, rgba(255,255,255,0.04) 0 2px, transparent 2px 34px),
-        repeating-linear-gradient(90deg, rgba(15,23,42,0.26) 0 2px, transparent 2px 88px),
-        linear-gradient(180deg, #434b67 0%, #313850 74%, #1d2336 74%, #101522 100%);
+      background-color: #2a3243;
+      background-image: 
+        /* Realistic Brick Pattern */
+        linear-gradient(rgba(0, 0, 0, 0.2) 2px, transparent 2px),
+        linear-gradient(90deg, rgba(0, 0, 0, 0.2) 2px, transparent 2px),
+        /* Subtle brick shading */
+        repeating-linear-gradient(0deg, #242a39 0 28px, #333c51 28px 30px),
+        repeating-linear-gradient(90deg, transparent 0 54px, rgba(16, 21, 32, 0.3) 54px 56px);
+      background-size: 108px 56px, 108px 56px, 100% 100%, 100% 100%;
       overflow: hidden;
     }
+
+    /* Beveled Stone Floor Ledge (Matching 28733385.png) */
     .stage::after {
-      content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 16px;
-      background:
-        repeating-linear-gradient(90deg, #273046 0 44px, #141926 44px 47px),
-        linear-gradient(180deg, #4e5977, #22293b);
-      border-top: 2px solid rgba(255,255,255,0.16);
+      content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 18px;
+      background: 
+        linear-gradient(180deg, #515d78 0%, #2f384c 20%, #171d2b 100%),
+        repeating-linear-gradient(90deg, transparent 0 46px, rgba(0, 0, 0, 0.4) 46px 48px);
+      border-top: 2px solid #7384a6;
+      border-bottom: 1px solid #0f141e;
       z-index: 4; pointer-events: none;
     }
 
@@ -71,88 +79,117 @@
       pointer-events: none;
     }
     .hud-box {
-      background: rgba(8,13,20,0.82); border: 1px solid rgba(148,163,184,0.3);
+      background: rgba(8,13,20,0.85); border: 1px solid rgba(148,163,184,0.3);
       border-radius: 9px; padding: 4px 9px; font-size: 11px; font-weight: 800;
       color: var(--text); white-space: nowrap;
     }
 
     .track {
       display: flex; align-items: flex-end; gap: 0;
-      padding: 12px 12px 16px; overflow-x: auto; scroll-behavior: smooth;
+      padding: 12px 12px 18px; overflow-x: auto; scroll-behavior: smooth;
       scrollbar-width: none;
     }
     .track::-webkit-scrollbar { display: none; }
 
     .lane {
-      position: relative; flex: 0 0 104px; height: 210px;
-      border-right: 2px dashed rgba(226,232,240,0.34);
+      position: relative; flex: 0 0 102px; height: 212px;
+      border-right: 2px dashed rgba(226,232,240,0.24);
       display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
       padding-bottom: 6px;
     }
-    .lane:last-child { border-right: none; flex: 0 0 120px; }
+    .lane:last-child { border-right: none; flex: 0 0 128px; }
 
+    /* Active Spotlight */
     .spotlight {
-      position: absolute; inset: 0 3px 0 3px; opacity: 0; pointer-events: none;
-      background: linear-gradient(180deg, rgba(250,204,21,0.04) 0%, rgba(34,197,94,0.22) 100%);
+      position: absolute; inset: 0 2px 0 2px; opacity: 0; pointer-events: none;
+      background: linear-gradient(180deg, rgba(250,204,21,0.03) 0%, rgba(34,197,94,0.18) 100%);
       transition: opacity 0.2s ease;
     }
     .lane.current .spotlight, .lane.cleared .spotlight { opacity: 1; }
 
+    /* Metallic Porthole Medallions (Matching 28733385.png) */
     .medallion {
       position: relative; z-index: 2; width: 74px; height: 74px; border-radius: 50%;
       display: grid; place-items: center; font-weight: 900; font-size: 13px;
-      background: radial-gradient(circle at 35% 30%, #7d89c2, #475285 72%, #2c3357);
-      color: #eef2ff; border: 3px solid rgba(15,23,42,0.58);
-      box-shadow: inset 0 2px 5px rgba(255,255,255,0.22), 0 8px 16px rgba(0,0,0,0.35);
-      margin-bottom: 54px; transition: transform 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+      background: radial-gradient(circle at 35% 30%, #59678b 0%, #303954 60%, #1e2538 100%);
+      color: #dae2f0;
+      border: 5px solid #4a5673;
+      box-shadow: 
+        inset 0 3px 6px rgba(255, 255, 255, 0.2),
+        inset 0 -3px 6px rgba(0, 0, 0, 0.4),
+        0 4px 10px rgba(0, 0, 0, 0.5),
+        0 0 0 1px #1d2333;
+      margin-bottom: 48px; transition: transform 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
     }
-    .lane.cleared .medallion {
-      background: radial-gradient(circle at 35% 30%, #4ade80, #16a34a 74%, #14532d);
-      color: #f0fdf4; border-color: rgba(245,185,66,0.75);
-      box-shadow: 0 0 18px rgba(34,197,94,0.45);
-    }
-    .lane.current .medallion {
-      transform: scale(1.07);
-      background: radial-gradient(circle at 35% 30%, #4ade80, #16a34a 74%, #14532d);
+    /* Gold & Glowing Emerald Active Medallion */
+    .lane.current .medallion, .lane.cleared .medallion {
+      background: radial-gradient(circle at 35% 30%, #4ade80 0%, #16a34a 65%, #0f5127 100%);
       color: #ffffff;
-      border-color: #f5b942;
-      box-shadow: 0 0 0 3px rgba(245,185,66,0.75), 0 0 24px rgba(0,231,1,0.55);
+      border: 5px solid #f5b942;
+      box-shadow: 
+        0 0 0 1px #a16207,
+        0 0 20px rgba(34, 197, 94, 0.7),
+        inset 0 3px 6px rgba(255, 255, 255, 0.35);
+      transform: scale(1.06);
     }
     .lane.golden .medallion {
-      background: radial-gradient(circle at 35% 30%, #fef08a, #eab308 72%, #854d0e);
+      background: radial-gradient(circle at 35% 30%, #fef08a, #eab308 65%, #854d0e);
       color: #1f1300;
+      border-color: #fef08a;
     }
     .lane.burned .medallion {
-      background: radial-gradient(circle at 35% 30%, #fda4af, #e11d48 75%, #4c0519);
+      background: radial-gradient(circle at 35% 30%, #fda4af, #e11d48 65%, #4c0519);
       color: #fff;
+      border-color: #f43f5e;
     }
 
+    /* Arched Sewer Iron Grates (Matching 28733385.png) */
     .grate {
-      position: relative; z-index: 2; width: 78px; height: 34px;
+      position: relative; z-index: 2; width: 80px; height: 38px;
       border-radius: 40px 40px 4px 4px;
-      background: repeating-linear-gradient(90deg, #111624 0 5px, #2b334a 5px 10px);
-      border: 2px solid #181e2e; border-bottom: none;
-      box-shadow: inset 0 5px 12px rgba(0,0,0,0.75);
+      background: 
+        repeating-linear-gradient(90deg, #131824 0 5px, #262e42 5px 9px);
+      border: 3px solid #2f384c;
+      border-bottom: none;
+      box-shadow: 
+        inset 0 4px 8px rgba(0, 0, 0, 0.7),
+        0 2px 4px rgba(0,0,0,0.4);
     }
     .lane.burned .grate {
       background: radial-gradient(circle at 50% 70%, #fef08a 0%, #f97316 52%, #dc2626 100%);
       box-shadow: 0 0 24px rgba(249,115,22,0.85);
     }
 
+    /* Golden Egg on Pedestal (Lane 6 / Right Edge) */
+    .golden-egg-pedestal {
+      position: absolute; bottom: 18px; right: 12px; z-index: 3;
+      display: flex; flex-direction: column; align-items: center;
+      pointer-events: none;
+    }
+    .egg-pedestal-base {
+      width: 44px; height: 14px; background: #3b455c;
+      border: 2px solid #5a6682; border-bottom: none; border-radius: 4px 4px 0 0;
+      box-shadow: inset 0 2px 3px rgba(255,255,255,0.2);
+    }
+    .egg-glow-prop {
+      width: 28px; height: 38px; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+      background: radial-gradient(circle at 35% 30%, #fffbeb, #fbbf24 45%, #d97706 75%, #78350f);
+      box-shadow: 0 0 16px rgba(245, 185, 66, 0.7);
+      margin-bottom: -1px;
+    }
+
+    /* Chicken Sprite container */
     .chicken {
-      position: absolute; bottom: 16px; left: 0; width: 68px; height: 68px;
+      position: absolute; bottom: 18px; left: 0; width: 66px; height: 66px;
       transform: translateX(var(--x, 20px));
       transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
       pointer-events: none; z-index: 5; transform-origin: 50% 90%;
     }
-    .chicken img,
-    .chicken svg.chicken-fallback {
+    .chicken img {
       width: 100%; height: 100%; object-fit: contain; display: block;
     }
     .chicken.idle { animation: idleBreathe 1.8s ease-in-out infinite; }
-    .chicken.idle .wing { animation: wingIdle 1.8s ease-in-out infinite; transform-origin: 28px 48px; }
     .chicken.hop { animation: hopArc 0.34s cubic-bezier(0.2, 0.9, 0.3, 1); }
-    .chicken.hop .wing { animation: wingFlap 0.34s ease; transform-origin: 28px 48px; }
     .chicken.hop img { animation: spriteTilt 0.34s ease; }
     .chicken.win { animation: winBounce 0.54s ease 2; }
     .chicken.shake { animation: failShake 0.42s ease; }
@@ -165,30 +202,21 @@
       0%, 100% { transform: translateX(var(--x, 20px)) scaleY(1); }
       50% { transform: translateX(var(--x, 20px)) scaleY(1.035); }
     }
-    @keyframes wingIdle {
-      0%, 100% { transform: rotate(0deg); }
-      50% { transform: rotate(-9deg); }
-    }
     @keyframes hopArc {
       0%   { transform: translateX(var(--x, 20px)) translateY(0) scale(1.08, 0.88); }
-      45%  { transform: translateX(var(--x, 20px)) translateY(-40px) scale(0.94, 1.08) rotate(-6deg); }
+      45%  { transform: translateX(var(--x, 20px)) translateY(-38px) scale(0.94, 1.08) rotate(-5deg); }
       82%  { transform: translateX(var(--x, 20px)) translateY(2px) scale(1.12, 0.84); }
       100% { transform: translateX(var(--x, 20px)) translateY(0) scale(1, 1); }
     }
-    @keyframes wingFlap {
-      0%, 100% { transform: rotate(0deg); }
-      35% { transform: rotate(-34deg); }
-      70% { transform: rotate(18deg); }
-    }
     @keyframes winBounce {
       0%, 100% { transform: translateX(var(--x, 20px)) translateY(0) scale(1); }
-      45% { transform: translateX(var(--x, 20px)) translateY(-20px) scale(1.06); }
+      45% { transform: translateX(var(--x, 20px)) translateY(-18px) scale(1.06); }
     }
     @keyframes failShake {
       0%, 100% { transform: translateX(var(--x, 20px)) rotate(0deg); }
-      20% { transform: translateX(var(--x, 20px)) rotate(-14deg); }
-      55% { transform: translateX(var(--x, 20px)) rotate(14deg); }
-      85% { transform: translateX(var(--x, 20px)) rotate(-7deg); }
+      20% { transform: translateX(var(--x, 20px)) rotate(-12deg); }
+      55% { transform: translateX(var(--x, 20px)) rotate(12deg); }
+      85% { transform: translateX(var(--x, 20px)) rotate(-6deg); }
     }
 
     /* Clean mobile dock fit */
@@ -243,26 +271,13 @@
 
     <div class="track" id="track"></div>
 
+    <div class="golden-egg-pedestal">
+      <div class="egg-glow-prop"></div>
+      <div class="egg-pedestal-base"></div>
+    </div>
+
     <div class="chicken idle" id="chicken" aria-hidden="true">
-      <img
-        id="chickenSprite"
-        src="./chicken.png"
-        alt=""
-        onload="this.dataset.loaded='1'; this.nextElementSibling.style.display='none';"
-        onerror="this.style.display='none';"
-      />
-      <svg class="chicken-fallback" viewBox="0 0 80 80">
-        <ellipse cx="40" cy="51" rx="22" ry="17" fill="#f8fafc" />
-        <circle cx="53" cy="34" r="14" fill="#f8fafc" />
-        <path d="M44 21 C47 11, 56 12, 56 21 C62 17, 65 24, 58 28 Z" fill="#ef4444" />
-        <polygon points="65,35 76,39 65,44" fill="#f59e0b" />
-        <ellipse cx="56" cy="33" rx="6.2" ry="7.2" fill="#fef08a" stroke="#1e293b" stroke-width="2" />
-        <circle cx="58" cy="33" r="2.7" fill="#0f172a" />
-        <circle cx="55" cy="48" r="3.4" fill="#ef4444" />
-        <path class="wing" d="M27 48 Q14 40 20 56 Q27 60 34 54 Z" fill="#e2e8f0" />
-        <rect x="33" y="65" width="4.5" height="10" rx="2" fill="#f59e0b" />
-        <rect x="46" y="65" width="4.5" height="10" rx="2" fill="#f59e0b" />
-      </svg>
+      <img id="chickenSprite" src="./chicken.png" alt="" />
     </div>
   </main>
 
