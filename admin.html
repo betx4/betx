@@ -3,92 +3,349 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BetX — Admin Control Panel</title>
+  <title>BetX Admin</title>
   <style>
-    :root { --bg: #0b161f; --card: #152430; --green: #00e701; --red: #ff4d4f; --text: #fff; --muted: #8ca0b3; }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, sans-serif; }
-    body { background: var(--bg); color: var(--text); padding: 16px; }
-    .wrap { max-width: 720px; margin: 0 auto; display: grid; gap: 14px; }
-    .card { background: var(--card); padding: 16px; border-radius: 12px; border: 1px solid #263a49; }
-    h1 { font-size: 20px; color: var(--green); }
-    h2 { font-size: 15px; margin-bottom: 10px; color: #dbe7f3; }
-    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
-    input, button { width: 100%; padding: 10px; border-radius: 8px; border: none; font-size: 14px; font-weight: 700; margin-bottom: 10px; }
-    input { background: var(--bg); color: #fff; border: 1px solid #263a49; }
-    .btn-green { background: var(--green); color: #052205; cursor: pointer; }
-    .btn-red { background: var(--red); color: #fff; cursor: pointer; }
+    :root {
+      --bg: #080d14;
+      --panel: #101926;
+      --panel-2: #162233;
+      --line: #233349;
+      --text: #f3f7fc;
+      --muted: #8ea0b5;
+      --blue: #2563eb;
+      --green: #00e701;
+      --amber: #f5b942;
+      --red: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; }
+
+    /* Topbar */
+    .topbar {
+      position: sticky; top: 0; z-index: 50;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 12px 14px; background: #0c1420; border-bottom: 1px solid var(--line);
+    }
+    .top-left { display: flex; align-items: center; gap: 10px; }
+    .hamb {
+      width: 36px; height: 36px; border-radius: 9px; border: 1px solid var(--line);
+      background: var(--panel); color: var(--text); font-size: 18px; cursor: pointer;
+    }
+    .brand { font-size: 18px; font-weight: 800; display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+    .live-pill {
+      background: rgba(37,99,235,0.2); color: #60a5fa; border: 1px solid rgba(96,165,250,0.35);
+      font-size: 10px; font-weight: 800; padding: 4px 8px; border-radius: 6px; letter-spacing: 0.4px;
+    }
+    .top-right { display: flex; align-items: center; gap: 10px; }
+    .held { text-align: right; font-size: 12px; line-height: 1.15; }
+    .held strong { display: block; font-size: 13px; color: var(--text); }
+    .held span { color: var(--muted); font-size: 10px; }
+    .conn-pill {
+      background: rgba(0,231,1,0.12); color: var(--green); border: 1px solid rgba(0,231,1,0.35);
+      font-size: 11px; font-weight: 800; padding: 6px 10px; border-radius: 999px; white-space: nowrap;
+    }
+
+    /* Layout & Drawer Sidebar */
+    .shell { display: flex; min-height: calc(100vh - 61px); }
+    .sidebar {
+      width: 260px; background: #0d1520; border-right: 1px solid var(--line);
+      padding: 14px 10px; flex-shrink: 0; display: flex; flex-direction: column; gap: 4px;
+    }
+    .nav-btn {
+      width: 100%; display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 14px; border-radius: 10px; border: 1px solid transparent;
+      background: none; color: var(--muted); font-size: 14px; font-weight: 700;
+      cursor: pointer; text-align: left;
+    }
+    .nav-btn span.lbl { display: flex; align-items: center; gap: 10px; }
+    .nav-btn.active { background: var(--panel); border-color: var(--line); color: var(--text); }
+    .nav-btn:hover { color: var(--text); background: rgba(255,255,255,0.03); }
+    .badge {
+      background: #422b08; color: var(--amber); font-size: 11px; font-weight: 800;
+      padding: 2px 7px; border-radius: 999px;
+    }
+
+    @media (max-width: 820px) {
+      .sidebar {
+        position: fixed; top: 61px; bottom: 0; left: -270px; z-index: 60;
+        transition: left 0.2s ease; box-shadow: 12px 0 32px rgba(0,0,0,0.6);
+      }
+      .sidebar.open { left: 0; }
+      .backdrop { display: none; position: fixed; inset: 0; top: 61px; background: rgba(0,0,0,0.55); z-index: 55; }
+      .backdrop.open { display: block; }
+    }
+
+    /* Main Content */
+    .main { flex: 1; padding: 16px; max-width: 960px; width: 100%; margin: 0 auto; display: grid; gap: 14px; align-content: start; }
+    .sec { display: none; gap: 14px; }
+    .sec.active { display: grid; }
+    .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
+    .card h2 { font-size: 16px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+    .stat { background: var(--panel-2); border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
+    .stat small { color: var(--muted); font-size: 12px; display: block; margin-bottom: 6px; }
+    .stat strong { font-size: 20px; }
+
+    label { display: block; font-size: 12px; color: var(--muted); margin: 10px 0 4px; }
+    input, select {
+      width: 100%; padding: 11px; border-radius: 9px; border: 1px solid var(--line);
+      background: var(--bg); color: var(--text); font-size: 14px;
+    }
     .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    #log { font-family: monospace; font-size: 12px; color: var(--green); white-space: pre-wrap; }
+    .btn {
+      width: 100%; padding: 11px; border-radius: 9px; border: none;
+      font-weight: 800; font-size: 14px; cursor: pointer; margin-top: 10px;
+    }
+    .btn-green { background: var(--green); color: #052205; }
+    .btn-blue { background: var(--blue); color: #fff; }
+    .btn-red { background: var(--red); color: #fff; }
+    .btn-dark { background: var(--panel-2); color: var(--text); border: 1px solid var(--line); }
+
+    .game-row {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      padding: 10px 0; border-bottom: 1px solid var(--line);
+    }
+    .game-row:last-child { border-bottom: none; }
+    .game-row img { width: 42px; height: 54px; object-fit: cover; border-radius: 7px; background: var(--bg); }
+    .g-info { flex: 1; min-width: 0; }
+    .g-info strong { display: block; font-size: 14px; }
+    .g-info small { color: var(--muted); font-size: 12px; }
+    .g-actions { display: flex; gap: 6px; }
+    .g-actions button { padding: 6px 10px; border-radius: 7px; border: none; font-size: 12px; font-weight: 700; cursor: pointer; }
+    #logBox { font-family: monospace; font-size: 12px; color: var(--green); white-space: pre-wrap; margin-top: 10px; }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <div class="card">
-      <h1>BetX Admin Control Panel</h1>
-      <p style="font-size:12px;color:var(--muted);margin-top:4px">Connected to betx-3bf7e & Render Auto-Run Engine</p>
+  <header class="topbar">
+    <div class="top-left">
+      <button class="hamb" onclick="toggleSidebar()">☰</button>
+      <div class="brand">🛡️ BetX Admin <span class="live-pill">LIVE SERVER</span></div>
     </div>
+    <div class="top-right">
+      <div class="held"><strong id="totalHeld">₹0.00</strong><span>Total Held</span></div>
+      <div class="conn-pill" id="connPill">● Connected</div>
+    </div>
+  </header>
 
-    <div class="card">
-      <h2>Render Server Connection</h2>
-      <label>Render Backend URL</label>
-      <input id="renderUrl" value="https://YOUR_RENDER_URL.onrender.com" />
-      <label>Admin Secret (from Render ENV)</label>
-      <input id="secret" type="password" placeholder="ADMIN_SECRET" />
-      <button class="btn-green" onclick="loadStatus()">Refresh Status</button>
-      <div id="log"></div>
-    </div>
+  <div class="backdrop" id="backdrop" onclick="toggleSidebar(false)"></div>
 
-    <div class="card">
-      <h2>Automated Crash Loop Controls</h2>
-      <div class="row">
-        <button class="btn-green" onclick="updateConfig({ autoRun: true })">Start Auto-Run</button>
-        <button class="btn-red" onclick="updateConfig({ autoRun: false })">Pause Auto-Run</button>
-      </div>
-      <label>House Edge (0.01 = 1%, 0.05 = 5%)</label>
-      <input id="edgeInput" type="number" step="0.01" value="0.03" />
-      <label>Force Next Crash Point (optional, e.g. 1.50)</label>
-      <input id="forceInput" type="number" step="0.01" placeholder="Leave empty for random" />
-      <button class="btn-green" onclick="saveEngine()">Apply Engine Settings</button>
-    </div>
+  <div class="shell">
+    <aside class="sidebar" id="sidebar">
+      <button class="nav-btn active" onclick="showTab('dashboard', this)"><span class="lbl">⊞ Dashboard</span></button>
+      <button class="nav-btn" onclick="showTab('deposits', this)"><span class="lbl">📥 Deposits &amp; Withdrawals</span><span class="badge">0</span></button>
+      <button class="nav-btn" onclick="showTab('users', this)"><span class="lbl">👥 Users Directory</span></button>
+      <button class="nav-btn" onclick="showTab('featured', this)"><span class="lbl">⭐ Featured Lobby</span></button>
+      <button class="nav-btn" onclick="showTab('games', this)"><span class="lbl">🎮 Games Catalog</span></button>
+      <button class="nav-btn" onclick="showTab('categories', this)"><span class="lbl">🏷️ Categories</span></button>
+      <button class="nav-btn" onclick="showTab('gifts', this)"><span class="lbl">🎁 Gift Codes &amp; Promos</span></button>
+      <button class="nav-btn" onclick="showTab('gateways', this)"><span class="lbl">💳 Payment Gateways</span></button>
+      <button class="nav-btn" onclick="showTab('p2p', this)"><span class="lbl">📢 P2P Ads</span></button>
+      <button class="nav-btn" onclick="showTab('risk', this)"><span class="lbl">🛡️ Risk Control</span></button>
+      <button class="nav-btn" onclick="showTab('settings', this)"><span class="lbl">⚙️ Settings &amp; Config</span></button>
+    </aside>
 
-    <div class="card">
-      <h2>User Balance Control</h2>
-      <label>Firebase User UID</label>
-      <input id="uidInput" placeholder="Paste user UID" />
-      <label>Amount to Add / Deduct (use -100 to deduct)</label>
-      <input id="deltaInput" type="number" placeholder="500" />
-      <button class="btn-green" onclick="adjustBalance()">Update Balance</button>
-    </div>
+    <main class="main">
+      <!-- DASHBOARD -->
+      <section class="sec active" id="tab-dashboard">
+        <div class="stats">
+          <div class="stat"><small>Active Games</small><strong id="statGames">0</strong></div>
+          <div class="stat"><small>Pending Deposits</small><strong>0</strong></div>
+          <div class="stat"><small>Pending Withdrawals</small><strong>0</strong></div>
+          <div class="stat"><small>Engine Status</small><strong id="statEngine" style="color:var(--green)">Checking...</strong></div>
+        </div>
+        <div class="card">
+          <h2>Render Server Connection</h2>
+          <p style="font-size:13px;color:var(--muted)">Backend: <code>https://betx-1aoe.onrender.com</code> · Firebase: <code>betx-3bf7e</code></p>
+        </div>
+      </section>
+
+      <!-- GAMES CATALOG (live Firebase /betx/games) -->
+      <section class="sec" id="tab-games">
+        <div class="card">
+          <h2>Add New Game</h2>
+          <div class="row">
+            <div><label>Game ID (no spaces)</label><input id="gId" placeholder="mines" /></div>
+            <div><label>Game Title</label><input id="gTitle" placeholder="Mines" /></div>
+          </div>
+          <div class="row">
+            <div>
+              <label>Category</label>
+              <select id="gCat">
+                <option>All Games</option>
+                <option>Games For You</option>
+                <option>Trending Games</option>
+              </select>
+            </div>
+            <div><label>Players Count</label><input id="gPlayers" type="number" value="120" /></div>
+          </div>
+          <label>Game File URL (in GitHub repo)</label>
+          <input id="gUrl" placeholder="./games/mines.html" />
+          <label>Thumbnail URL (GitHub ./assets/name.png or direct .png/.jpg)</label>
+          <input id="gThumb" placeholder="./assets/mines.png" />
+          <button class="btn btn-green" onclick="addGame()">+ Add Game to Lobby</button>
+        </div>
+
+        <div class="card">
+          <h2>Live Games Catalog (/betx/games)</h2>
+          <div id="gamesList"><p style="color:var(--muted);font-size:13px;">Loading...</p></div>
+        </div>
+      </section>
+
+      <!-- USERS DIRECTORY -->
+      <section class="sec" id="tab-users">
+        <div class="card">
+          <h2>Update User Balance (via Render)</h2>
+          <label>Admin Secret (from Render ENV)</label>
+          <input id="uSecret" type="password" placeholder="ADMIN_SECRET" />
+          <label>Firebase User UID</label>
+          <input id="uUid" placeholder="Paste user UID" />
+          <label>Amount (+ add / - deduct)</label>
+          <input id="uDelta" type="number" placeholder="500" />
+          <button class="btn btn-green" onclick="updateUserBal()">Update Balance</button>
+          <div id="uLog" style="font-family:monospace;font-size:12px;color:var(--green);margin-top:8px;"></div>
+        </div>
+      </section>
+
+      <!-- SETTINGS & CONFIG (Render Auto-Run Engine) -->
+      <section class="sec" id="tab-settings">
+        <div class="card">
+          <h2>Render Auto-Run Engine Controls</h2>
+          <label>Render Backend URL</label>
+          <input id="sUrl" value="https://betx-1aoe.onrender.com" />
+          <label>Admin Secret</label>
+          <input id="sSecret" type="password" placeholder="ADMIN_SECRET" />
+          <div class="row">
+            <button class="btn btn-green" onclick="sendEngine({ autoRun: true })">Start Auto-Run</button>
+            <button class="btn btn-red" onclick="sendEngine({ autoRun: false })">Pause Auto-Run</button>
+          </div>
+          <div class="row">
+            <div><label>House Edge (0.03 = 3%)</label><input id="sEdge" type="number" step="0.01" value="0.03" /></div>
+            <div><label>Force Next Crash Point</label><input id="sForce" type="number" step="0.01" placeholder="Optional" /></div>
+          </div>
+          <button class="btn btn-blue" onclick="applyEngine()">Apply Settings</button>
+          <div id="logBox"></div>
+        </div>
+      </section>
+
+      <!-- PLACEHOLDER TABS -->
+      <section class="sec" id="tab-deposits"><div class="card"><h2>Deposits &amp; Withdrawals</h2><p style="color:var(--muted);font-size:13px;">0 pending requests.</p></div></section>
+      <section class="sec" id="tab-featured"><div class="card"><h2>Featured Lobby</h2><p style="color:var(--muted);font-size:13px;">Manage featured games from Games Catalog.</p></div></section>
+      <section class="sec" id="tab-categories"><div class="card"><h2>Categories</h2><p style="color:var(--muted);font-size:13px;">All Games · Games For You · Trending Games</p></div></section>
+      <section class="sec" id="tab-gifts"><div class="card"><h2>Gift Codes &amp; Promos</h2><p style="color:var(--muted);font-size:13px;">Ready for Firebase /betx/giftCodes integration.</p></div></section>
+      <section class="sec" id="tab-gateways"><div class="card"><h2>Payment Gateways</h2><p style="color:var(--muted);font-size:13px;">Configure INR / USDT deposit rails here.</p></div></section>
+      <section class="sec" id="tab-p2p"><div class="card"><h2>P2P Ads</h2><p style="color:var(--muted);font-size:13px;">Connect your PayX P2P ads feed here.</p></div></section>
+      <section class="sec" id="tab-risk"><div class="card"><h2>Risk Control</h2><p style="color:var(--muted);font-size:13px;">Flagged accounts: 0</p></div></section>
+    </main>
   </div>
 
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+    import { getDatabase, ref, onValue, set, update, remove } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js';
+
+    const RENDER_URL = 'https://betx-1aoe.onrender.com';
+    const firebaseConfig = {
+      apiKey: "AIzaSyBdC-Z3k41yf6O4qGNlYRMKS0ANmaeyy5E",
+      authDomain: "betx-3bf7e.firebaseapp.com",
+      databaseURL: "https://betx-3bf7e-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "betx-3bf7e",
+      storageBucket: "betx-3bf7e.firebasestorage.app",
+      messagingSenderId: "1000990297727",
+      appId: "1:1000990297727:web:5ed2313d2b78c6279af94a"
+    };
+
+    const db = getDatabase(initializeApp(firebaseConfig));
+
+    // Check Render /health
+    fetch(`${RENDER_URL}/health`).then(r => r.json()).then(d => {
+      document.getElementById('statEngine').textContent = d.autoRun ? 'AUTO-RUN' : 'PAUSED';
+    }).catch(() => {
+      document.getElementById('statEngine').textContent = 'Offline';
+      document.getElementById('statEngine').style.color = '#ef4444';
+    });
+
+    // Live Games Catalog listener
+    onValue(ref(db, 'betx/games'), (snap) => {
+      const data = snap.val() || {};
+      const entries = Object.entries(data);
+      document.getElementById('statGames').textContent = entries.length;
+      const box = document.getElementById('gamesList');
+      if (!entries.length) {
+        box.innerHTML = '<p style="color:var(--muted);font-size:13px;">No games in /betx/games yet.</p>';
+        return;
+      }
+      box.innerHTML = entries.map(([id, g]) => `
+        <div class="game-row">
+          <img src="${g.thumb || ''}" onerror="this.style.opacity='0.2'" />
+          <div class="g-info">
+            <strong>${g.title || id} ${g.enabled === false ? '(Hidden)' : ''}</strong>
+            <small>${g.category || 'All Games'} · ${g.url || ''}</small>
+          </div>
+          <div class="g-actions">
+            <button style="background:#162233;color:#fff" onclick="toggleGame('${id}', ${g.enabled === false})">${g.enabled === false ? 'Show' : 'Hide'}</button>
+            <button style="background:#ef4444;color:#fff" onclick="deleteGame('${id}')">Del</button>
+          </div>
+        </div>
+      `).join('');
+    });
+
+    window.addGame = async () => {
+      const id = document.getElementById('gId').value.trim().toLowerCase().replace(/[^a-z0-9_-]/g, '');
+      const title = document.getElementById('gTitle').value.trim();
+      if (!id || !title) return alert('Enter Game ID and Title');
+      await set(ref(db, `betx/games/${id}`), {
+        title,
+        category: document.getElementById('gCat').value,
+        players: Number(document.getElementById('gPlayers').value || 0),
+        url: document.getElementById('gUrl').value.trim(),
+        thumb: document.getElementById('gThumb').value.trim(),
+        enabled: true
+      });
+      document.getElementById('gId').value = '';
+      document.getElementById('gTitle').value = '';
+    };
+
+    window.toggleGame = (id, enabled) => update(ref(db, `betx/games/${id}`), { enabled });
+    window.deleteGame = (id) => { if (confirm(`Delete ${id}?`)) remove(ref(db, `betx/games/${id}`)); };
+  </script>
+
   <script>
-    const $ = (id) => document.getElementById(id);
-    const hdrs = () => ({ 'Content-Type': 'application/json', 'x-admin-secret': $('secret').value });
-
-    async function loadStatus() {
-      const res = await fetch(`${$('renderUrl').value}/api/admin/config`, { headers: hdrs() });
-      $('log').textContent = JSON.stringify(await res.json(), null, 2);
+    function toggleSidebar(force) {
+      const s = document.getElementById('sidebar');
+      const b = document.getElementById('backdrop');
+      const open = typeof force === 'boolean' ? force : !s.classList.contains('open');
+      s.classList.toggle('open', open);
+      b.classList.toggle('open', open);
     }
-
-    async function updateConfig(payload) {
-      const res = await fetch(`${$('renderUrl').value}/api/admin/config`, {
-        method: 'POST', headers: hdrs(), body: JSON.stringify(payload)
+    function showTab(name, btn) {
+      document.querySelectorAll('.sec').forEach(s => s.classList.remove('active'));
+      document.getElementById('tab-' + name).classList.add('active');
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      toggleSidebar(false);
+    }
+    async function sendEngine(payload) {
+      const url = document.getElementById('sUrl').value.trim();
+      const secret = document.getElementById('sSecret').value;
+      const res = await fetch(`${url}/api/admin/config`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-admin-secret': secret },
+        body: JSON.stringify(payload)
       });
-      $('log').textContent = JSON.stringify(await res.json(), null, 2);
+      document.getElementById('logBox').textContent = JSON.stringify(await res.json(), null, 2);
     }
-
-    function saveEngine() {
-      const payload = { houseEdge: parseFloat($('edgeInput').value) };
-      if ($('forceInput').value) payload.forcedCrashPoint = parseFloat($('forceInput').value);
-      updateConfig(payload);
+    function applyEngine() {
+      const payload = { houseEdge: parseFloat(document.getElementById('sEdge').value) };
+      const f = document.getElementById('sForce').value;
+      if (f) payload.forcedCrashPoint = parseFloat(f);
+      sendEngine(payload);
     }
-
-    async function adjustBalance() {
-      const res = await fetch(`${$('renderUrl').value}/api/admin/balance`, {
-        method: 'POST', headers: hdrs(),
-        body: JSON.stringify({ uid: $('uidInput').value.trim(), delta: parseFloat($('deltaInput').value) })
+    async function updateUserBal() {
+      const res = await fetch(`https://betx-1aoe.onrender.com/api/admin/balance`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-admin-secret': document.getElementById('uSecret').value },
+        body: JSON.stringify({ uid: document.getElementById('uUid').value.trim(), delta: parseFloat(document.getElementById('uDelta').value) })
       });
-      $('log').textContent = JSON.stringify(await res.json(), null, 2);
+      document.getElementById('uLog').textContent = JSON.stringify(await res.json(), null, 2);
     }
   </script>
 </body>
