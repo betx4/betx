@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BetX — Admin Control Panel</title>
+  <style>
+    :root { --bg: #0b161f; --card: #152430; --green: #00e701; --red: #ff4d4f; --text: #fff; --muted: #8ca0b3; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding: 16px; }
+    .wrap { max-width: 720px; margin: 0 auto; display: grid; gap: 14px; }
+    .card { background: var(--card); padding: 16px; border-radius: 12px; border: 1px solid #263a49; }
+    h1 { font-size: 20px; color: var(--green); }
+    h2 { font-size: 15px; margin-bottom: 10px; color: #dbe7f3; }
+    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    input, button { width: 100%; padding: 10px; border-radius: 8px; border: none; font-size: 14px; font-weight: 700; margin-bottom: 10px; }
+    input { background: var(--bg); color: #fff; border: 1px solid #263a49; }
+    .btn-green { background: var(--green); color: #052205; cursor: pointer; }
+    .btn-red { background: var(--red); color: #fff; cursor: pointer; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    #log { font-family: monospace; font-size: 12px; color: var(--green); white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <h1>BetX Admin Control Panel</h1>
+      <p style="font-size:12px;color:var(--muted);margin-top:4px">Connected to betx-3bf7e & Render Auto-Run Engine</p>
+    </div>
+
+    <div class="card">
+      <h2>Render Server Connection</h2>
+      <label>Render Backend URL</label>
+      <input id="renderUrl" value="https://YOUR_RENDER_URL.onrender.com" />
+      <label>Admin Secret (from Render ENV)</label>
+      <input id="secret" type="password" placeholder="ADMIN_SECRET" />
+      <button class="btn-green" onclick="loadStatus()">Refresh Status</button>
+      <div id="log"></div>
+    </div>
+
+    <div class="card">
+      <h2>Automated Crash Loop Controls</h2>
+      <div class="row">
+        <button class="btn-green" onclick="updateConfig({ autoRun: true })">Start Auto-Run</button>
+        <button class="btn-red" onclick="updateConfig({ autoRun: false })">Pause Auto-Run</button>
+      </div>
+      <label>House Edge (0.01 = 1%, 0.05 = 5%)</label>
+      <input id="edgeInput" type="number" step="0.01" value="0.03" />
+      <label>Force Next Crash Point (optional, e.g. 1.50)</label>
+      <input id="forceInput" type="number" step="0.01" placeholder="Leave empty for random" />
+      <button class="btn-green" onclick="saveEngine()">Apply Engine Settings</button>
+    </div>
+
+    <div class="card">
+      <h2>User Balance Control</h2>
+      <label>Firebase User UID</label>
+      <input id="uidInput" placeholder="Paste user UID" />
+      <label>Amount to Add / Deduct (use -100 to deduct)</label>
+      <input id="deltaInput" type="number" placeholder="500" />
+      <button class="btn-green" onclick="adjustBalance()">Update Balance</button>
+    </div>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const hdrs = () => ({ 'Content-Type': 'application/json', 'x-admin-secret': $('secret').value });
+
+    async function loadStatus() {
+      const res = await fetch(`${$('renderUrl').value}/api/admin/config`, { headers: hdrs() });
+      $('log').textContent = JSON.stringify(await res.json(), null, 2);
+    }
+
+    async function updateConfig(payload) {
+      const res = await fetch(`${$('renderUrl').value}/api/admin/config`, {
+        method: 'POST', headers: hdrs(), body: JSON.stringify(payload)
+      });
+      $('log').textContent = JSON.stringify(await res.json(), null, 2);
+    }
+
+    function saveEngine() {
+      const payload = { houseEdge: parseFloat($('edgeInput').value) };
+      if ($('forceInput').value) payload.forcedCrashPoint = parseFloat($('forceInput').value);
+      updateConfig(payload);
+    }
+
+    async function adjustBalance() {
+      const res = await fetch(`${$('renderUrl').value}/api/admin/balance`, {
+        method: 'POST', headers: hdrs(),
+        body: JSON.stringify({ uid: $('uidInput').value.trim(), delta: parseFloat($('deltaInput').value) })
+      });
+      $('log').textContent = JSON.stringify(await res.json(), null, 2);
+    }
+  </script>
+</body>
+</html>
