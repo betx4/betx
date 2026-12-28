@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Chicken Road — BetX</title>
+  <title>Chicken Road — BetX Originals</title>
   <style>
     :root {
       --bg: #080d14;
@@ -14,7 +14,6 @@
       --muted: #8ea0b5;
       --green: #00e701;
       --amber: #f5b942;
-      --blue: #5865f2;
       --rose: #fb7185;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
@@ -23,7 +22,6 @@
       display: flex; flex-direction: column; overflow: hidden;
     }
 
-    /* Single-line topbar */
     .topbar {
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
       padding: 8px 12px; background: #0c131e; border-bottom: 1px solid var(--line);
@@ -46,26 +44,22 @@
     }
     .pill.bal { border-color: var(--green); color: var(--green); }
 
-    /* Brick Wall & Dungeon Stage (Matching 28733385.png) */
     .stage {
       position: relative; flex: 1; min-height: 220px;
       display: flex; flex-direction: column; justify-content: flex-end;
       background-color: #2a3243;
-      background-image: 
-        /* Realistic Brick Pattern */
+      background-image:
         linear-gradient(rgba(0, 0, 0, 0.2) 2px, transparent 2px),
         linear-gradient(90deg, rgba(0, 0, 0, 0.2) 2px, transparent 2px),
-        /* Subtle brick shading */
         repeating-linear-gradient(0deg, #242a39 0 28px, #333c51 28px 30px),
         repeating-linear-gradient(90deg, transparent 0 54px, rgba(16, 21, 32, 0.3) 54px 56px);
       background-size: 108px 56px, 108px 56px, 100% 100%, 100% 100%;
       overflow: hidden;
     }
 
-    /* Beveled Stone Floor Ledge (Matching 28733385.png) */
     .stage::after {
       content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 18px;
-      background: 
+      background:
         linear-gradient(180deg, #515d78 0%, #2f384c 20%, #171d2b 100%),
         repeating-linear-gradient(90deg, transparent 0 46px, rgba(0, 0, 0, 0.4) 46px 48px);
       border-top: 2px solid #7384a6;
@@ -99,7 +93,6 @@
     }
     .lane:last-child { border-right: none; flex: 0 0 128px; }
 
-    /* Active Spotlight */
     .spotlight {
       position: absolute; inset: 0 2px 0 2px; opacity: 0; pointer-events: none;
       background: linear-gradient(180deg, rgba(250,204,21,0.03) 0%, rgba(34,197,94,0.18) 100%);
@@ -107,26 +100,24 @@
     }
     .lane.current .spotlight, .lane.cleared .spotlight { opacity: 1; }
 
-    /* Metallic Porthole Medallions (Matching 28733385.png) */
     .medallion {
       position: relative; z-index: 2; width: 74px; height: 74px; border-radius: 50%;
       display: grid; place-items: center; font-weight: 900; font-size: 13px;
       background: radial-gradient(circle at 35% 30%, #59678b 0%, #303954 60%, #1e2538 100%);
       color: #dae2f0;
       border: 5px solid #4a5673;
-      box-shadow: 
+      box-shadow:
         inset 0 3px 6px rgba(255, 255, 255, 0.2),
         inset 0 -3px 6px rgba(0, 0, 0, 0.4),
         0 4px 10px rgba(0, 0, 0, 0.5),
         0 0 0 1px #1d2333;
       margin-bottom: 48px; transition: transform 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
     }
-    /* Gold & Glowing Emerald Active Medallion */
     .lane.current .medallion, .lane.cleared .medallion {
       background: radial-gradient(circle at 35% 30%, #4ade80 0%, #16a34a 65%, #0f5127 100%);
       color: #ffffff;
       border: 5px solid #f5b942;
-      box-shadow: 
+      box-shadow:
         0 0 0 1px #a16207,
         0 0 20px rgba(34, 197, 94, 0.7),
         inset 0 3px 6px rgba(255, 255, 255, 0.35);
@@ -143,24 +134,19 @@
       border-color: #f43f5e;
     }
 
-    /* Arched Sewer Iron Grates (Matching 28733385.png) */
     .grate {
       position: relative; z-index: 2; width: 80px; height: 38px;
       border-radius: 40px 40px 4px 4px;
-      background: 
-        repeating-linear-gradient(90deg, #131824 0 5px, #262e42 5px 9px);
+      background: repeating-linear-gradient(90deg, #131824 0 5px, #262e42 5px 9px);
       border: 3px solid #2f384c;
       border-bottom: none;
-      box-shadow: 
-        inset 0 4px 8px rgba(0, 0, 0, 0.7),
-        0 2px 4px rgba(0,0,0,0.4);
+      box-shadow: inset 0 4px 8px rgba(0, 0, 0, 0.7), 0 2px 4px rgba(0,0,0,0.4);
     }
     .lane.burned .grate {
       background: radial-gradient(circle at 50% 70%, #fef08a 0%, #f97316 52%, #dc2626 100%);
       box-shadow: 0 0 24px rgba(249,115,22,0.85);
     }
 
-    /* Golden Egg on Pedestal (Lane 6 / Right Edge) */
     .golden-egg-pedestal {
       position: absolute; bottom: 18px; right: 12px; z-index: 3;
       display: flex; flex-direction: column; align-items: center;
@@ -169,7 +155,6 @@
     .egg-pedestal-base {
       width: 44px; height: 14px; background: #3b455c;
       border: 2px solid #5a6682; border-bottom: none; border-radius: 4px 4px 0 0;
-      box-shadow: inset 0 2px 3px rgba(255,255,255,0.2);
     }
     .egg-glow-prop {
       width: 28px; height: 38px; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
@@ -178,48 +163,68 @@
       margin-bottom: -1px;
     }
 
-    /* Chicken Sprite container */
     .chicken {
       position: absolute; bottom: 18px; left: 0; width: 66px; height: 66px;
-      transform: translateX(var(--x, 20px));
+      transform: translateX(var(--x, 16px));
       transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
       pointer-events: none; z-index: 5; transform-origin: 50% 90%;
     }
-    .chicken img {
-      width: 100%; height: 100%; object-fit: contain; display: block;
-    }
+    .chicken img { width: 100%; height: 100%; object-fit: contain; display: block; }
     .chicken.idle { animation: idleBreathe 1.8s ease-in-out infinite; }
     .chicken.hop { animation: hopArc 0.34s cubic-bezier(0.2, 0.9, 0.3, 1); }
-    .chicken.hop img { animation: spriteTilt 0.34s ease; }
     .chicken.win { animation: winBounce 0.54s ease 2; }
     .chicken.shake { animation: failShake 0.42s ease; }
 
-    @keyframes spriteTilt {
-      0%, 100% { transform: rotate(0deg); }
-      45% { transform: rotate(-8deg) scale(1.06); }
-    }
     @keyframes idleBreathe {
-      0%, 100% { transform: translateX(var(--x, 20px)) scaleY(1); }
-      50% { transform: translateX(var(--x, 20px)) scaleY(1.035); }
+      0%, 100% { transform: translateX(var(--x, 16px)) scaleY(1); }
+      50% { transform: translateX(var(--x, 16px)) scaleY(1.035); }
     }
     @keyframes hopArc {
-      0%   { transform: translateX(var(--x, 20px)) translateY(0) scale(1.08, 0.88); }
-      45%  { transform: translateX(var(--x, 20px)) translateY(-38px) scale(0.94, 1.08) rotate(-5deg); }
-      82%  { transform: translateX(var(--x, 20px)) translateY(2px) scale(1.12, 0.84); }
-      100% { transform: translateX(var(--x, 20px)) translateY(0) scale(1, 1); }
+      0%   { transform: translateX(var(--x, 16px)) translateY(0) scale(1.08, 0.88); }
+      45%  { transform: translateX(var(--x, 16px)) translateY(-38px) scale(0.94, 1.08) rotate(-5deg); }
+      82%  { transform: translateX(var(--x, 16px)) translateY(2px) scale(1.12, 0.84); }
+      100% { transform: translateX(var(--x, 16px)) translateY(0) scale(1, 1); }
     }
     @keyframes winBounce {
-      0%, 100% { transform: translateX(var(--x, 20px)) translateY(0) scale(1); }
-      45% { transform: translateX(var(--x, 20px)) translateY(-18px) scale(1.06); }
+      0%, 100% { transform: translateX(var(--x, 16px)) translateY(0) scale(1); }
+      45% { transform: translateX(var(--x, 16px)) translateY(-18px) scale(1.06); }
     }
     @keyframes failShake {
-      0%, 100% { transform: translateX(var(--x, 20px)) rotate(0deg); }
-      20% { transform: translateX(var(--x, 20px)) rotate(-12deg); }
-      55% { transform: translateX(var(--x, 20px)) rotate(12deg); }
-      85% { transform: translateX(var(--x, 20px)) rotate(-6deg); }
+      0%, 100% { transform: translateX(var(--x, 16px)) rotate(0deg); }
+      20% { transform: translateX(var(--x, 16px)) rotate(-12deg); }
+      55% { transform: translateX(var(--x, 16px)) rotate(12deg); }
+      85% { transform: translateX(var(--x, 16px)) rotate(-6deg); }
     }
 
-    /* Clean mobile dock fit */
+    .result-overlay {
+      display: none; position: fixed; inset: 0; z-index: 30;
+      background: rgba(6, 10, 17, 0.84); backdrop-filter: blur(4px);
+      align-items: center; justify-content: center; padding: 16px;
+    }
+    .result-overlay.open { display: flex; }
+    .result-card {
+      width: 100%; max-width: 340px; border-radius: 18px; padding: 18px;
+      text-align: center; background: #101926; border: 1px solid var(--line);
+      box-shadow: 0 22px 50px rgba(0,0,0,0.75); display: grid; gap: 10px;
+    }
+    .result-card.win { border-color: rgba(0,231,1,0.55); background: radial-gradient(circle at 50% 18%, rgba(245,185,66,0.22), #101926 70%); }
+    .result-card.burn { border-color: rgba(251,113,133,0.65); background: radial-gradient(circle at 50% 18%, rgba(239,68,68,0.24), #101926 70%); }
+    .result-art { width: 96px; height: 96px; object-fit: contain; margin: 0 auto; display: none; }
+    .result-art.visible { display: block; }
+    .result-title { font-size: 24px; font-weight: 900; letter-spacing: 0.6px; }
+    .result-card.win .result-title { color: var(--amber); }
+    .result-card.burn .result-title { color: #fb7185; }
+    .result-amt { font-size: 28px; font-weight: 900; }
+    .result-card.win .result-amt { color: var(--green); }
+    .result-card.burn .result-amt { color: #fb7185; }
+    .result-meta { font-size: 12px; color: var(--muted); font-weight: 700; }
+    .result-btn {
+      border: none; border-radius: 11px; padding: 12px 14px; font-size: 14px;
+      font-weight: 900; cursor: pointer;
+    }
+    .result-card.win .result-btn { background: var(--green); color: #052205; }
+    .result-card.burn .result-btn { background: #ef4444; color: #fff; }
+
     .dock {
       background: var(--panel); border-top: 1px solid var(--line);
       padding: 9px 11px; display: grid; gap: 7px; flex-shrink: 0;
@@ -316,6 +321,16 @@
     <div class="status" id="statusLine">Syncing wallet with BetX...</div>
   </section>
 
+  <div class="result-overlay" id="resultOverlay">
+    <div class="result-card" id="resultCard">
+      <img class="result-art" id="resultArt" alt="" />
+      <div class="result-title" id="resultTitle">WINNER!</div>
+      <div class="result-amt" id="resultAmt">+₹0.00</div>
+      <div class="result-meta" id="resultMeta">Multiplier: 1.00x · Stake: ₹100.00</div>
+      <button class="result-btn" id="resultBtn" type="button">PLAY AGAIN</button>
+    </div>
+  </div>
+
   <script type="module">
     import { ChickenEngine } from './engine.js';
     import { ChickenRenderer, formatINR } from './renderer.js';
@@ -325,14 +340,21 @@
     const statusEl = document.getElementById('statusLine');
     const soundBtn = document.getElementById('soundBtn');
     const stakeInput = document.getElementById('stakeInput');
+    const overlayEl = document.getElementById('resultOverlay');
+    const cardEl = document.getElementById('resultCard');
+    const artEl = document.getElementById('resultArt');
+    const titleEl = document.getElementById('resultTitle');
+    const amtEl = document.getElementById('resultAmt');
+    const metaEl = document.getElementById('resultMeta');
+    const resultBtn = document.getElementById('resultBtn');
 
     const audio = new ChickenAudio();
     const engine = new ChickenEngine({
       balance: embedded ? 0 : 1000,
       embedded,
-      onWalletDelta: (delta) => {
+      onWalletDelta: (payload) => {
         if (embedded) {
-          window.parent.postMessage({ type: 'BETX_WALLET_DELTA', delta }, '*');
+          window.parent.postMessage({ type: 'BETX_WALLET_DELTA', ...payload }, '*');
         }
       }
     });
@@ -340,6 +362,7 @@
     const renderer = new ChickenRenderer({
       trackEl: document.getElementById('track'),
       chickenEl: document.getElementById('chicken'),
+      spriteEl: document.getElementById('chickenSprite'),
       hudLaneEl: document.getElementById('hudLane'),
       hudMultEl: document.getElementById('hudMult'),
       hudRiskEl: document.getElementById('hudRisk'),
@@ -351,6 +374,40 @@
     });
 
     function setStatus(msg) { statusEl.textContent = msg; }
+
+    function playHopSequence() {
+      renderer.setPose('hop');
+      renderer.playAnim('hop');
+      window.setTimeout(() => {
+        if (engine.active && engine.phase === 'playing') {
+          renderer.setPose('run', 220);
+        }
+      }, 150);
+    }
+
+    function setOverlayArt(src) {
+      artEl.classList.remove('visible');
+      artEl.onload = () => artEl.classList.add('visible');
+      artEl.onerror = () => artEl.classList.remove('visible');
+      artEl.src = src;
+    }
+
+    function showResult({ type, title, amt, meta, cta, artSrc }) {
+      cardEl.className = `result-card ${type}`;
+      titleEl.textContent = title;
+      amtEl.textContent = amt;
+      metaEl.textContent = meta;
+      resultBtn.textContent = cta;
+      setOverlayArt(artSrc);
+      overlayEl.classList.add('open');
+    }
+
+    resultBtn.addEventListener('click', () => {
+      overlayEl.classList.remove('open');
+      renderer.setPose('idle');
+      renderer.playAnim('idle');
+      renderer.render(engine);
+    });
 
     document.querySelectorAll('[data-stake]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -380,6 +437,7 @@
         const d = btn.dataset.d;
         if (!engine.setDiff(d)) return;
         document.querySelectorAll('#diffRow [data-d]').forEach((b) => b.classList.toggle('active', b.dataset.d === d));
+        renderer.setPose('idle');
         renderer.render(engine);
       });
     });
@@ -396,34 +454,61 @@
       }
       if (res.phase === 'started') {
         audio.start();
-        renderer.playAnim('hop');
+        playHopSequence();
         renderer.render(engine);
         setStatus(`Round started (${formatINR(engine.stake)}). Tap HOP or CASH OUT.`);
       } else if (res.phase === 'hop') {
         audio.hop(res.lane);
-        renderer.playAnim('hop');
+        playHopSequence();
         renderer.render(engine);
         setStatus(`Lane ${res.lane}/${engine.mults.length} · Payout ready: ${formatINR(res.payout)}`);
       } else if (res.phase === 'burned') {
         audio.burn();
+        renderer.setPose('burned');
         renderer.playAnim('shake');
         renderer.render(engine);
-        setStatus(`Burned on lane ${res.lane}! Tap GO to play again.`);
+        setStatus(`Burned on lane ${res.lane}! Tap TRY AGAIN.`);
+        showResult({
+          type: 'burn',
+          title: 'BURNED!',
+          amt: `-${formatINR(res.bet)}`,
+          meta: `Lane ${res.lane} · You hit the fire grate!`,
+          cta: 'TRY AGAIN',
+          artSrc: './chicken-burned.png'
+        });
       } else if (res.phase === 'cashed_out') {
         audio.cashOut();
+        renderer.setPose('win');
         renderer.playAnim('win');
         renderer.render(engine);
         setStatus(`Golden Egg cleared ${res.mult.toFixed(2)}x → +${formatINR(res.payout)}!`);
+        showResult({
+          type: 'win',
+          title: 'WINNER!',
+          amt: `+${formatINR(res.payout)}`,
+          meta: `Multiplier: ${res.mult.toFixed(2)}x · Stake: ${formatINR(res.bet)}`,
+          cta: 'PLAY AGAIN',
+          artSrc: './chicken-win.png'
+        });
       }
     });
 
     document.getElementById('cashBtn').addEventListener('click', () => {
-      const res = engine.cashOut(false);
+      const res = engine.cashOut();
       if (!res.ok) return;
       audio.cashOut();
+      renderer.setPose('win');
       renderer.playAnim('win');
       renderer.render(engine);
       setStatus(`Cashed out ${res.mult.toFixed(2)}x → +${formatINR(res.payout)}!`);
+      showResult({
+        type: 'win',
+        title: 'CASHED OUT!',
+        amt: `+${formatINR(res.payout)}`,
+        meta: `Multiplier: ${res.mult.toFixed(2)}x · Stake: ${formatINR(res.bet)}`,
+        cta: 'PLAY AGAIN',
+        artSrc: './chicken-win.png'
+      });
     });
 
     window.addEventListener('message', (e) => {
@@ -438,6 +523,7 @@
     window.addEventListener('resize', () => renderer.positionChicken(engine));
     document.getElementById('track').addEventListener('scroll', () => renderer.positionChicken(engine));
 
+    renderer.setPose('idle');
     renderer.render(engine);
     setStatus(embedded ? 'Syncing wallet with BetX...' : 'Standalone demo mode (₹1,000.00).');
   </script>
