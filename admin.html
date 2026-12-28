@@ -129,7 +129,7 @@
     @media (max-width: 720px) { .gw-grid { grid-template-columns: 1fr 1fr; } }
 
     .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: #0b121c; }
-    table { width: 100%; border-collapse: collapse; min-width: 780px; font-size: 12px; }
+    table { width: 100%; border-collapse: collapse; min-width: 860px; font-size: 12px; }
     th {
       text-align: left; color: var(--muted); font-size: 11px; font-weight: 700;
       padding: 10px 12px; border-bottom: 1px solid var(--line); white-space: nowrap;
@@ -151,6 +151,10 @@
       display: inline-block; max-width: 190px; overflow: hidden; text-overflow: ellipsis;
       font-size: 10px; color: #93c5fd; background: rgba(37,99,235,0.14);
       border: 1px solid rgba(59,130,246,0.3); border-radius: 6px; padding: 2px 6px;
+    }
+    .thumb-mini {
+      width: 34px; height: 44px; object-fit: cover; border-radius: 6px;
+      border: 1px solid var(--line); background: var(--panel-2); display: block;
     }
     .st-active, .st-completed { color: var(--green); font-weight: 800; }
     .st-suspended, .st-rejected { color: var(--rose); font-weight: 800; }
@@ -289,6 +293,7 @@
         <button class="btn btn-ghost" type="button" onclick="closeEditGameModal()">Close</button>
       </div>
       <div><label class="label">Game URL (relative or full)</label><input class="input" id="editGameUrl" type="text" placeholder="./games/chicken_road/chicken_road.html" style="width:100%;" /></div>
+      <div><label class="label">Poster / Thumbnail URL (optional — SVG fallback if blank)</label><input class="input" id="editGameThumb" type="text" placeholder="https://.../poster.png or ./assets/aviator.png" style="width:100%;" /></div>
       <div><label class="label">RTP (%)</label><input class="input" id="editRtp" type="number" step="0.1" min="50" max="99.9" style="width:100%;" /></div>
       <div><label class="label">Runs Count</label><input class="input" id="editRuns" type="number" min="0" style="width:100%;" /></div>
       <div><label class="label">Total Bets Count</label><input class="input" id="editBets" type="number" min="0" style="width:100%;" /></div>
@@ -354,12 +359,12 @@
       cats: ['All Games', 'Cricket', 'Games For You', 'Trending Games'],
       gifts: [{ code: 'NAVNEET CRIMINAL', amount: 50000 }],
       games: [
-        { title: 'Aviator', category: 'Trending Games', players: 137, rtp: 97.0, runs: 1420, bets: 3890, wagered: 412500, active: true, url: './games/aviator/aviator.html' },
-        { title: 'Chicken Road', category: 'Games For You', players: 265, rtp: 96.5, runs: 2110, bets: 5420, wagered: 298000, active: true, url: './games/chicken_road/chicken_road.html' },
-        { title: 'BetX CricketX', category: 'Cricket', players: 461, rtp: 97.2, runs: 980, bets: 2610, wagered: 685000, active: true, url: './games/cricketx/cricketx.html' },
-        { title: 'Mines', category: 'All Games', players: 204, rtp: 98.0, runs: 1640, bets: 4100, wagered: 340200, active: true, url: './games/mines/mines.html' },
-        { title: 'Tower Rush', category: 'Games For You', players: 118, rtp: 96.0, runs: 620, bets: 1290, wagered: 154000, active: true, url: './games/tower_rush/tower_rush.html' },
-        { title: 'Plinko', category: 'Trending Games', players: 154, rtp: 97.5, runs: 890, bets: 2040, wagered: 221800, active: true, url: './games/plinko/plinko.html' }
+        { title: 'Aviator', category: 'Trending Games', players: 137, rtp: 97.0, runs: 1420, bets: 3890, wagered: 412500, active: true, url: './games/aviator/aviator.html', thumbnail: '' },
+        { title: 'Chicken Road', category: 'Games For You', players: 265, rtp: 96.5, runs: 2110, bets: 5420, wagered: 298000, active: true, url: './games/chicken_road/chicken_road.html', thumbnail: '' },
+        { title: 'BetX CricketX', category: 'Cricket', players: 461, rtp: 97.2, runs: 980, bets: 2610, wagered: 685000, active: true, url: './games/cricketx/cricketx.html', thumbnail: '' },
+        { title: 'Mines', category: 'All Games', players: 204, rtp: 98.0, runs: 1640, bets: 4100, wagered: 340200, active: true, url: './games/mines/mines.html', thumbnail: '' },
+        { title: 'Tower Rush', category: 'Games For You', players: 118, rtp: 96.0, runs: 620, bets: 1290, wagered: 154000, active: true, url: './games/tower_rush/tower_rush.html', thumbnail: '' },
+        { title: 'Plinko', category: 'Trending Games', players: 154, rtp: 97.5, runs: 890, bets: 2040, wagered: 221800, active: true, url: './games/plinko/plinko.html', thumbnail: '' }
       ],
       lobby: [],
       gateways: [
@@ -406,6 +411,20 @@
       return slug ? `./games/${slug}/${slug}.html` : '';
     }
 
+    function getFallbackThumb(title) {
+      const key = String(title || '').toLowerCase();
+      let palette = ['#1d4ed8', '#0f172a', '🎮'];
+      if (key.includes('aviator')) palette = ['#e11d48', '#7f1d1d', '✈️'];
+      else if (key.includes('chicken')) palette = ['#f59e0b', '#78350f', '🐔'];
+      else if (key.includes('mine')) palette = ['#16a34a', '#14532d', '💣'];
+      else if (key.includes('plinko')) palette = ['#eab308', '#713f12', '🟡'];
+      else if (key.includes('cricket')) palette = ['#0284c7', '#0c4a6e', '🏏'];
+      else if (key.includes('tower')) palette = ['#7c3aed', '#3b0764', '🏯'];
+      const [c1, c2, icon] = palette;
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="90" height="120" viewBox="0 0 90 120"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${c1}"/><stop offset="100%" stop-color="${c2}"/></linearGradient></defs><rect width="90" height="120" fill="url(#g)"/><text x="45" y="72" text-anchor="middle" font-size="38">${icon}</text></svg>`;
+      return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
+    }
+
     function normalizeGamesPayload(raw) {
       if (!raw) return [];
       if (Array.isArray(raw)) return raw.filter(Boolean);
@@ -433,7 +452,8 @@
           ...prev,
           ...rg,
           active: rg.active !== false,
-          url: resolveGameUrl({ ...prev, ...rg })
+          url: resolveGameUrl({ ...prev, ...rg }),
+          thumbnail: String((rg.thumbnail ?? prev.thumbnail ?? '')).trim()
         });
       });
 
@@ -464,7 +484,11 @@
           mergeGamesCatalog(data);
           toast('Synced /betx/games from Firebase RTDB.');
         } else {
-          const local = readArray(KEYS.games, DEFAULTS.games).map(g => ({ ...g, url: resolveGameUrl(g) }));
+          const local = readArray(KEYS.games, DEFAULTS.games).map(g => ({
+            ...g,
+            url: resolveGameUrl(g),
+            thumbnail: String(g.thumbnail || '').trim()
+          }));
           await pushGamesToRTDB(local);
         }
       } catch (_) {}
@@ -495,6 +519,10 @@
           const nextUrl = resolveGameUrl(g);
           if (!g.url && nextUrl) {
             g.url = nextUrl;
+            changed = true;
+          }
+          if (typeof g.thumbnail !== 'string') {
+            g.thumbnail = '';
             changed = true;
           }
         });
@@ -610,7 +638,7 @@
     function renderGamesPanel(panel) {
       const q = (document.getElementById('globalSearch')?.value || '').trim().toLowerCase();
       const allGames = readArray(KEYS.games, DEFAULTS.games);
-      const rows = allGames.map((g, idx) => ({ g, idx })).filter(({ g }) => !q || `${g.title} ${g.category} ${g.url || ''}`.toLowerCase().includes(q));
+      const rows = allGames.map((g, idx) => ({ g, idx })).filter(({ g }) => !q || `${g.title} ${g.category} ${g.url || ''} ${g.thumbnail || ''}`.toLowerCase().includes(q));
       const cats = readArray(KEYS.cats, DEFAULTS.cats);
       const count = rows.length || 1;
       const totalRuns = rows.reduce((s, x) => s + Number(x.g.runs || 0), 0);
@@ -630,15 +658,19 @@
           <select class="select" id="gCat">${cats.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('')}</select>
           <input class="input" id="gRtp" type="number" step="0.1" min="50" max="99.9" value="97.0" placeholder="RTP %" />
           <input class="input" id="gUrl" type="text" placeholder="./games/chicken_road/chicken_road.html" />
+          <input class="input" id="gThumb" type="text" placeholder="Poster URL (optional)" />
           <button class="btn btn-green" type="button" onclick="addGame()">Add Game</button>
           <button class="btn btn-blue" type="button" onclick="syncGamesFromRTDB()">Sync RTDB</button>
         </div>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>Game</th><th>Category</th><th>URL</th><th>RTP</th><th>Runs</th><th>Bets</th><th>Wagered</th><th>Status</th><th>Actions</th></tr></thead>
+            <thead><tr><th>Poster</th><th>Game</th><th>Category</th><th>URL</th><th>RTP</th><th>Runs</th><th>Bets</th><th>Wagered</th><th>Status</th><th>Actions</th></tr></thead>
             <tbody>
-              ${rows.map(({ g, idx }) => `
+              ${rows.map(({ g, idx }) => {
+                const thumbSrc = (g.thumbnail && String(g.thumbnail).trim()) || getFallbackThumb(g.title);
+                return `
                 <tr>
+                  <td><img class="thumb-mini" src="${esc(thumbSrc)}" alt="${esc(g.title)}" title="${esc(g.thumbnail || 'SVG fallback')}" /></td>
                   <td>${esc(g.title)}</td>
                   <td>${esc(g.category)}</td>
                   <td>${g.url ? `<span class="url-tag" title="${esc(g.url)}">${esc(g.url)}</span>` : '<span style="color:var(--muted);">Auto</span>'}</td>
@@ -657,7 +689,8 @@
                     </div>
                   </td>
                 </tr>
-              `).join('')}
+              `;
+              }).join('')}
             </tbody>
           </table>
         </div>
@@ -668,11 +701,13 @@
       const catEl = document.getElementById('gCat');
       const rtpEl = document.getElementById('gRtp');
       const urlEl = document.getElementById('gUrl');
+      const thumbEl = document.getElementById('gThumb');
 
       const title = (titleEl?.value || '').trim();
       const category = catEl?.value || 'All Games';
       const rtp = Number(rtpEl?.value || 97);
       const rawUrl = (urlEl?.value || '').trim();
+      const thumbnail = (thumbEl?.value || '').trim();
 
       if (!title) {
         toast('Enter a game name first.');
@@ -691,12 +726,14 @@
         bets: 0,
         wagered: 0,
         active: true,
-        url
+        url,
+        thumbnail
       });
 
       if (!writeJSON(KEYS.games, games)) return;
       if (titleEl) titleEl.value = '';
       if (urlEl) urlEl.value = '';
+      if (thumbEl) thumbEl.value = '';
       pushGamesToRTDB(games);
       toast(`Added "${title}" → ${url}`);
       renderSec();
@@ -721,9 +758,11 @@
       const avgBet = bets > 0 ? wagered / bets : 0;
       const betsPerRun = runs > 0 ? bets / runs : 0;
       const estHold = wagered * (edge / 100);
+      const thumbSrc = (g.thumbnail && String(g.thumbnail).trim()) || getFallbackThumb(g.title);
 
       document.getElementById('analyseGameTitle').textContent = `Analyse · ${g.title}`;
       document.getElementById('analyseGameBody').innerHTML = `
+        <div class="item"><div><strong>Poster</strong><small>${esc(g.thumbnail ? 'Custom URL' : 'SVG fallback')}</small></div><img class="thumb-mini" src="${esc(thumbSrc)}" alt="${esc(g.title)}" /></div>
         <div class="item"><div><strong>Launch URL</strong><small>Iframe target for index.html</small></div><span class="url-tag">${esc(g.url || 'Auto')}</span></div>
         <div class="item"><div><strong>RTP &amp; Edge</strong><small>Configured return vs implied house edge</small></div><span class="rtp-pill">${rtp.toFixed(1)}% · ${edge.toFixed(1)}% edge</span></div>
         <div class="item"><div><strong>Runs Count</strong><small>Total rounds launched</small></div><strong>${runs.toLocaleString('en-IN')}</strong></div>
@@ -742,6 +781,7 @@
       editingGameIndex = i;
       document.getElementById('editGameTitle').textContent = `Edit Game · ${g.title}`;
       document.getElementById('editGameUrl').value = g.url || '';
+      document.getElementById('editGameThumb').value = g.thumbnail || '';
       document.getElementById('editRtp').value = Number(g.rtp ?? 97);
       document.getElementById('editRuns').value = Number(g.runs || 0);
       document.getElementById('editBets').value = Number(g.bets || 0);
@@ -752,6 +792,7 @@
     function saveEditedGame() {
       const games = readArray(KEYS.games, DEFAULTS.games); const g = games[editingGameIndex]; if (!g) return;
       g.url = resolveGameUrl({ title: g.title, url: (document.getElementById('editGameUrl').value || '').trim() });
+      g.thumbnail = (document.getElementById('editGameThumb')?.value || '').trim();
       g.rtp = Math.max(50, Math.min(99.9, Number(document.getElementById('editRtp').value || 97)));
       g.runs = Math.max(0, Number(document.getElementById('editRuns').value || 0));
       g.bets = Math.max(0, Number(document.getElementById('editBets').value || 0));
