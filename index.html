@@ -38,7 +38,9 @@
     .bal-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); }
     .avatar {
       width: 36px; height: 36px; border-radius: 50%; border: none;
-      background: var(--blue); color: #fff; font-weight: 800; font-size: 13px; cursor: pointer;
+      background: var(--blue); color: #fff; font-weight: 800; font-size: 13px;
+      cursor: pointer; overflow: hidden; padding: 0;
+      display: flex; align-items: center; justify-content: center;
     }
 
     /* Profile Dropdown */
@@ -58,7 +60,7 @@
 
     .wrap { max-width: 920px; margin: 0 auto; padding: 14px; display: grid; gap: 16px; }
 
-    /* Search & Category Pills */
+    /* Search & Pills */
     .search-box {
       display: flex; align-items: center; gap: 10px;
       background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px;
@@ -74,39 +76,84 @@
     }
     .pill.active { background: var(--blue); border-color: var(--blue); }
 
-    /* Section Headers */
-    .sec-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
-    .sec-title { font-size: 17px; font-weight: 800; display: flex; align-items: center; gap: 8px; }
-    .sec-link { color: #60a5fa; font-size: 13px; font-weight: 700; background: none; border: none; cursor: pointer; }
+    .empty-shell {
+      background: var(--panel); border: 1px solid var(--line); border-radius: 18px;
+      padding: 28px 18px; text-align: center;
+    }
+    .empty-shell h2 { font-size: 18px; font-weight: 800; margin-bottom: 6px; }
+    .empty-shell p { color: var(--muted); font-size: 14px; }
 
-    /* Dynamic Game Cards Grid */
-    .cards-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
-      gap: 12px;
+    .games-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px;
+      margin-top: 10px; text-align: left;
     }
-    .game-card {
-      position: relative; height: 205px; border-radius: 16px; overflow: hidden;
-      background: var(--panel); border: 1px solid var(--line); cursor: pointer;
-      display: flex; flex-direction: column; justify-content: flex-end; padding: 12px;
-      background-size: cover; background-position: center;
+    .game-tile {
+      background: #0b121c; border: 1px solid var(--line); border-radius: 14px;
+      padding: 14px; display: grid; gap: 4px;
     }
-    .game-card::after {
-      content: ""; position: absolute; inset: 0;
-      background: linear-gradient(to top, rgba(8,13,20,0.92) 0%, rgba(8,13,20,0.1) 60%);
-    }
-    .game-card > * { position: relative; z-index: 1; }
-    .rank { position: absolute !important; top: 10px; left: 10px; background: #16a34a; color: #fff; font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 7px; }
-    .g-title { font-size: 15px; font-weight: 800; }
-    .g-cta { color: var(--green); font-size: 12px; font-weight: 700; }
-    .g-sub { font-size: 12px; color: rgba(255,255,255,0.82); margin-top: 2px; }
+    .game-tile strong { font-size: 14px; color: var(--text); }
+    .game-tile span { font-size: 11px; color: var(--green); font-weight: 700; }
+    .game-tile small { font-size: 11px; color: var(--muted); }
 
-    /* Empty State (until you add games) */
-    .empty-games {
-      background: var(--panel); border: 1px dashed var(--line); border-radius: 16px;
-      padding: 28px 16px; text-align: center; color: var(--muted); font-size: 14px;
+    /* Live Casino Wagers */
+    .wagers-card {
+      background: var(--panel); border: 1px solid var(--line); border-radius: 18px;
+      padding: 14px; overflow: hidden;
     }
-    .empty-games strong { color: var(--text); display: block; margin-bottom: 6px; font-size: 15px; }
+    .wagers-head {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; flex-wrap: wrap; margin-bottom: 12px;
+    }
+    .wagers-title {
+      display: flex; align-items: center; gap: 8px;
+      font-size: 16px; font-weight: 800; color: var(--text);
+    }
+    .live-dot {
+      width: 9px; height: 9px; border-radius: 50%;
+      background: var(--green); box-shadow: 0 0 10px var(--green);
+      animation: livePulse 1.6s ease-in-out infinite;
+    }
+    @keyframes livePulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+    .wagers-tabs {
+      display: inline-flex; background: #0a111a; border: 1px solid #1e2d40;
+      border-radius: 10px; padding: 3px; gap: 2px;
+    }
+    .wagers-tab {
+      border: none; background: none; color: var(--muted);
+      padding: 6px 10px; border-radius: 7px; font-size: 11px; font-weight: 800;
+      cursor: pointer; white-space: nowrap;
+    }
+    .wagers-tab.active { background: var(--panel-2); color: var(--text); }
+    .wagers-scroll { overflow-x: auto; }
+    .wagers-table {
+      width: 100%; border-collapse: collapse; min-width: 460px; font-size: 12px;
+    }
+    .wagers-table th {
+      text-align: left; color: var(--muted); font-weight: 700; font-size: 11px;
+      padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap;
+    }
+    .wagers-table td {
+      padding: 10px; border-bottom: 1px solid rgba(35,51,73,0.45);
+      color: var(--text); font-weight: 700; white-space: nowrap;
+    }
+    .wagers-table tr:last-child td { border-bottom: none; }
+    .wagers-table tr:hover td { background: rgba(22,34,51,0.55); }
+    .w-right { text-align: right !important; }
+    .w-game { color: var(--text); font-weight: 800; }
+    .w-user { color: var(--muted); font-weight: 700; }
+    .w-mult {
+      display: inline-block; padding: 2px 7px; border-radius: 6px;
+      background: #132032; color: var(--muted); font-size: 11px; font-weight: 800;
+    }
+    .w-mult.win { background: rgba(0,231,1,0.12); color: var(--green); }
+    .w-pay-win { color: var(--green); font-weight: 800; }
+    .w-pay-loss { color: var(--muted); }
+    .w-empty {
+      padding: 20px 10px; text-align: center; color: var(--muted); font-size: 13px;
+    }
 
     /* Dual Floating Bottom Dock */
     .dock-wrap {
@@ -115,215 +162,1436 @@
     }
     .dock {
       pointer-events: auto; display: flex; align-items: center; gap: 14px;
-      background: rgba(16,25,38,0.94); border: 1px solid var(--line);
+      background: rgba(16,25,38,0.95); border: 1px solid var(--line);
       border-radius: 999px; padding: 10px 18px; box-shadow: 0 12px 30px rgba(0,0,0,0.55);
     }
     .dock button { background: none; border: none; font-size: 20px; cursor: pointer; color: var(--text); }
+    .dock button.active-dock { color: var(--green); }
 
-    /* Drawer / Modal */
-    .modal-bg { display: none; position: fixed; inset: 0; z-index: 80; background: rgba(0,0,0,0.75); align-items: flex-end; }
+    /* Modals & Sheets */
+    .modal-bg { display: none; position: fixed; inset: 0; z-index: 80; background: rgba(0,0,0,0.78); align-items: center; justify-content: center; padding: 14px; }
     .modal-bg.open { display: flex; }
-    .sheet { width: 100%; max-height: 85vh; background: var(--panel); border-top: 1px solid var(--line); border-radius: 20px 20px 0 0; padding: 18px; overflow-y: auto; }
-    .sheet-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .modal-bg.bottom { align-items: flex-end; padding: 0; }
+    .sheet {
+      width: 100%; max-width: 480px; max-height: 92vh;
+      background: var(--panel); border: 1px solid var(--line); border-radius: 20px;
+      padding: 18px; overflow-y: auto;
+    }
+    .modal-bg.bottom .sheet { max-width: none; border-radius: 20px 20px 0 0; }
+    .sheet-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+    .sheet-title-wrap { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .chip-btn {
+      padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line);
+      background: var(--panel-2); color: var(--text); font-size: 11px; font-weight: 700; cursor: pointer;
+    }
+    .chip-btn.gold { color: var(--amber); border-color: rgba(245,185,66,0.4); }
+    .sheet-bal { font-size: 12px; color: var(--muted); font-weight: 700; }
     .close-btn { background: var(--panel-2); color: var(--text); border: none; border-radius: 8px; padding: 6px 12px; font-weight: 700; cursor: pointer; }
+    .icon-close { background: none; border: none; color: var(--muted); font-size: 20px; font-weight: 700; cursor: pointer; line-height: 1; padding: 2px 6px; }
+    .icon-close:hover { color: var(--text); }
 
-    /* Fullscreen Game Launcher Modal */
-    .game-modal { display: none; position: fixed; inset: 0; z-index: 95; background: #09131a; flex-direction: column; }
-    .game-modal.open { display: flex; }
-    .game-modal-bar { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; background: #13232f; border-bottom: 1px solid var(--line); }
-    .game-frame { flex: 1; width: 100%; border: none; background: #0b1821; }
+    .auth-tabs { display: grid; grid-template-columns: 1fr 1fr; background: var(--bg); padding: 4px; border-radius: 12px; margin-bottom: 14px; }
+    .auth-tab { padding: 10px; border: none; border-radius: 9px; background: none; color: var(--muted); font-weight: 800; cursor: pointer; }
+    .auth-tab.active { background: var(--panel-2); color: var(--text); }
+    .field { width: 100%; padding: 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--text); font-size: 14px; margin-bottom: 10px; }
+    .btn { width: 100%; padding: 12px; border-radius: 10px; border: none; font-weight: 800; font-size: 14px; cursor: pointer; margin-top: 4px; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-blue { background: var(--blue); color: #fff; }
+    .btn-green { background: var(--green); color: #052205; margin-top: 10px; }
+
+    /* Profile Sheet */
+    .prof-card { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
+    .prof-pic-wrap { position: relative; width: 68px; height: 68px; flex-shrink: 0; }
+    .prof-pic {
+      width: 68px; height: 68px; border-radius: 50%;
+      background: var(--blue); color: #fff; font-weight: 800; font-size: 22px;
+      display: flex; align-items: center; justify-content: center;
+      overflow: hidden; border: 2px solid var(--line);
+    }
+    .prof-pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .prof-meta { min-width: 0; flex: 1; }
+    .prof-name { font-size: 17px; font-weight: 800; color: var(--text); }
+    .prof-email { font-size: 13px; color: var(--muted); word-break: break-all; margin-top: 2px; }
+    .prof-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    .mini-btn {
+      padding: 7px 12px; border-radius: 8px; border: 1px solid var(--line);
+      background: var(--panel-2); color: var(--text); font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+
+    /* Wallet & Gateway Sheet */
+    .wg-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+    .wg-tab {
+      padding: 10px; border-radius: 10px; border: 1px solid var(--line);
+      background: #0c1420; color: var(--muted); font-weight: 800; font-size: 13px; cursor: pointer;
+    }
+    .wg-tab.active { background: var(--panel-2); color: var(--text); border-color: #3a5270; }
+
+    .wg-row { display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 8px; margin-bottom: 10px; }
+    .wg-select, .wg-input {
+      width: 100%; padding: 11px 12px; border-radius: 10px; border: 1px solid var(--line);
+      background: #0c1420; color: var(--text); font-size: 13px; font-weight: 700; outline: none;
+    }
+    .preset-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; }
+    .preset-btn {
+      padding: 8px 6px; border-radius: 9px; border: 1px solid var(--line);
+      background: #0c1420; color: var(--text); font-size: 12px; font-weight: 800; cursor: pointer;
+    }
+    .preset-btn.active { border-color: var(--blue); background: rgba(37,99,235,0.2); }
+
+    .qr-panel {
+      background: #0b121c; border: 1px solid var(--line); border-radius: 14px;
+      padding: 14px; display: flex; flex-direction: column; align-items: center; gap: 8px;
+      margin-bottom: 12px;
+    }
+    .qr-box { position: relative; width: 156px; height: 156px; background: #fff; border-radius: 12px; padding: 10px; display: grid; place-items: center; }
+    .qr-box canvas { width: 100%; height: 100%; display: block; }
+    .zoom-btn {
+      position: absolute; right: 8px; bottom: 8px; padding: 3px 8px; border-radius: 6px;
+      border: none; background: rgba(8,13,20,0.88); color: #fff; font-size: 11px; font-weight: 700; cursor: pointer;
+    }
+    .qr-caption { font-size: 12px; font-weight: 800; color: var(--green); }
+
+    .wg-label { display: block; font-size: 11px; color: var(--muted); font-weight: 700; margin: 8px 0 4px; }
+    .copy-row { display: flex; gap: 8px; margin-bottom: 10px; }
+    .copy-btn {
+      padding: 0 16px; border-radius: 10px; border: none; background: var(--blue);
+      color: #fff; font-weight: 800; font-size: 13px; cursor: pointer; white-space: nowrap;
+    }
+    .upload-box {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 11px 12px; border-radius: 10px; border: 1px solid var(--line);
+      background: #0c1420; margin: 10px 0 12px; font-size: 12px;
+    }
+    .upload-box.has-file { border-color: rgba(0,231,1,0.45); }
+    .upload-tag { padding: 5px 10px; border-radius: 7px; background: var(--blue); color: #fff; font-weight: 700; cursor: pointer; white-space: nowrap; }
+
+    /* 1x Wager Card */
+    .wager-card {
+      background: #0b131d; border: 1px solid var(--line); border-radius: 12px;
+      padding: 12px; margin-bottom: 12px;
+    }
+    .wager-card.locked { border-color: rgba(245,185,66,0.45); }
+    .wager-top { display: flex; justify-content: space-between; font-size: 12px; font-weight: 800; color: var(--green); margin-bottom: 8px; }
+    .wager-card.locked .wager-top { color: var(--amber); }
+    .wager-bar { height: 8px; border-radius: 999px; background: #1a283a; overflow: hidden; margin-bottom: 8px; }
+    .wager-fill { width: 100%; height: 100%; background: var(--green); transition: width 0.25s ease; }
+    .wager-card.locked .wager-fill { background: var(--amber); }
+    .wager-meta { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); }
+    .wager-sub { font-size: 11px; color: var(--green); margin-top: 6px; }
+    .wager-card.locked .wager-sub { color: var(--amber); }
+    .wg-status { font-size: 12px; color: var(--green); margin-top: 8px; min-height: 16px; font-weight: 700; }
+    .wg-status.err { color: #fb7185; }
+
+    /* Vault Sheet */
+    .vault-tabs { display: grid; grid-template-columns: 1fr 1fr; background: #0b121c; padding: 4px; border-radius: 12px; border: 1px solid var(--line); margin-bottom: 14px; }
+    .vault-tab { padding: 10px; border: none; border-radius: 9px; background: none; color: var(--muted); font-weight: 800; font-size: 13px; cursor: pointer; }
+    .vault-tab.active { background: var(--panel-2); color: var(--text); }
+    .vault-bal-box {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 12px 14px; border-radius: 12px; background: #0b131d; border: 1px solid var(--line);
+      margin-bottom: 12px;
+    }
+    .vault-asset { display: flex; align-items: center; gap: 10px; }
+    .vault-coin { width: 32px; height: 32px; border-radius: 50%; background: #16a34a; color: #fff; font-weight: 900; font-size: 14px; display: grid; place-items: center; }
+    .vault-asset small { font-size: 11px; color: var(--muted); display: block; margin-top: 2px; }
+    .vault-bal-right { text-align: right; }
+    .vault-bal-right strong { display: block; font-size: 14px; color: var(--text); }
+    .vault-bal-right small { font-size: 11px; color: var(--muted); }
+    .vault-amt-head { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--muted); font-weight: 700; margin-bottom: 6px; }
+    .vault-input-wrap { display: flex; align-items: stretch; border-radius: 11px; overflow: hidden; border: 1px solid var(--line); background: #0c1420; margin-bottom: 12px; }
+    .vault-input-wrap input { flex: 1; border: none; background: none; color: var(--text); padding: 12px; font-size: 15px; font-weight: 800; outline: none; }
+    .vault-unit { display: grid; place-items: center; padding: 0 12px; color: var(--green); font-weight: 900; font-size: 13px; }
+    .vault-max { border: none; border-left: 1px solid var(--line); background: var(--panel-2); color: var(--text); padding: 0 16px; font-weight: 800; font-size: 13px; cursor: pointer; }
+    .vault-link { display: block; text-align: center; margin-top: 12px; font-size: 12px; color: var(--muted); cursor: pointer; background: none; border: none; width: 100%; }
+    .vault-status { font-size: 12px; color: var(--green); margin-top: 8px; min-height: 16px; }
+
+    /* Redeem Gift Code Modal */
+    .gift-modal-bg { z-index: 95; backdrop-filter: blur(4px); background: rgba(0,0,0,0.68); }
+    .gift-card {
+      width: 100%; max-width: 390px; background: #0f1723;
+      border: 1px solid #223247; border-radius: 16px; padding: 18px 18px 16px;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.7);
+    }
+    .gift-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+    .gift-head h3 { font-size: 16px; font-weight: 800; color: var(--text); }
+    .gift-input {
+      width: 100%; padding: 12px 13px; border-radius: 10px;
+      border: 1px solid #25364d; background: #162131; color: var(--text);
+      font-size: 14px; font-weight: 700; outline: none; margin-bottom: 12px;
+      text-transform: uppercase;
+    }
+    .gift-input:focus { border-color: var(--green); }
+    .gift-redeem-btn {
+      width: 100%; padding: 12px; border-radius: 10px; border: none;
+      background: var(--green); color: #052205; font-size: 14px; font-weight: 800;
+      cursor: pointer; margin-bottom: 12px;
+    }
+    .gift-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .gift-chip {
+      background: #0a1018; border: 1px solid #223247; color: #dbe6f3;
+      border-radius: 8px; padding: 6px 10px; font-size: 11px; font-weight: 800;
+      letter-spacing: 0.2px; cursor: pointer;
+    }
+    .gift-chip:hover { border-color: var(--green); color: #fff; }
+    .gift-chip.used { opacity: 0.45; text-decoration: line-through; }
+    .gift-status { font-size: 12px; margin-top: 8px; min-height: 15px; font-weight: 700; }
+
+    /* VIP / Player Profile Modal */
+    .vip-modal-bg { z-index: 94; backdrop-filter: blur(4px); background: rgba(0,0,0,0.72); }
+    .vip-card {
+      width: 100%; max-width: 390px; background: #0f1723;
+      border: 1px solid #223247; border-radius: 16px; padding: 18px;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.72);
+    }
+    .vip-user-box {
+      display: flex; align-items: center; gap: 12px;
+      background: #0a111a; border: 1px solid #1e2d40; border-radius: 12px;
+      padding: 12px; margin-bottom: 12px;
+    }
+    .vip-avatar {
+      width: 44px; height: 44px; border-radius: 50%; flex-shrink: 0;
+      background: var(--blue); color: #fff; font-weight: 800; font-size: 15px;
+      display: flex; align-items: center; justify-content: center; overflow: hidden;
+    }
+    .vip-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .vip-name { font-size: 15px; font-weight: 800; color: var(--text); }
+    .vip-bal { font-size: 13px; font-weight: 800; color: var(--green); margin-top: 2px; }
+    .vip-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+    .vip-stat {
+      background: #0a111a; border: 1px solid #1e2d40; border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .vip-stat small { display: block; font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+    .vip-stat strong { display: block; font-size: 14px; font-weight: 800; color: var(--text); }
+    .vip-stat strong.green { color: var(--green); }
+    .vip-btn-blue {
+      width: 100%; padding: 11px; border-radius: 10px; border: none;
+      background: var(--blue); color: #fff; font-size: 13px; font-weight: 800;
+      cursor: pointer; margin-bottom: 8px;
+    }
+    .vip-btn-signout {
+      width: 100%; padding: 11px; border-radius: 10px;
+      border: 1px solid #2b3545; background: #141a24; color: #f87171;
+      font-size: 13px; font-weight: 800; cursor: pointer;
+    }
+
+    /* Refer & Earn Modal */
+    .ref-modal-bg { z-index: 96; backdrop-filter: blur(4px); background: rgba(0,0,0,0.72); }
+    .ref-card {
+      width: 100%; max-width: 390px; background: #0f1723;
+      border: 1px solid #223247; border-radius: 16px; padding: 18px;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.72);
+    }
+    .ref-row { display: flex; gap: 8px; margin-bottom: 10px; }
+    .ref-input {
+      flex: 1; min-width: 0; padding: 10px 12px; border-radius: 10px;
+      border: 1px solid #223247; background: #0a111a; color: var(--text);
+      font-size: 12px; font-weight: 700; outline: none;
+    }
+    .ref-input.code { color: var(--green); font-weight: 800; letter-spacing: 0.4px; }
+    .ref-copy-dark {
+      padding: 0 14px; border-radius: 10px; border: 1px solid #2a3a50;
+      background: #162131; color: var(--text); font-size: 12px; font-weight: 800;
+      cursor: pointer; white-space: nowrap;
+    }
+    .ref-copy-blue {
+      padding: 0 14px; border-radius: 10px; border: none;
+      background: var(--blue); color: #fff; font-size: 12px; font-weight: 800;
+      cursor: pointer; white-space: nowrap;
+    }
+    .ref-empty {
+      background: #0a111a; border: 1px solid #1e2d40; border-radius: 10px;
+      padding: 12px; text-align: center; font-size: 12px; color: var(--muted);
+    }
+    .ref-status { font-size: 11px; color: var(--green); margin-top: 8px; min-height: 14px; text-align: center; }
+
+    /* History Modal */
+    .hist-modal-bg { z-index: 96; backdrop-filter: blur(4px); background: rgba(0,0,0,0.72); }
+    .hist-card {
+      width: 100%; max-width: 410px; background: #0f1723;
+      border: 1px solid #223247; border-radius: 16px; padding: 18px;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.72);
+    }
+    .hist-tabs {
+      display: grid; grid-template-columns: 1fr 1fr;
+      background: #0a111a; border: 1px solid #1e2d40; border-radius: 10px;
+      padding: 3px; margin-bottom: 12px;
+    }
+    .hist-tab {
+      padding: 9px; border: none; border-radius: 8px; background: none;
+      color: var(--muted); font-size: 12px; font-weight: 800; cursor: pointer;
+    }
+    .hist-tab.active { background: #1a2433; color: var(--text); }
+    .hist-empty {
+      background: #0a111a; border: 1px solid #1e2d40; border-radius: 12px;
+      padding: 20px 14px; text-align: center; font-size: 13px; color: var(--muted);
+      max-height: 260px; overflow-y: auto;
+    }
+    .tx-item {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      padding: 10px; border-bottom: 1px solid #1e2d40; text-align: left; font-size: 12px;
+    }
+    .tx-item:last-child { border-bottom: none; }
+    .tx-item strong { color: var(--text); display: block; }
+    .tx-item small { color: var(--muted); }
+    .tx-amt { font-weight: 800; color: var(--amber); white-space: nowrap; }
+
+    /* Settings Modal */
+    .set-modal-bg { z-index: 96; backdrop-filter: blur(4px); background: rgba(0,0,0,0.72); }
+    .set-card {
+      width: 100%; max-width: 410px; background: #0f1723;
+      border: 1px solid #223247; border-radius: 16px; padding: 18px;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.72);
+    }
+    .set-tabs {
+      display: grid; grid-template-columns: repeat(3, 1fr);
+      border-bottom: 1px solid #1e2d40; margin-bottom: 14px;
+    }
+    .set-tab {
+      padding: 10px 6px; border: none; border-bottom: 2px solid transparent;
+      background: none; color: var(--muted); font-size: 12px; font-weight: 800; cursor: pointer;
+    }
+    .set-tab.active { color: var(--text); border-bottom-color: var(--text); }
+    .set-kv {
+      background: #0a111a; border: 1px solid #1e2d40; border-radius: 12px;
+      padding: 12px 14px; margin-bottom: 12px; display: grid; gap: 8px;
+    }
+    .set-kv-row { display: flex; justify-content: space-between; font-size: 13px; font-weight: 700; }
+    .set-kv-row span:first-child { color: var(--muted); }
+    .set-input {
+      width: 100%; padding: 12px; border-radius: 10px;
+      border: 1px solid #223247; background: #0a111a; color: var(--text);
+      font-size: 13px; margin-bottom: 10px; outline: none;
+    }
+    .set-btn-blue {
+      width: 100%; padding: 12px; border-radius: 10px; border: none;
+      background: var(--blue); color: #fff; font-size: 13px; font-weight: 800; cursor: pointer;
+    }
+    .set-status { font-size: 12px; color: var(--green); margin-top: 8px; min-height: 15px; text-align: center; }
+
+    /* Live Chat Modal */
+    .chat-modal-bg { z-index: 97; backdrop-filter: blur(4px); background: rgba(0,0,0,0.74); }
+    .chat-card {
+      width: 100%; max-width: 420px; height: 78vh; max-height: 600px;
+      background: #0f1723; border: 1px solid #223247; border-radius: 18px;
+      display: flex; flex-direction: column; overflow: hidden;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.78);
+    }
+    .chat-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 14px 16px; background: #0a111a; border-bottom: 1px solid #1e2d40;
+    }
+    .chat-head-left { display: flex; align-items: center; gap: 10px; }
+    .chat-status-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px var(--green); }
+    .chat-head h3 { font-size: 15px; font-weight: 800; color: var(--text); }
+    .chat-head small { display: block; font-size: 11px; color: var(--green); font-weight: 700; }
+    .chat-clear { background: none; border: 1px solid #25364d; color: var(--muted); border-radius: 7px; padding: 4px 8px; font-size: 11px; font-weight: 700; cursor: pointer; }
+    .chat-clear:hover { color: var(--text); border-color: #3a5270; }
+    .chat-body {
+      flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px;
+    }
+    .chat-msg {
+      max-width: 82%; padding: 10px 12px; border-radius: 12px;
+      font-size: 13px; line-height: 1.45; word-wrap: break-word;
+    }
+    .chat-msg.bot {
+      align-self: flex-start; background: #162233; border: 1px solid #233349; color: var(--text);
+      border-bottom-left-radius: 4px;
+    }
+    .chat-msg.user {
+      align-self: flex-end; background: var(--blue); color: #fff;
+      border-bottom-right-radius: 4px;
+    }
+    .chat-time { display: block; font-size: 10px; opacity: 0.65; margin-top: 4px; text-align: right; }
+    .chat-quick {
+      display: flex; gap: 6px; overflow-x: auto; padding: 8px 12px;
+      border-top: 1px solid #1e2d40; background: #0c1420;
+    }
+    .chat-chip {
+      white-space: nowrap; padding: 6px 10px; border-radius: 999px;
+      border: 1px solid #25364d; background: #131f30; color: var(--text);
+      font-size: 11px; font-weight: 700; cursor: pointer;
+    }
+    .chat-chip:hover { border-color: var(--green); color: var(--green); }
+    .chat-foot {
+      display: flex; gap: 8px; padding: 10px 12px;
+      background: #0a111a; border-top: 1px solid #1e2d40;
+    }
+    .chat-input {
+      flex: 1; padding: 11px 12px; border-radius: 10px;
+      border: 1px solid #25364d; background: #121c2a; color: var(--text);
+      font-size: 13px; outline: none;
+    }
+    .chat-input:focus { border-color: var(--blue); }
+    .chat-send {
+      padding: 0 16px; border-radius: 10px; border: none;
+      background: var(--green); color: #052205; font-size: 13px; font-weight: 800;
+      cursor: pointer; white-space: nowrap;
+    }
   </style>
 </head>
 <body>
   <header class="topbar">
     <div class="brand">BetX</div>
     <div class="top-right">
-      <button class="bal-pill" onclick="openSheet('Wallet')">
+      <button class="bal-pill" type="button" onclick="openSheet('Wallet')">
         <span class="bal-dot"></span>
-        <span id="walletBalance">₹0.00</span>
+        <span id="walletBalance">₹50,675.00</span>
       </button>
-      <button class="avatar" onclick="toggleMenu()">AB</button>
+      <button class="avatar" id="headerAvatar" type="button" onclick="toggleMenu()">U</button>
     </div>
   </header>
 
   <nav class="menu-drop" id="profileMenu">
-    <button class="menu-item" onclick="openSheet('Profile')">Profile</button>
-    <button class="menu-item" onclick="openSheet('Wallet')">Wallet</button>
-    <button class="menu-item" onclick="openSheet('Vault')">Vault</button>
-    <button class="menu-item gold" onclick="openSheet('Gift Code')">Gift Code</button>
-    <button class="menu-item" onclick="openSheet('VIP')">VIP</button>
-    <button class="menu-item" onclick="openSheet('Affiliate / Refer')">Affiliate / Refer</button>
-    <button class="menu-item" onclick="openSheet('Statistics')">Statistics</button>
-    <button class="menu-item" onclick="openSheet('Transactions')">Transactions</button>
-    <button class="menu-item" onclick="openSheet('My Bets')">My Bets</button>
-    <button class="menu-item" onclick="openSheet('Settings')">Settings</button>
-    <button class="menu-item" onclick="openSheet('Live support')">Live support</button>
-    <button class="menu-item red" onclick="signOutUser()">Sign Out</button>
+    <button class="menu-item" type="button" onclick="openSheet('Profile')">Profile</button>
+    <button class="menu-item" type="button" onclick="openSheet('Wallet')">Wallet</button>
+    <button class="menu-item" type="button" onclick="openSheet('Vault')">Vault</button>
+    <button class="menu-item gold" type="button" onclick="openGiftModal()">Gift Code</button>
+    <button class="menu-item" type="button" onclick="openVipModal()">VIP</button>
+    <button class="menu-item" type="button" onclick="openReferModal()">Affiliate / Refer</button>
+    <button class="menu-item" type="button" onclick="openHistoryModal('transactions')">Statistics</button>
+    <button class="menu-item" type="button" onclick="openHistoryModal('transactions')">Transactions</button>
+    <button class="menu-item" type="button" onclick="openHistoryModal('bets')">My Bets</button>
+    <button class="menu-item" type="button" onclick="openSettingsModal('user')">Settings</button>
+    <button class="menu-item" type="button" onclick="openLiveChatModal()">Live support</button>
+    <button class="menu-item red" type="button" onclick="openAuthModal('signin')">Sign Out</button>
   </nav>
 
   <main class="wrap">
     <div class="search-box">
       <span>🔍</span>
-      <input id="searchInput" type="search" placeholder="Search BetX Games..." oninput="renderGames()" />
+      <input id="searchInput" type="search" placeholder="Search BetX Games..." oninput="renderMainView()" />
     </div>
 
-    <div class="pills" id="categoryPills">
-      <button class="pill active" onclick="setCategory('All Games', this)">All Games</button>
-      <button class="pill" onclick="setCategory('Games For You', this)">Games For You</button>
-      <button class="pill" onclick="setCategory('Trending Games', this)">Trending Games</button>
-    </div>
+    <div class="pills" id="categoryPills"></div>
 
-    <section>
-      <div class="sec-head">
-        <div class="sec-title">🎮 Games</div>
-        <button class="sec-link" onclick="openSheet('Add Games Info')">Manage</button>
-      </div>
-      <div id="gamesContainer">
-        <div class="empty-games">
-          <strong>No games added yet</strong>
-          Add games to Firebase under <code>/betx/games</code> and they will appear here automatically.
+    <section class="empty-shell" id="mainView">
+      <h2 id="sectionHeading">All Games</h2>
+      <p>Tap <strong>₹50,675.00</strong> for <strong>Wallet &amp; Gateway</strong>, <strong>🎮</strong> for <strong>All Games</strong>, or the avatar for <strong>Profile</strong>.</p>
+    </section>
+
+    <!-- Live Casino Wagers -->
+    <section class="wagers-card" id="liveWagersSection">
+      <div class="wagers-head">
+        <div class="wagers-title">
+          <span class="live-dot"></span>
+          <span>Live Casino Wagers</span>
         </div>
+        <div class="wagers-tabs">
+          <button class="wagers-tab active" id="wTabAll" type="button" onclick="setWagerTab('all')">All Bets</button>
+          <button class="wagers-tab" id="wTabHigh" type="button" onclick="setWagerTab('high')">High Rollers</button>
+          <button class="wagers-tab" id="wTabMine" type="button" onclick="setWagerTab('mine')">My Bets</button>
+        </div>
+      </div>
+      <div class="wagers-scroll">
+        <table class="wagers-table">
+          <thead>
+            <tr>
+              <th>Game</th>
+              <th>User</th>
+              <th class="w-right">Bet</th>
+              <th class="w-right">Mult</th>
+              <th class="w-right">Payout</th>
+            </tr>
+          </thead>
+          <tbody id="liveWagersBody"></tbody>
+        </table>
       </div>
     </section>
   </main>
 
   <div class="dock-wrap">
     <div class="dock">
-      <button title="Home" onclick="window.scrollTo({top:0,behavior:'smooth'})">🏠</button>
-      <button title="Games" onclick="document.getElementById('searchInput').focus()">🎮</button>
-      <button title="Gift Code" onclick="openSheet('Gift Code')">🎁</button>
+      <button type="button" id="dockHome" class="active-dock" title="Home" onclick="showHomePage()">🏠</button>
+      <button type="button" id="dockGames" title="Games" onclick="showAllGamesPage()">🎮</button>
+      <button type="button" title="Gift Code" onclick="openGiftModal()">🎁</button>
     </div>
     <div class="dock">
-      <button title="Wallet" onclick="openSheet('Wallet')">💼</button>
-      <button title="Support" onclick="openSheet('Live support')">💬</button>
-      <button title="My Bets" onclick="openSheet('My Bets')">📜</button>
+      <button type="button" title="Wallet" onclick="openSheet('Wallet')">💼</button>
+      <button type="button" title="Support" onclick="openLiveChatModal()">💬</button>
+      <button type="button" title="History" onclick="openHistoryModal('transactions')">📜</button>
     </div>
   </div>
 
-  <!-- Info / Menu Drawer -->
-  <div class="modal-bg" id="sheetModal" onclick="if(event.target===this)closeSheet()">
+  <!-- Account UI Modal -->
+  <div class="modal-bg" id="authModal" onclick="if(event.target===this)closeAuthModal()">
     <div class="sheet">
       <div class="sheet-head">
-        <h3 id="sheetTitle">Panel</h3>
-        <button class="close-btn" onclick="closeSheet()">Close</button>
+        <h3>BetX Account</h3>
+        <button class="close-btn" type="button" onclick="closeAuthModal()">✕</button>
+      </div>
+      <div class="auth-tabs">
+        <button class="auth-tab active" id="tabSignIn" type="button" onclick="switchAuthTab('signin')">Sign In</button>
+        <button class="auth-tab" id="tabRegister" type="button" onclick="switchAuthTab('register')">Register</button>
+      </div>
+      <form id="signInForm" onsubmit="event.preventDefault(); closeAuthModal();">
+        <input class="field" type="text" placeholder="Username" />
+        <input class="field" type="password" placeholder="Password" />
+        <button class="btn btn-blue" type="submit">Sign In</button>
+      </form>
+      <form id="registerForm" style="display:none;" onsubmit="event.preventDefault(); closeAuthModal();">
+        <input class="field" type="text" placeholder="Username" />
+        <input class="field" type="password" placeholder="Password" />
+        <input class="field" type="password" placeholder="Confirm Password" />
+        <input class="field" type="text" placeholder="REFERRAL CODE (OPTIONAL)" />
+        <button class="btn btn-green" type="submit">Create Account</button>
+      </form>
+      <button class="btn btn-green" type="button" onclick="setUIbalance(10000); closeAuthModal();">Instant Demo (₹10,000)</button>
+    </div>
+  </div>
+
+  <!-- Drawer Sheet UI -->
+  <div class="modal-bg bottom" id="sheetModal" onclick="if(event.target===this)closeSheet()">
+    <div class="sheet">
+      <div class="sheet-head">
+        <div class="sheet-title-wrap">
+          <h3 id="sheetTitle">Panel</h3>
+          <span id="sheetChips"></span>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="sheet-bal" id="sheetBalLabel"></span>
+          <button class="close-btn" type="button" onclick="closeSheet()">Close</button>
+        </div>
       </div>
       <div id="sheetBody" style="color:var(--muted);font-size:14px;line-height:1.5;"></div>
     </div>
   </div>
 
-  <!-- Fullscreen Game Launcher -->
-  <div class="game-modal" id="gameModal">
-    <div class="game-modal-bar">
-      <strong id="gameModalTitle" style="color:var(--green);font-size:15px;">Game</strong>
-      <button class="close-btn" style="background:var(--rose);color:#fff;" onclick="closeGame()">Close</button>
+  <!-- Redeem Gift Code Modal -->
+  <div class="modal-bg gift-modal-bg" id="giftModal" onclick="if(event.target===this)closeGiftModal()">
+    <div class="gift-card">
+      <div class="gift-head">
+        <h3>Redeem Gift Code</h3>
+        <button class="icon-close" type="button" onclick="closeGiftModal()">×</button>
+      </div>
+      <input class="gift-input" id="giftCodeInput" type="text" placeholder="Enter gift code" onkeydown="if(event.key==='Enter')redeemGiftCode()" />
+      <button class="gift-redeem-btn" type="button" onclick="redeemGiftCode()">Redeem</button>
+      <div class="gift-chips" id="giftChips"></div>
+      <div class="gift-status" id="giftStatus"></div>
     </div>
-    <iframe id="gameFrame" class="game-frame" src=""></iframe>
   </div>
 
-  <script type="module">
-    import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
-    import { getAuth, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-    import { getDatabase, ref, onValue } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js';
+  <!-- VIP / Player Profile Modal -->
+  <div class="modal-bg vip-modal-bg" id="vipModal" onclick="if(event.target===this)closeVipModal()">
+    <div class="vip-card">
+      <div class="gift-head">
+        <h3>Player Profile</h3>
+        <button class="icon-close" type="button" onclick="closeVipModal()">×</button>
+      </div>
+      <div class="vip-user-box">
+        <div class="vip-avatar" id="vipAvatar">GU</div>
+        <div>
+          <div class="vip-name" id="vipName">Guest</div>
+          <div class="vip-bal" id="vipBal">₹50,675.00</div>
+        </div>
+      </div>
+      <div class="vip-stats">
+        <div class="vip-stat"><small>Total Bets</small><strong id="vipTotalBets">0</strong></div>
+        <div class="vip-stat"><small>Wagered</small><strong id="vipWagered">₹0.00</strong></div>
+        <div class="vip-stat"><small>Biggest Win</small><strong class="green" id="vipBiggestWin">₹0.00</strong></div>
+        <div class="vip-stat"><small>Gift Codes</small><strong id="vipGiftCodes">0</strong></div>
+      </div>
+      <button class="vip-btn-blue" type="button" onclick="closeVipModal(); openReferModal();">Refer &amp; Earn</button>
+      <button class="vip-btn-signout" type="button" onclick="closeVipModal(); openAuthModal('signin');">Sign Out</button>
+    </div>
+  </div>
 
-    const RENDER_URL = 'https://betx-1aoe.onrender.com';
-    const firebaseConfig = {
-      apiKey: "AIzaSyBdC-Z3k41yf6O4qGNlYRMKS0ANmaeyy5E",
-      authDomain: "betx-3bf7e.firebaseapp.com",
-      databaseURL: "https://betx-3bf7e-default-rtdb.asia-southeast1.firebasedatabase.app",
-      projectId: "betx-3bf7e",
-      storageBucket: "betx-3bf7e.firebasestorage.app",
-      messagingSenderId: "1000990297727",
-      appId: "1:1000990297727:web:5ed2313d2b78c6279af94a"
+  <!-- Refer & Earn Modal -->
+  <div class="modal-bg ref-modal-bg" id="referModal" onclick="if(event.target===this)closeReferModal()">
+    <div class="ref-card">
+      <div class="gift-head">
+        <h3>Refer &amp; Earn</h3>
+        <button class="icon-close" type="button" onclick="closeReferModal()">×</button>
+      </div>
+      <div class="ref-row">
+        <input class="ref-input code" id="refCodeInput" type="text" readonly value="BETX-DEMOPLAYER" />
+        <button class="ref-copy-dark" type="button" onclick="copyReferral('refCodeInput', 'Referral code copied.')">Copy</button>
+      </div>
+      <div class="ref-row">
+        <input class="ref-input" id="refLinkInput" type="text" readonly value="https://adminfine.github.io/Betx/?ref=BETX-DEMOPLAYER" />
+        <button class="ref-copy-blue" type="button" onclick="copyReferral('refLinkInput', 'Referral link copied.')">Copy</button>
+      </div>
+      <div class="vip-stats" style="margin-bottom:12px;">
+        <div class="vip-stat"><small>Referrals</small><strong id="refCount">0</strong></div>
+        <div class="vip-stat"><small>Earnings</small><strong class="green" id="refEarnings">₹0.00</strong></div>
+      </div>
+      <div class="ref-empty" id="refList">No referrals yet.</div>
+      <div class="ref-status" id="refStatus"></div>
+    </div>
+  </div>
+
+  <!-- History Modal -->
+  <div class="modal-bg hist-modal-bg" id="historyModal" onclick="if(event.target===this)closeHistoryModal()">
+    <div class="hist-card">
+      <div class="gift-head">
+        <h3>History</h3>
+        <button class="icon-close" type="button" onclick="closeHistoryModal()">×</button>
+      </div>
+      <div class="hist-tabs">
+        <button class="hist-tab active" id="histTabTx" type="button" onclick="switchHistoryTab('transactions')">Transactions</button>
+        <button class="hist-tab" id="histTabBets" type="button" onclick="switchHistoryTab('bets')">Bet History</button>
+      </div>
+      <div class="hist-empty" id="histEmptyBox">No transactions yet.</div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div class="modal-bg set-modal-bg" id="settingsModal" onclick="if(event.target===this)closeSettingsModal()">
+    <div class="set-card">
+      <div class="gift-head">
+        <h3>Settings</h3>
+        <button class="icon-close" type="button" onclick="closeSettingsModal()">×</button>
+      </div>
+      <div class="set-tabs">
+        <button class="set-tab active" id="setTabUser" type="button" onclick="switchSettingsTab('user')">User</button>
+        <button class="set-tab" id="setTabGame" type="button" onclick="switchSettingsTab('game')">Game</button>
+        <button class="set-tab" id="setTabMore" type="button" onclick="switchSettingsTab('more')">More</button>
+      </div>
+      <div id="setBody"></div>
+    </div>
+  </div>
+
+  <!-- Live Chat Modal -->
+  <div class="modal-bg chat-modal-bg" id="chatModal" onclick="if(event.target===this)closeLiveChatModal()">
+    <div class="chat-card">
+      <div class="chat-head">
+        <div class="chat-head-left">
+          <span class="chat-status-dot"></span>
+          <div>
+            <h3>BetX Live Support</h3>
+            <small>Online · Typically replies in seconds</small>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <button class="chat-clear" type="button" onclick="clearLiveChat()">Clear</button>
+          <button class="icon-close" type="button" onclick="closeLiveChatModal()">×</button>
+        </div>
+      </div>
+      <div class="chat-body" id="chatBody"></div>
+      <div class="chat-quick">
+        <button class="chat-chip" type="button" onclick="sendQuickChat('Deposit issue')">Deposit issue</button>
+        <button class="chat-chip" type="button" onclick="sendQuickChat('Withdrawal status')">Withdrawal status</button>
+        <button class="chat-chip" type="button" onclick="sendQuickChat('Gift code help')">Gift code</button>
+        <button class="chat-chip" type="button" onclick="sendQuickChat('Account & Vault')">Account &amp; Vault</button>
+      </div>
+      <form class="chat-foot" onsubmit="sendChatMessage(event)">
+        <input class="chat-input" id="chatInput" type="text" placeholder="Type your message..." autocomplete="off" />
+        <button class="chat-send" type="submit">Send</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- QR Zoom Modal -->
+  <div class="modal-bg" id="qrZoomModal" onclick="if(event.target===this)closeQrZoom()">
+    <div class="sheet" style="max-width:320px;text-align:center;">
+      <div class="sheet-head">
+        <h3>QR Code</h3>
+        <button class="close-btn" type="button" onclick="closeQrZoom()">✕</button>
+      </div>
+      <div class="qr-box" style="margin:0 auto 10px;width:210px;height:210px;">
+        <canvas id="qrZoomCanvas" width="200" height="200"></canvas>
+      </div>
+      <div id="qrZoomText" style="font-size:12px;color:var(--text);word-break:break-all;"></div>
+    </div>
+  </div>
+
+  <script>
+    const PROFILE_KEY = 'betx_user_profile_v1';
+    const VAULT_KEY = 'betx_vault_balance_v1';
+    const GIFT_USED_KEY = 'betx_used_gift_codes_v1';
+    const CHAT_KEY = 'betx_live_chat_v1';
+    const WAGER_KEY = 'betx_wager_state_v1';
+    const TX_KEY = 'betx_transactions_v1';
+    const CAT_KEY = 'betx_admin_categories_v1';
+    const USDT_INR_RATE = 88;
+    const PRESETS = [200, 500, 1000, 5000];
+    const GIFT_CODES = [{ code: 'NAVNEET CRIMINAL', amount: 50000 }];
+    const ADMIN_CATEGORIES = ['All Games', 'Cricket', 'Games For You', 'Trending Games'];
+
+    const ALL_GAMES = [
+      { title: 'Aviator', category: 'Trending Games', players: 137 },
+      { title: 'Chicken Cross', category: 'Games For You', players: 265 },
+      { title: 'BetX CricketX', category: 'Cricket', players: 461 },
+      { title: 'Mines', category: 'All Games', players: 204 },
+      { title: 'Tower Rush', category: 'Games For You', players: 118 },
+      { title: 'Plinko', category: 'Trending Games', players: 154 }
+    ];
+
+    const WAGER_USERS = ['Rohan**', 'Ankit**', 'Hidden', 'Vikram**', 'Karan**', 'Hidden', 'Aman**', 'Surya**', 'Nikhil**'];
+    const WAGER_AMOUNTS = [100, 200, 250, 500, 750, 1000, 1500, 2500, 5000, 10000, 15000];
+    let wagerTab = 'all';
+    let liveWagers = [];
+    let myWagers = [];
+
+    let pageMode = 'home'; // 'home' | 'games'
+    let categories = loadCategories();
+    let activeCategory = categories[0] || 'All Games';
+    let uiBalance = 50675;
+    let vaultBalance = loadVaultBalance();
+    let userProfile = loadProfile();
+    let usedGiftCodes = loadUsedGiftCodes();
+    let chatMessages = loadChatMessages();
+    let wagerState = loadWagerState();
+    let transactions = loadTransactions();
+    let playerStats = { totalBets: 0, wagered: wagerState.wagered, biggestWin: 0 };
+    let referralData = { referrals: 0, earnings: 0, items: [] };
+    let historyTab = 'transactions';
+    let settingsTab = 'user';
+
+    let wgState = {
+      mode: 'deposit',
+      rail: 'crypto',
+      method: 'USDT • BEP20 — Binance',
+      amount: 500,
+      utr: '',
+      screenshotName: '',
+      screenshotData: ''
     };
+    let vaultState = { mode: 'deposit', asset: 'USDT' };
 
-    const app = initializeApp(firebaseConfig);
-    const auth = getAuth(app);
-    const db = getDatabase(app);
+    function escapeHtml(value) {
+      return String(value ?? '').replace(/[&<>"']/g, (m) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+    function formatINR(n) {
+      return '₹' + Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+    function nowTime() {
+      return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    }
+    function loadCategories() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(CAT_KEY) || 'null');
+        if (Array.isArray(saved) && saved.length) return saved;
+      } catch (_) {}
+      return [...ADMIN_CATEGORIES];
+    }
+    function renderCategoryPills() {
+      const box = document.getElementById('categoryPills');
+      if (!box) return;
+      box.innerHTML = categories.map(cat => `
+        <button class="pill ${activeCategory === cat ? 'active' : ''}" type="button"
+          onclick="setCategory('${escapeHtml(cat)}')">${escapeHtml(cat)}</button>
+      `).join('');
+    }
+    function loadVaultBalance() {
+      const n = Number(localStorage.getItem(VAULT_KEY) || 0);
+      return Number.isFinite(n) && n >= 0 ? n : 0;
+    }
+    function saveVaultBalance() { localStorage.setItem(VAULT_KEY, String(vaultBalance)); }
+    function loadUsedGiftCodes() {
+      try { const arr = JSON.parse(localStorage.getItem(GIFT_USED_KEY) || '[]'); return Array.isArray(arr) ? arr : []; }
+      catch (_) { return []; }
+    }
+    function saveUsedGiftCodes() { localStorage.setItem(GIFT_USED_KEY, JSON.stringify(usedGiftCodes)); }
 
-    let allGames = {};
-    window.currentCategory = 'All Games';
+    function loadWagerState() {
+      try {
+        const s = JSON.parse(localStorage.getItem(WAGER_KEY) || 'null');
+        if (s && typeof s === 'object') {
+          return {
+            wagered: Math.max(0, Number(s.wagered || 0)),
+            required: Math.max(0, Number(s.required || 0))
+          };
+        }
+      } catch (_) {}
+      return { wagered: 0, required: 50675 };
+    }
+    function saveWagerState() {
+      localStorage.setItem(WAGER_KEY, JSON.stringify(wagerState));
+      playerStats.wagered = wagerState.wagered;
+    }
+    function isWagerUnlocked() {
+      return wagerState.wagered >= wagerState.required;
+    }
 
-    onAuthStateChanged(auth, (user) => {
-      if (!user) return;
-      onValue(ref(db, `users/${user.uid}/balance`), (snap) => {
-        const val = snap.exists() ? Number(snap.val()) : 0;
-        document.getElementById('walletBalance').textContent =
-          '₹' + val.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-      });
-    });
+    function loadTransactions() {
+      try {
+        const arr = JSON.parse(localStorage.getItem(TX_KEY) || '[]');
+        return Array.isArray(arr) ? arr : [];
+      } catch (_) { return []; }
+    }
+    function saveTransactions() { localStorage.setItem(TX_KEY, JSON.stringify(transactions)); }
+    function addTransaction(type, amount, method, ref) {
+      transactions.unshift({ type, amount, method, ref, status: 'Pending', time: nowTime() });
+      saveTransactions();
+    }
 
-    // Live game catalog from Firebase /betx/games
-    onValue(ref(db, 'betx/games'), (snap) => {
-      allGames = snap.val() || {};
-      window.renderGames();
-    });
+    function loadProfile() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(PROFILE_KEY) || 'null');
+        if (saved && typeof saved === 'object') {
+          return { name: saved.name || 'DemoPlayer', email: saved.email || 'user@betx.local', photo: saved.photo || '' };
+        }
+      } catch (_) {}
+      return { name: 'DemoPlayer', email: 'user@betx.local', photo: '' };
+    }
+    function saveProfile() { localStorage.setItem(PROFILE_KEY, JSON.stringify(userProfile)); syncHeaderAvatar(); }
+    function getInitials(name) {
+      const parts = String(name || 'D').trim().split(/\s+/);
+      return ((parts[0]?.[0] || '') + (parts[1]?.[0] || parts[0]?.[1] || '')).toUpperCase() || 'D';
+    }
+    function syncHeaderAvatar() {
+      const avatar = document.getElementById('headerAvatar');
+      if (!avatar) return;
+      if (userProfile.photo) {
+        avatar.innerHTML = `<img src="${userProfile.photo}" alt="Profile" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;" />`;
+      } else {
+        avatar.textContent = getInitials(userProfile.name);
+      }
+    }
 
-    window.renderGames = () => {
-      const box = document.getElementById('gamesContainer');
-      const q = (document.getElementById('searchInput').value || '').trim().toLowerCase();
-      const list = Object.entries(allGames)
-        .map(([id, g]) => ({ id, ...g }))
-        .filter((g) => g && g.enabled !== false)
-        .filter((g) => window.currentCategory === 'All Games' || g.category === window.currentCategory)
-        .filter((g) => !q || String(g.title || '').toLowerCase().includes(q));
+    /* Live Casino Wagers */
+    function makeRandomWager() {
+      const game = ALL_GAMES[Math.floor(Math.random() * ALL_GAMES.length)].title;
+      const user = WAGER_USERS[Math.floor(Math.random() * WAGER_USERS.length)];
+      const bet = WAGER_AMOUNTS[Math.floor(Math.random() * WAGER_AMOUNTS.length)];
+      const won = Math.random() > 0.48;
+      const mult = won ? Number((1.15 + Math.random() * 6.5).toFixed(2)) : 0;
+      const payout = won ? Number((bet * mult).toFixed(2)) : 0;
+      return { game, user, bet, mult, payout, won };
+    }
 
-      if (!list.length) {
-        box.innerHTML = `
-          <div class="empty-games">
-            <strong>No games added yet</strong>
-            Add games to Firebase under <code>/betx/games</code> and they will appear here automatically.
-          </div>`;
+    function setWagerTab(tab) {
+      wagerTab = tab;
+      document.getElementById('wTabAll')?.classList.toggle('active', tab === 'all');
+      document.getElementById('wTabHigh')?.classList.toggle('active', tab === 'high');
+      document.getElementById('wTabMine')?.classList.toggle('active', tab === 'mine');
+      renderLiveWagers();
+    }
+
+    function renderLiveWagers() {
+      const tbody = document.getElementById('liveWagersBody');
+      if (!tbody) return;
+      let rows = liveWagers;
+      if (wagerTab === 'high') rows = liveWagers.filter(w => w.bet >= 2500);
+      else if (wagerTab === 'mine') rows = myWagers;
+
+      if (!rows.length) {
+        tbody.innerHTML = `<tr><td colspan="5" class="w-empty">${wagerTab === 'mine' ? 'No personal bets yet.' : 'No wagers matching filter.'}</td></tr>`;
         return;
       }
 
-      box.innerHTML = `<div class="cards-grid">${list.map((g, i) => `
-        <div class="game-card" style="${g.thumb ? `background-image:url('${String(g.thumb).replace(/'/g, '')}')` : ''}"
-             onclick="openGame('${String(g.title || 'Game').replace(/'/g, '')}', '${String(g.url || '').replace(/'/g, '')}')">
-          <span class="rank">#${i + 1}</span>
-          <div class="g-title">${g.title || 'Untitled'} <span class="g-cta">Play →</span></div>
-          <div class="g-sub">• ${Number(g.players || 0)} playing</div>
-        </div>
-      `).join('')}</div>`;
-    };
-
-    window.signOutUser = () => signOut(auth).catch(() => {});
-    fetch(`${RENDER_URL}/health`).catch(() => {});
-  </script>
-
-  <script>
-    function toggleMenu() { document.getElementById('profileMenu').classList.toggle('open'); }
-    function closeMenu() { document.getElementById('profileMenu').classList.remove('open'); }
-
-    function setCategory(cat, el) {
-      window.currentCategory = cat;
-      document.querySelectorAll('#categoryPills .pill').forEach(p => p.classList.remove('active'));
-      el.classList.add('active');
-      if (window.renderGames) window.renderGames();
+      tbody.innerHTML = rows.slice(0, 10).map(w => `
+        <tr>
+          <td class="w-game">${escapeHtml(w.game)}</td>
+          <td class="w-user">${escapeHtml(w.user)}</td>
+          <td class="w-right">${formatINR(w.bet)}</td>
+          <td class="w-right"><span class="w-mult ${w.won ? 'win' : ''}">${w.mult.toFixed(2)}x</span></td>
+          <td class="w-right ${w.won ? 'w-pay-win' : 'w-pay-loss'}">${w.won ? formatINR(w.payout) : '—'}</td>
+        </tr>
+      `).join('');
     }
 
-    function openSheet(title) {
+    function initLiveWagers() {
+      liveWagers = Array.from({ length: 10 }, makeRandomWager);
+      renderLiveWagers();
+      setInterval(() => {
+        liveWagers.unshift(makeRandomWager());
+        if (liveWagers.length > 25) liveWagers.pop();
+        renderLiveWagers();
+      }, 2400);
+    }
+
+    /* Live Chat Functions */
+    function loadChatMessages() {
+      try {
+        const arr = JSON.parse(localStorage.getItem(CHAT_KEY) || 'null');
+        if (Array.isArray(arr) && arr.length) return arr;
+      } catch (_) {}
+      return [{ sender: 'bot', text: 'Hi! Welcome to BetX Live Support. How can we help you today?', time: nowTime() }];
+    }
+    function saveChatMessages() { localStorage.setItem(CHAT_KEY, JSON.stringify(chatMessages)); }
+    function renderChatMessages() {
+      const body = document.getElementById('chatBody');
+      if (!body) return;
+      body.innerHTML = chatMessages.map(m => `
+        <div class="chat-msg ${m.sender === 'user' ? 'user' : 'bot'}">
+          ${escapeHtml(m.text)}
+          <span class="chat-time">${escapeHtml(m.time || '')}</span>
+        </div>
+      `).join('');
+      body.scrollTop = body.scrollHeight;
+    }
+    function getSupportReply(text) {
+      const t = text.toLowerCase();
+      if (t.includes('deposit') || t.includes('utr') || t.includes('txid')) {
+        return 'For deposits, open Wallet → Deposit, send the exact amount via BEP-20 or UPI, and submit your 12-digit UTR/TxID with a payment screenshot.';
+      }
+      if (t.includes('withdraw')) {
+        return 'Withdrawals unlock once your 1x wager requirement reaches 100%. Open Wallet → Withdraw and enter your destination address or UPI ID.';
+      }
+      if (t.includes('gift')) {
+        return 'Tap the 🎁 icon in the bottom dock (or Gift Code in the menu) to enter and redeem a promo code.';
+      }
+      if (t.includes('vault')) {
+        return 'Vault keeps your funds separated from active play. Open Vault from the menu or Wallet header to deposit or withdraw anytime.';
+      }
+      return 'Thanks for reaching out! A BetX support agent has received your message and will follow up shortly.';
+    }
+    function pushUserChat(text) {
+      const clean = String(text || '').trim();
+      if (!clean) return;
+      chatMessages.push({ sender: 'user', text: clean, time: nowTime() });
+      saveChatMessages();
+      renderChatMessages();
+      setTimeout(() => {
+        chatMessages.push({ sender: 'bot', text: getSupportReply(clean), time: nowTime() });
+        saveChatMessages();
+        renderChatMessages();
+      }, 350);
+    }
+    function sendChatMessage(e) {
+      e.preventDefault();
+      const input = document.getElementById('chatInput');
+      if (!input) return;
+      const val = input.value;
+      input.value = '';
+      pushUserChat(val);
+    }
+    function sendQuickChat(label) { pushUserChat(label); }
+    function clearLiveChat() {
+      chatMessages = [{ sender: 'bot', text: 'Chat cleared. How can we help you today?', time: nowTime() }];
+      saveChatMessages();
+      renderChatMessages();
+    }
+    function openLiveChatModal() {
       closeMenu();
-      document.getElementById('sheetTitle').textContent = title;
-      document.getElementById('sheetBody').innerHTML =
-        `<strong>${title}</strong> is connected to <code>betx4/betx</code> and <code>https://betx-1aoe.onrender.com</code>.`;
+      renderChatMessages();
+      document.getElementById('chatModal').classList.add('open');
+      setTimeout(() => document.getElementById('chatInput')?.focus(), 80);
+    }
+    function closeLiveChatModal() { document.getElementById('chatModal').classList.remove('open'); }
+
+    function showHomePage() {
+      pageMode = 'home';
+      document.getElementById('dockHome')?.classList.add('active-dock');
+      document.getElementById('dockGames')?.classList.remove('active-dock');
+      renderMainView();
+    }
+    function showAllGamesPage() {
+      pageMode = 'games';
+      document.getElementById('dockHome')?.classList.remove('active-dock');
+      document.getElementById('dockGames')?.classList.add('active-dock');
+      renderMainView();
+    }
+
+    function renderMainView() {
+      const box = document.getElementById('mainView');
+      const wagersSec = document.getElementById('liveWagersSection');
+      const q = (document.getElementById('searchInput')?.value || '').trim().toLowerCase();
+      if (pageMode === 'games') {
+        if (wagersSec) wagersSec.style.display = 'none';
+        const list = ALL_GAMES.filter(g => !q || g.title.toLowerCase().includes(q) || g.category.toLowerCase().includes(q));
+        box.innerHTML = `
+          <h2 id="sectionHeading">All Games</h2>
+          <p>${list.length} games available</p>
+          <div class="games-grid">
+            ${list.map(g => `
+              <div class="game-tile">
+                <strong>${escapeHtml(g.title)}</strong>
+                <span>${escapeHtml(g.category)}</span>
+                <small>• ${g.players} playing</small>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      } else {
+        if (wagersSec) wagersSec.style.display = 'block';
+        const filtered = ALL_GAMES.filter(g =>
+          (activeCategory === 'All Games' || g.category === activeCategory) &&
+          (!q || g.title.toLowerCase().includes(q) || g.category.toLowerCase().includes(q))
+        );
+        box.innerHTML = `
+          <h2 id="sectionHeading">${escapeHtml(activeCategory)}</h2>
+          <p>${filtered.length} games in this category</p>
+          <div class="games-grid">
+            ${filtered.map(g => `
+              <div class="game-tile">
+                <strong>${escapeHtml(g.title)}</strong>
+                <span>${escapeHtml(g.category)}</span>
+                <small>• ${g.players} playing</small>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }
+    }
+
+    /* History Modal */
+    function openHistoryModal(tab) {
+      closeMenu();
+      switchHistoryTab(tab || 'transactions');
+      document.getElementById('historyModal').classList.add('open');
+    }
+    function closeHistoryModal() { document.getElementById('historyModal').classList.remove('open'); }
+    function switchHistoryTab(tab) {
+      historyTab = tab;
+      document.getElementById('histTabTx').classList.toggle('active', tab === 'transactions');
+      document.getElementById('histTabBets').classList.toggle('active', tab === 'bets');
+      const box = document.getElementById('histEmptyBox');
+      if (tab === 'bets') {
+        if (!myWagers.length) { box.textContent = 'No bets yet.'; return; }
+        box.innerHTML = myWagers.map(w => `
+          <div class="tx-item">
+            <div><strong>${escapeHtml(w.game)}</strong><small>${w.mult.toFixed(2)}x</small></div>
+            <div class="tx-amt" style="color:${w.won ? 'var(--green)' : 'var(--muted)'};">${w.won ? formatINR(w.payout) : '-' + formatINR(w.bet)}</div>
+          </div>
+        `).join('');
+      } else {
+        if (!transactions.length) { box.textContent = 'No transactions yet.'; return; }
+        box.innerHTML = transactions.map(t => `
+          <div class="tx-item">
+            <div><strong>${escapeHtml(t.type)} · ${escapeHtml(t.method)}</strong><small>${escapeHtml(t.ref)} · ${escapeHtml(t.time)} · ${escapeHtml(t.status)}</small></div>
+            <div class="tx-amt">${formatINR(t.amount)}</div>
+          </div>
+        `).join('');
+      }
+    }
+
+    /* Settings Modal */
+    function openSettingsModal(tab) {
+      closeMenu();
+      switchSettingsTab(tab || 'user');
+      document.getElementById('settingsModal').classList.add('open');
+    }
+    function closeSettingsModal() { document.getElementById('settingsModal').classList.remove('open'); }
+    function switchSettingsTab(tab) {
+      settingsTab = tab;
+      document.getElementById('setTabUser').classList.toggle('active', tab === 'user');
+      document.getElementById('setTabGame').classList.toggle('active', tab === 'game');
+      document.getElementById('setTabMore').classList.toggle('active', tab === 'more');
+
+      const body = document.getElementById('setBody');
+      if (tab === 'user') {
+        body.innerHTML = `
+          <div class="set-kv">
+            <div class="set-kv-row"><span>User</span><span>${escapeHtml(userProfile.name)}</span></div>
+            <div class="set-kv-row"><span>Balance</span><span style="color:var(--green);">${formatINR(uiBalance)}</span></div>
+            <div class="set-kv-row"><span>Vault</span><span>${formatINR(vaultBalance)}</span></div>
+            <div class="set-kv-row"><span>Ref</span><span>—</span></div>
+          </div>
+          <input class="set-input" id="curPass" type="password" placeholder="Current password" />
+          <input class="set-input" id="newPass" type="password" placeholder="New password" />
+          <input class="set-input" id="confPass" type="password" placeholder="Confirm password" />
+          <button class="set-btn-blue" type="button" onclick="updatePasswordUI()">Update Password</button>
+          <div class="set-status" id="setStatus"></div>
+        `;
+      } else if (tab === 'game') {
+        body.innerHTML = `
+          <p style="font-size:12px;color:var(--muted);margin-bottom:8px;">All Games (${ALL_GAMES.length})</p>
+          <div class="games-grid" style="margin-top:0;">
+            ${ALL_GAMES.map(g => `
+              <div class="game-tile">
+                <strong>${escapeHtml(g.title)}</strong>
+                <span>${escapeHtml(g.category)}</span>
+                <small>• ${g.players} playing</small>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      } else {
+        body.innerHTML = `
+          <div style="display:grid;gap:8px;">
+            <button class="btn btn-green" type="button" onclick="closeSettingsModal(); openSheet('Wallet');">Open Wallet</button>
+            <button class="btn btn-blue" type="button" onclick="closeSettingsModal(); openSheet('Vault');">Open Vault</button>
+            <button class="mini-btn" style="padding:11px;" type="button" onclick="closeSettingsModal(); openGiftModal();">Redeem Gift Code</button>
+            <button class="mini-btn" style="padding:11px;" type="button" onclick="closeSettingsModal(); openReferModal();">Refer &amp; Earn</button>
+          </div>
+        `;
+      }
+    }
+    function updatePasswordUI() {
+      const n = document.getElementById('newPass')?.value || '';
+      const c = document.getElementById('confPass')?.value || '';
+      const st = document.getElementById('setStatus');
+      if (!n || n !== c) { if (st) st.textContent = 'New passwords do not match.'; return; }
+      if (st) st.textContent = 'Password updated.';
+    }
+
+    function onPhotoSelected(input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const size = 160;
+          const canvas = document.createElement('canvas');
+          canvas.width = size; canvas.height = size;
+          const ctx = canvas.getContext('2d');
+          const minSide = Math.min(img.width, img.height);
+          ctx.drawImage(img, (img.width - minSide) / 2, (img.height - minSide) / 2, minSide, minSide, 0, 0, size, size);
+          userProfile.photo = canvas.toDataURL('image/jpeg', 0.82);
+          saveProfile();
+          openSheet('Profile');
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    }
+    function removePhoto() { userProfile.photo = ''; saveProfile(); openSheet('Profile'); }
+    function saveDisplayName() {
+      const next = (document.getElementById('profileNameInput')?.value || '').trim();
+      if (!next) return;
+      userProfile.name = next;
+      saveProfile();
+      openSheet('Profile');
+    }
+    function renderProfileSheet(body) {
+      const avatarHtml = userProfile.photo ? `<img src="${userProfile.photo}" alt="Profile photo" />` : getInitials(userProfile.name);
+      body.innerHTML = `
+        <div class="prof-card">
+          <div class="prof-pic-wrap"><div class="prof-pic">${avatarHtml}</div></div>
+          <div class="prof-meta">
+            <div class="prof-name">${escapeHtml(userProfile.name)}</div>
+            <div class="prof-email">${escapeHtml(userProfile.email)}</div>
+          </div>
+        </div>
+        <div class="prof-actions">
+          <label class="mini-btn">Change Photo<input type="file" accept="image/*" hidden onchange="onPhotoSelected(this)" /></label>
+          ${userProfile.photo ? `<button class="mini-btn" type="button" onclick="removePhoto()">Remove Photo</button>` : ''}
+        </div>
+        <label class="wg-label">Display Name</label>
+        <input class="field" id="profileNameInput" type="text" maxlength="32" value="${escapeHtml(userProfile.name)}" />
+        <button class="btn btn-blue" type="button" onclick="saveDisplayName()">Save Name</button>
+      `;
+    }
+
+    function openVipModal() {
+      closeMenu();
+      const av = document.getElementById('vipAvatar');
+      if (av) av.innerHTML = userProfile.photo ? `<img src="${userProfile.photo}" alt="Profile" />` : escapeHtml(getInitials(userProfile.name));
+      document.getElementById('vipName').textContent = userProfile.name || 'Guest';
+      document.getElementById('vipBal').textContent = formatINR(uiBalance);
+      document.getElementById('vipTotalBets').textContent = String(playerStats.totalBets);
+      document.getElementById('vipWagered').textContent = formatINR(wagerState.wagered);
+      document.getElementById('vipBiggestWin').textContent = formatINR(playerStats.biggestWin);
+      document.getElementById('vipGiftCodes').textContent = String(usedGiftCodes.length);
+      document.getElementById('vipModal').classList.add('open');
+    }
+    function closeVipModal() { document.getElementById('vipModal').classList.remove('open'); }
+
+    function getReferralCode() {
+      const clean = String(userProfile.name || 'DEMOPLAYER').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
+      return `BETX-${clean || 'DEMOPLAYER'}`;
+    }
+    function openReferModal() {
+      closeMenu();
+      const code = getReferralCode();
+      document.getElementById('refCodeInput').value = code;
+      document.getElementById('refLinkInput').value = `https://adminfine.github.io/Betx/?ref=${code}`;
+      document.getElementById('refCount').textContent = String(referralData.referrals);
+      document.getElementById('refEarnings').textContent = formatINR(referralData.earnings);
+      document.getElementById('refList').textContent = referralData.items.length ? referralData.items.join(', ') : 'No referrals yet.';
+      document.getElementById('refStatus').textContent = '';
+      document.getElementById('referModal').classList.add('open');
+    }
+    function closeReferModal() { document.getElementById('referModal').classList.remove('open'); }
+    function copyReferral(inputId, msg) {
+      navigator.clipboard?.writeText(document.getElementById(inputId)?.value || '').catch(() => {});
+      const st = document.getElementById('refStatus');
+      if (st) st.textContent = msg;
+    }
+
+    function drawMatrixQR(canvas, seedText) {
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const n = 21; const cell = Math.floor(canvas.width / n);
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+      let hash = 2166136261;
+      for (let i = 0; i < seedText.length; i++) { hash ^= seedText.charCodeAt(i); hash = Math.imul(hash, 16777619); }
+      const isFinder = (r, c) => (r < 7 && c < 7) || (r < 7 && c >= n - 7) || (r >= n - 7 && c < 7);
+      const drawFinder = (ox, oy) => {
+        ctx.fillStyle = '#080d14'; ctx.fillRect(ox * cell, oy * cell, 7 * cell, 7 * cell);
+        ctx.fillStyle = '#ffffff'; ctx.fillRect((ox + 1) * cell, (oy + 1) * cell, 5 * cell, 5 * cell);
+        ctx.fillStyle = '#080d14'; ctx.fillRect((ox + 2) * cell, (oy + 2) * cell, 3 * cell, 3 * cell);
+      };
+      ctx.fillStyle = '#080d14';
+      for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
+        if (isFinder(r, c)) continue;
+        hash ^= (r * 131 + c * 17); hash = Math.imul(hash, 16777619);
+        if ((hash >>> 31) === 1) ctx.fillRect(c * cell, r * cell, cell, cell);
+      }
+      drawFinder(0, 0); drawFinder(n - 7, 0); drawFinder(0, n - 7);
+    }
+    function openQrZoom(text) {
+      document.getElementById('qrZoomText').textContent = text;
+      document.getElementById('qrZoomModal').classList.add('open');
+      requestAnimationFrame(() => drawMatrixQR(document.getElementById('qrZoomCanvas'), text));
+    }
+    function closeQrZoom() { document.getElementById('qrZoomModal').classList.remove('open'); }
+
+    function renderWalletGateway(body) {
+      const isDeposit = wgState.mode === 'deposit';
+      const isCrypto = wgState.rail === 'crypto';
+      const addrLabel = isCrypto ? 'BEP20 Deposit Address' : 'Official Merchant UPI ID';
+      const addrValue = isCrypto ? '0x71C9a4E2B8f10d55e91C4A7209B38e6140F2a118' : 'betx.merchant@okaxis';
+      const caption = isCrypto ? `Send exact ${wgState.amount} USDT via BEP20` : `Pay exact ${formatINR(wgState.amount)}`;
+
+      const unlocked = isWagerUnlocked();
+      const pct = wagerState.required > 0 ? Math.min(100, Math.round((wagerState.wagered / wagerState.required) * 100)) : 100;
+      const remaining = Math.max(0, wagerState.required - wagerState.wagered);
+
+      body.innerHTML = `
+        <div class="wg-tabs">
+          <button class="wg-tab ${isDeposit ? 'active' : ''}" type="button" onclick="setWgMode('deposit')">Deposit</button>
+          <button class="wg-tab ${!isDeposit ? 'active' : ''}" type="button" onclick="setWgMode('withdraw')">Withdraw</button>
+        </div>
+        ${isDeposit ? `
+          <div class="wg-tabs">
+            <button class="wg-tab ${isCrypto ? 'active' : ''}" type="button" onclick="setWgRail('crypto')">Crypto</button>
+            <button class="wg-tab ${!isCrypto ? 'active' : ''}" type="button" onclick="setWgRail('upi')">UPI / Local</button>
+          </div>
+          <div class="wg-row">
+            <select class="wg-select" onchange="setWgMethod(this.value)">
+              ${isCrypto
+                ? `<option value="USDT • BEP20 — Binance" ${wgState.method.includes('BEP20') ? 'selected' : ''}>USDT • BEP20 — Binance</option><option value="USDT • TRC20 — Tron" ${wgState.method.includes('TRC20') ? 'selected' : ''}>USDT • TRC20 — Tron</option>`
+                : `<option value="INR • UPI — Instant" ${wgState.method.includes('UPI') ? 'selected' : ''}>INR • UPI — Instant</option><option value="INR • IMPS — Bank" ${wgState.method.includes('IMPS') ? 'selected' : ''}>INR • IMPS — Bank</option>`}
+            </select>
+            <input class="wg-input" id="wgAmt" type="number" min="1" value="${wgState.amount}" oninput="wgState.amount=Number(this.value||0);updateQrCaption()" />
+          </div>
+          <div class="preset-grid">${PRESETS.map(p => `<button class="preset-btn ${wgState.amount === p ? 'active' : ''}" type="button" onclick="setWgPreset(${p})">₹${p.toLocaleString('en-IN')}</button>`).join('')}</div>
+          <div class="qr-panel"><div class="qr-box"><canvas id="wgQrCanvas" width="140" height="140"></canvas><button class="zoom-btn" type="button" onclick="openQrZoom('${escapeHtml(addrValue)}')">Zoom</button></div><div class="qr-caption" id="wgQrCaption">${escapeHtml(caption)}</div></div>
+          <label class="wg-label">${addrLabel}</label>
+          <div class="copy-row"><input class="wg-input" id="wgAddrInput" type="text" readonly value="${escapeHtml(addrValue)}" /><button class="copy-btn" type="button" onclick="copyWgAddr()">Copy</button></div>
+          <input class="wg-input" id="wgUtrInput" type="text" maxlength="${isCrypto ? '120' : '12'}" value="${escapeHtml(wgState.utr)}" oninput="wgState.utr=this.value" placeholder="${isCrypto ? 'Enter TxID / Hash (Required)' : 'Enter 12-digit UTR (Required)'}" />
+          <div class="upload-box ${wgState.screenshotData ? 'has-file' : ''}">
+            <span>Payment Screenshot (Required)${wgState.screenshotName ? ` · ${escapeHtml(wgState.screenshotName)}` : ''}</span>
+            <label class="upload-tag">${wgState.screenshotData ? 'Change Photo' : 'Choose Photo'}<input type="file" accept="image/*" hidden onchange="onProofPhoto(this)" /></label>
+          </div>
+          <button class="btn btn-green" type="button" onclick="submitWgDeposit()">Submit Deposit</button>
+        ` : `
+          <div class="wager-card ${unlocked ? '' : 'locked'}">
+            <div class="wager-top">
+              <span>${unlocked ? '✓ 1x Wager Unlocked' : '🔒 1x Wager Locked'}</span>
+              <span>${pct}%</span>
+            </div>
+            <div class="wager-bar"><div class="wager-fill" style="width:${pct}%;"></div></div>
+            <div class="wager-meta"><span>Wagered: ${formatINR(wagerState.wagered)}</span><span>Required: ${formatINR(wagerState.required)}</span></div>
+            <div class="wager-sub">
+              ${unlocked
+                ? 'You have met the 1x playthrough requirement. Withdrawals are unlocked.'
+                : `Wager ${formatINR(remaining)} more to unlock withdrawals.`}
+            </div>
+          </div>
+          <div class="wg-row"><select class="wg-select" id="wdMethod"><option>INR • UPI Instant</option><option>USDT • BEP20</option><option>USDT • TRC20</option></select><input class="wg-input" id="wdAmt" type="number" min="1" value="${wgState.amount}" /></div>
+          <input class="wg-input" id="wdDest" type="text" placeholder="Your UPI ID / Crypto Wallet" />
+          <button class="btn btn-blue" type="button" ${unlocked ? '' : 'disabled'} onclick="submitWgWithdraw()">
+            ${unlocked ? 'Submit Withdrawal' : 'Locked — Complete 1x Wager'}
+          </button>
+        `}
+        <div class="wg-status" id="wgStatus"></div>
+      `;
+      if (isDeposit) requestAnimationFrame(() => drawMatrixQR(document.getElementById('wgQrCanvas'), addrValue));
+    }
+
+    function setWgStatus(msg, isErr) {
+      const st = document.getElementById('wgStatus');
+      if (!st) return;
+      st.classList.toggle('err', !!isErr);
+      st.textContent = msg;
+    }
+    function updateQrCaption() { const el = document.getElementById('wgQrCaption'); if (el) el.textContent = wgState.rail === 'crypto' ? `Send exact ${wgState.amount} USDT via BEP20` : `Pay exact ${formatINR(wgState.amount)}`; }
+    function setWgMode(mode) { wgState.mode = mode; openSheet('Wallet'); }
+    function setWgRail(rail) { wgState.rail = rail; openSheet('Wallet'); }
+    function setWgMethod(method) { wgState.method = method; }
+    function setWgPreset(amt) { wgState.amount = amt; openSheet('Wallet'); }
+    function onProofPhoto(input) {
+      const f = input.files && input.files[0];
+      if (!f) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        wgState.screenshotName = f.name;
+        wgState.screenshotData = reader.result;
+        openSheet('Wallet');
+      };
+      reader.readAsDataURL(f);
+    }
+    function copyWgAddr() { navigator.clipboard?.writeText(document.getElementById('wgAddrInput')?.value || '').catch(() => {}); setWgStatus('Copied address.', false); }
+
+    function submitWgDeposit() {
+      const amt = Number(wgState.amount || 0);
+      const utr = (document.getElementById('wgUtrInput')?.value || wgState.utr || '').trim();
+      if (!Number.isFinite(amt) || amt <= 0) {
+        setWgStatus('Enter a valid deposit amount.', true);
+        return;
+      }
+      if (!utr) {
+        setWgStatus(wgState.rail === 'crypto' ? 'TxID / Hash is required. Deposit blocked.' : '12-digit UTR is required. Deposit blocked.', true);
+        return;
+      }
+      if (wgState.rail === 'upi' && !/^\d{12}$/.test(utr)) {
+        setWgStatus('Enter a valid 12-digit numeric UTR.', true);
+        return;
+      }
+      if (!wgState.screenshotData) {
+        setWgStatus('Payment screenshot is required. Deposit blocked.', true);
+        return;
+      }
+      addTransaction('Deposit', amt, wgState.method, utr);
+      wagerState.required += amt;
+      saveWagerState();
+      wgState.utr = '';
+      wgState.screenshotName = '';
+      wgState.screenshotData = '';
+      openSheet('Wallet');
+      setWgStatus(`Deposit submitted for verification (${wgState.method} · ${utr}).`, false);
+    }
+
+    function submitWgWithdraw() {
+      if (!isWagerUnlocked()) {
+        const remaining = Math.max(0, wagerState.required - wagerState.wagered);
+        setWgStatus(`Withdrawal locked! Wager ${formatINR(remaining)} more to meet 1x requirement.`, true);
+        return;
+      }
+      const dest = (document.getElementById('wdDest')?.value || '').trim();
+      const amt = Number(document.getElementById('wdAmt')?.value || 0);
+      const method = document.getElementById('wdMethod')?.value || 'INR • UPI Instant';
+      if (!dest || !Number.isFinite(amt) || amt <= 0) {
+        setWgStatus('Enter a valid destination and amount.', true);
+        return;
+      }
+      if (amt > uiBalance) {
+        setWgStatus('Insufficient wallet balance.', true);
+        return;
+      }
+      setUIbalance(uiBalance - amt);
+      addTransaction('Withdrawal', amt, method, dest);
+      setWgStatus(`Withdrawal queued for ${formatINR(amt)} → ${dest}.`, false);
+    }
+
+    function toAssetAmount(inr) { return vaultState.asset === 'USDT' ? (inr / USDT_INR_RATE) : inr; }
+    function toINR(assetAmt) { return vaultState.asset === 'USDT' ? (assetAmt * USDT_INR_RATE) : assetAmt; }
+    function renderVaultSheet(body) {
+      const isDeposit = vaultState.mode === 'deposit';
+      const sourceINR = isDeposit ? uiBalance : vaultBalance;
+      const unitLabel = vaultState.asset === 'USDT' ? '₮' : '₹';
+      body.innerHTML = `
+        <div class="vault-tabs"><button class="vault-tab ${isDeposit ? 'active' : ''}" type="button" onclick="setVaultMode('deposit')">Deposit</button><button class="vault-tab ${!isDeposit ? 'active' : ''}" type="button" onclick="setVaultMode('withdraw')">Withdraw</button></div>
+        <div class="vault-amt-head"><span>Balance</span><span>Vault: ${formatINR(vaultBalance)}</span></div>
+        <div class="vault-bal-box">
+          <div class="vault-asset"><div class="vault-coin">${unitLabel}</div><div><select class="wg-select" style="padding:4px 8px;font-size:13px;" onchange="setVaultAsset(this.value)"><option value="USDT" ${vaultState.asset === 'USDT' ? 'selected' : ''}>USDT</option><option value="INR" ${vaultState.asset === 'INR' ? 'selected' : ''}>INR</option></select><small>${vaultState.asset === 'USDT' ? 'USD Tether' : 'Indian Rupee'}</small></div></div>
+          <div class="vault-bal-right"><strong>${vaultState.asset === 'USDT' ? toAssetAmount(sourceINR).toFixed(4) : formatINR(sourceINR)}</strong><small>${isDeposit ? 'Available Balance' : `In Vault (${toAssetAmount(vaultBalance).toFixed(2)})`}</small></div>
+        </div>
+        <div class="vault-amt-head"><span>Amount</span><span id="vaultAmtInrHint">₹0.00</span></div>
+        <div class="vault-input-wrap"><input id="vaultAmtInput" type="number" min="0" step="any" placeholder="0.00" oninput="updateVaultHint()" /><span class="vault-unit">${unitLabel}</span><button class="vault-max" type="button" onclick="fillVaultMax()">Max</button></div>
+        <button class="btn btn-blue" type="button" onclick="submitVaultTransfer()">${isDeposit ? 'Deposit to Vault' : 'Withdraw from Vault'}</button>
+        <button class="vault-link" type="button" onclick="showVaultInfo()">Learn More About Vault</button>
+        <div class="vault-status" id="vaultStatus"></div>
+      `;
+      updateVaultHint();
+    }
+    function setVaultMode(mode) { vaultState.mode = mode; openSheet('Vault'); }
+    function setVaultAsset(asset) { vaultState.asset = asset; openSheet('Vault'); }
+    function updateVaultHint() { const val = Number(document.getElementById('vaultAmtInput')?.value || 0); const hint = document.getElementById('vaultAmtInrHint'); if (hint) hint.textContent = formatINR(toINR(Math.max(0, val))); }
+    function fillVaultMax() {
+      const input = document.getElementById('vaultAmtInput'); if (!input) return;
+      const maxINR = vaultState.mode === 'deposit' ? uiBalance : vaultBalance;
+      input.value = vaultState.asset === 'USDT' ? toAssetAmount(maxINR).toFixed(4) : maxINR.toFixed(2);
+      updateVaultHint();
+    }
+    function submitVaultTransfer() {
+      const raw = Number(document.getElementById('vaultAmtInput')?.value || 0);
+      const st = document.getElementById('vaultStatus');
+      if (!Number.isFinite(raw) || raw <= 0) { if (st) st.textContent = 'Enter an amount greater than 0.'; return; }
+      const inrAmt = toINR(raw);
+      if (vaultState.mode === 'deposit') {
+        if (inrAmt > uiBalance + 0.01) { if (st) st.textContent = 'Insufficient wallet balance.'; return; }
+        const moveINR = Math.min(uiBalance, inrAmt);
+        setUIbalance(uiBalance - moveINR); vaultBalance += moveINR; saveVaultBalance();
+        openSheet('Vault');
+        const nextSt = document.getElementById('vaultStatus'); if (nextSt) nextSt.textContent = `Moved ${formatINR(moveINR)} into Vault.`;
+      } else {
+        if (inrAmt > vaultBalance + 0.01) { if (st) st.textContent = 'Insufficient Vault balance.'; return; }
+        const moveINR = Math.min(vaultBalance, inrAmt);
+        vaultBalance -= moveINR; saveVaultBalance(); setUIbalance(uiBalance + moveINR);
+        openSheet('Vault');
+        const nextSt = document.getElementById('vaultStatus'); if (nextSt) nextSt.textContent = `Moved ${formatINR(moveINR)} back to Wallet.`;
+      }
+    }
+    function showVaultInfo() { const st = document.getElementById('vaultStatus'); if (st) st.textContent = 'Vault locks funds away from active play until you withdraw them to your wallet.'; }
+
+    function renderGiftChips() {
+      const box = document.getElementById('giftChips'); if (!box) return;
+      box.innerHTML = GIFT_CODES.map(g => `<button class="gift-chip ${usedGiftCodes.includes(g.code) ? 'used' : ''}" type="button" onclick="pickGiftCode('${escapeHtml(g.code)}')">${escapeHtml(g.code)} (${formatINR(g.amount)})</button>`).join('');
+    }
+    function openGiftModal() {
+      closeMenu();
+      const input = document.getElementById('giftCodeInput'); const st = document.getElementById('giftStatus');
+      if (input) input.value = ''; if (st) { st.textContent = ''; st.style.color = 'var(--green)'; }
+      renderGiftChips(); document.getElementById('giftModal').classList.add('open'); setTimeout(() => input?.focus(), 60);
+    }
+    function closeGiftModal() { document.getElementById('giftModal').classList.remove('open'); }
+    function pickGiftCode(code) { const input = document.getElementById('giftCodeInput'); if (input) input.value = code; const st = document.getElementById('giftStatus'); if (st) st.textContent = ''; }
+    function redeemGiftCode() {
+      const input = document.getElementById('giftCodeInput'); const st = document.getElementById('giftStatus');
+      const entered = (input?.value || '').trim().toUpperCase();
+      if (!entered) { if (st) { st.style.color = '#fb7185'; st.textContent = 'Enter a gift code.'; } return; }
+      const match = GIFT_CODES.find(g => g.code.toUpperCase() === entered);
+      if (!match) { if (st) { st.style.color = '#fb7185'; st.textContent = 'Invalid gift code.'; } return; }
+      if (usedGiftCodes.includes(match.code)) { if (st) { st.style.color = 'var(--amber)'; st.textContent = 'Gift code already redeemed.'; } return; }
+      usedGiftCodes.push(match.code); saveUsedGiftCodes(); setUIbalance(uiBalance + match.amount);
+      wagerState.required += match.amount; saveWagerState();
+      if (input) input.value = ''; renderGiftChips();
+      if (st) { st.style.color = 'var(--green)'; st.textContent = `Redeemed ${formatINR(match.amount)}!`; }
+    }
+
+    function setUIbalance(n) {
+      uiBalance = Math.max(0, Number(n || 0));
+      document.getElementById('walletBalance').textContent = formatINR(uiBalance);
+      const balLabel = document.getElementById('sheetBalLabel');
+      if (balLabel && balLabel.textContent) balLabel.textContent = `Balance: ${formatINR(uiBalance)}`;
+    }
+    function toggleMenu() { document.getElementById('profileMenu').classList.toggle('open'); }
+    function closeMenu() { document.getElementById('profileMenu').classList.remove('open'); }
+    function openAuthModal(tab) { closeMenu(); switchAuthTab(tab || 'signin'); document.getElementById('authModal').classList.add('open'); }
+    function closeAuthModal() { document.getElementById('authModal').classList.remove('open'); }
+    function switchAuthTab(tab) {
+      const isReg = tab === 'register';
+      document.getElementById('tabSignIn').classList.toggle('active', !isReg);
+      document.getElementById('tabRegister').classList.toggle('active', isReg);
+      document.getElementById('signInForm').style.display = isReg ? 'none' : 'block';
+      document.getElementById('registerForm').style.display = isReg ? 'block' : 'none';
+    }
+    function setCategory(label) {
+      activeCategory = label;
+      renderCategoryPills();
+      showHomePage();
+    }
+    function openSheet(title) {
+      if (title === 'Gift Code') { openGiftModal(); return; }
+      if (title === 'VIP') { openVipModal(); return; }
+      if (title === 'Affiliate / Refer') { openReferModal(); return; }
+      if (title === 'Transactions' || title === 'Statistics') { openHistoryModal('transactions'); return; }
+      if (title === 'My Bets') { openHistoryModal('bets'); return; }
+      if (title === 'Settings') { openSettingsModal('user'); return; }
+      if (title === 'Live support') { openLiveChatModal(); return; }
+      closeMenu();
+      const isWallet = title === 'Wallet'; const isVault = title === 'Vault';
+      document.getElementById('sheetTitle').textContent = isWallet ? 'Wallet & Gateway' : title;
+      document.getElementById('sheetChips').innerHTML = isWallet
+        ? `<button class="chip-btn gold" type="button" onclick="openGiftModal()">Gift</button><button class="chip-btn" type="button" onclick="openSheet('Vault')">Vault</button>`
+        : (isVault ? `<button class="chip-btn" type="button" onclick="openSheet('Wallet')">Wallet</button>` : '');
+      document.getElementById('sheetBalLabel').textContent = (isWallet || isVault) ? `Balance: ${formatINR(uiBalance)}` : '';
+      const body = document.getElementById('sheetBody');
+      if (isWallet) renderWalletGateway(body);
+      else if (isVault) renderVaultSheet(body);
+      else if (title === 'Profile') renderProfileSheet(body);
+      else body.innerHTML = `<p><strong>${escapeHtml(title)}</strong> screen layout ready.</p>`;
       document.getElementById('sheetModal').classList.add('open');
     }
     function closeSheet() { document.getElementById('sheetModal').classList.remove('open'); }
 
-    function openGame(title, url) {
-      if (!url) return openSheet(title);
-      document.getElementById('gameModalTitle').textContent = title;
-      document.getElementById('gameFrame').src = url;
-      document.getElementById('gameModal').classList.add('open');
-    }
-    function closeGame() {
-      document.getElementById('gameFrame').src = '';
-      document.getElementById('gameModal').classList.remove('open');
-    }
-
     document.addEventListener('click', (e) => {
       if (!e.target.closest('.top-right') && !e.target.closest('#profileMenu')) closeMenu();
     });
+
+    syncHeaderAvatar();
+    renderCategoryPills();
+    renderMainView();
+    initLiveWagers();
   </script>
 </body>
 </html>
