@@ -118,6 +118,7 @@
     .btn {
       padding: 8px 12px; border-radius: 9px; border: none;
       font-size: 11px; font-weight: 800; cursor: pointer; white-space: nowrap;
+      text-decoration: none; display: inline-flex; align-items: center; justify-content: center;
     }
     .btn-blue { background: var(--blue); color: #fff; }
     .btn-green { background: var(--green); color: #052205; }
@@ -214,6 +215,7 @@
         <div class="held-sub">Total Held</div>
       </div>
       <span class="conn-pill" id="rtdbStatusPill"><span class="conn-dot"></span>Connected</span>
+      <button class="btn btn-green" id="syncAllBtn" type="button" onclick="syncAllToRTDB()">Sync All RTDB</button>
       <button class="btn btn-ghost" type="button" onclick="exportSnapshot()">Export</button>
     </div>
   </header>
@@ -294,6 +296,7 @@
       </div>
       <div><label class="label">Game URL (relative or full)</label><input class="input" id="editGameUrl" type="text" placeholder="./games/chicken_road/chicken_road.html" style="width:100%;" /></div>
       <div><label class="label">Poster / Thumbnail URL (optional — SVG fallback if blank)</label><input class="input" id="editGameThumb" type="text" placeholder="https://.../poster.png or ./assets/aviator.png" style="width:100%;" /></div>
+      <div><label class="label">Upload Poster Image (auto-compressed)</label><input class="input" id="editGameThumbFile" type="file" accept="image/*" style="width:100%;" /></div>
       <div><label class="label">RTP (%)</label><input class="input" id="editRtp" type="number" step="0.1" min="50" max="99.9" style="width:100%;" /></div>
       <div><label class="label">Runs Count</label><input class="input" id="editRuns" type="number" min="0" style="width:100%;" /></div>
       <div><label class="label">Total Bets Count</label><input class="input" id="editBets" type="number" min="0" style="width:100%;" /></div>
@@ -352,7 +355,8 @@
       lobby: 'betx_featured_lobby_v1',
       gateways: 'betx_payment_gateways_v1',
       p2p: 'betx_p2p_ads_v1',
-      risk: 'betx_risk_config_v1'
+      risk: 'betx_risk_config_v1',
+      audit: 'betx_admin_audit_v1'
     };
 
     const DEFAULTS = {
@@ -399,6 +403,63 @@
     function esc(s) { return String(s ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m])); }
     function fmtINR(n) { return '₹' + Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
     function toast(msg) { const el = document.getElementById('adminToast'); if (el) el.textContent = msg; }
+
+    function logAudit(action, detail) {
+      const logs = readArray(KEYS.audit, []);
+      logs.unshift({
+        action,
+        detail,
+        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+      });
+      writeJSON(KEYS.audit, logs.slice(0, 50));
+    }
+
+    function compressPosterFile(file, cb) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const maxW = 480;
+          const scale = Math.min(1, maxW / (img.width || maxW));
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, Math.round((img.width || 300) * scale));
+          canvas.height = Math.max(1, Math.round((img.height || 400) * scale));
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          cb(canvas.toDataURL('image/jpeg', 0.8));
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    async function putRTDBPath(path, payload) {
+      const res = await fetch(`${RTDB_BASE}/betx/${path}.json`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) throw new Error(`${path}: HTTP ${res.status}`);
+    }
+
+    async function syncAllToRTDB() {
+      const pill = document.getElementById('rtdbStatusPill');
+      try {
+        if (pill) pill.textContent = 'Syncing...';
+        await Promise.all([
+          putRTDBPath('games', readArray(KEYS.games, DEFAULTS.games)),
+          putRTDBPath('accounts', readJSON(KEYS.accounts, {})),
+          putRTDBPath('transactions', readArray(KEYS.tx, [])),
+          putRTDBPath('gifts', readArray(KEYS.gifts, DEFAULTS.gifts))
+        ]);
+        if (pill) pill.innerHTML = '<span class="conn-dot"></span>Synced All';
+        logAudit('RTDB_SYNC_ALL', 'Pushed games, accounts, transactions, and gifts.');
+        toast('Synced games, users, transactions, and gift codes to RTDB.');
+      } catch (err) {
+        if (pill) pill.textContent = 'Sync Warn';
+        toast(`Partial RTDB sync: ${err.message}`);
+      }
+    }
 
     function slugifyGame(title) {
       return String(title || '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
@@ -517,14 +578,8 @@
         let changed = false;
         games.forEach(g => {
           const nextUrl = resolveGameUrl(g);
-          if (!g.url && nextUrl) {
-            g.url = nextUrl;
-            changed = true;
-          }
-          if (typeof g.thumbnail !== 'string') {
-            g.thumbnail = '';
-            changed = true;
-          }
+          if (!g.url && nextUrl) { g.url = nextUrl; changed = true; }
+          if (typeof g.thumbnail !== 'string') { g.thumbnail = ''; changed = true; }
         });
         if (changed) writeJSON(KEYS.games, games);
       }
@@ -532,6 +587,7 @@
       if (!Array.isArray(readJSON(KEYS.gateways, null))) writeJSON(KEYS.gateways, DEFAULTS.gateways);
       if (!Array.isArray(readJSON(KEYS.p2p, null))) writeJSON(KEYS.p2p, DEFAULTS.p2p);
       if (!localStorage.getItem(KEYS.risk)) writeJSON(KEYS.risk, DEFAULTS.risk);
+      if (!Array.isArray(readJSON(KEYS.audit, null))) writeJSON(KEYS.audit, []);
     }
 
     function toggleDrawer() { document.getElementById('drawerBg').classList.toggle('open'); }
@@ -623,7 +679,7 @@
       if (!label) { toast('Enter a gateway label.'); return; }
       const gws = readArray(KEYS.gateways, DEFAULTS.gateways);
       gws.unshift({ rail, subtype, label, address });
-      writeJSON(KEYS.gateways, gws); toast(`Added gateway "${label}".`); renderSec();
+      writeJSON(KEYS.gateways, gws); logAudit('GATEWAY_ADD', `${rail} · ${label}`); toast(`Added gateway "${label}".`); renderSec();
     }
     function editGateway(i) {
       const gws = readArray(KEYS.gateways, DEFAULTS.gateways);
@@ -631,9 +687,9 @@
       const nextLabel = prompt('Gateway label:', g.label || ''); if (nextLabel === null) return;
       const nextAddr = prompt('UPI ID / Address:', g.address || ''); if (nextAddr === null) return;
       g.label = nextLabel.trim() || g.label; g.address = nextAddr.trim();
-      writeJSON(KEYS.gateways, gws); toast('Gateway updated.'); renderSec();
+      writeJSON(KEYS.gateways, gws); logAudit('GATEWAY_EDIT', g.label); toast('Gateway updated.'); renderSec();
     }
-    function deleteGateway(i) { const gws = readArray(KEYS.gateways, DEFAULTS.gateways); gws.splice(i, 1); writeJSON(KEYS.gateways, gws); toast('Gateway deleted.'); renderSec(); }
+    function deleteGateway(i) { const gws = readArray(KEYS.gateways, DEFAULTS.gateways); const rem = gws.splice(i, 1); writeJSON(KEYS.gateways, gws); logAudit('GATEWAY_DEL', rem[0]?.label || ''); toast('Gateway deleted.'); renderSec(); }
 
     function renderGamesPanel(panel) {
       const q = (document.getElementById('globalSearch')?.value || '').trim().toLowerCase();
@@ -709,32 +765,18 @@
       const rawUrl = (urlEl?.value || '').trim();
       const thumbnail = (thumbEl?.value || '').trim();
 
-      if (!title) {
-        toast('Enter a game name first.');
-        titleEl?.focus();
-        return;
-      }
+      if (!title) { toast('Enter a game name first.'); titleEl?.focus(); return; }
 
       const url = resolveGameUrl({ title, url: rawUrl });
       const games = readArray(KEYS.games, DEFAULTS.games);
-      games.unshift({
-        title,
-        category,
-        players: 50,
-        rtp: Number.isFinite(rtp) ? rtp : 97,
-        runs: 0,
-        bets: 0,
-        wagered: 0,
-        active: true,
-        url,
-        thumbnail
-      });
+      games.unshift({ title, category, players: 50, rtp: Number.isFinite(rtp) ? rtp : 97, runs: 0, bets: 0, wagered: 0, active: true, url, thumbnail });
 
       if (!writeJSON(KEYS.games, games)) return;
       if (titleEl) titleEl.value = '';
       if (urlEl) urlEl.value = '';
       if (thumbEl) thumbEl.value = '';
       pushGamesToRTDB(games);
+      logAudit('GAME_ADD', `${title} → ${url}`);
       toast(`Added "${title}" → ${url}`);
       renderSec();
     }
@@ -762,7 +804,7 @@
 
       document.getElementById('analyseGameTitle').textContent = `Analyse · ${g.title}`;
       document.getElementById('analyseGameBody').innerHTML = `
-        <div class="item"><div><strong>Poster</strong><small>${esc(g.thumbnail ? 'Custom URL' : 'SVG fallback')}</small></div><img class="thumb-mini" src="${esc(thumbSrc)}" alt="${esc(g.title)}" /></div>
+        <div class="item"><div><strong>Poster</strong><small>${esc(g.thumbnail ? 'Custom URL / Uploaded' : 'SVG fallback')}</small></div><img class="thumb-mini" src="${esc(thumbSrc)}" alt="${esc(g.title)}" /></div>
         <div class="item"><div><strong>Launch URL</strong><small>Iframe target for index.html</small></div><span class="url-tag">${esc(g.url || 'Auto')}</span></div>
         <div class="item"><div><strong>RTP &amp; Edge</strong><small>Configured return vs implied house edge</small></div><span class="rtp-pill">${rtp.toFixed(1)}% · ${edge.toFixed(1)}% edge</span></div>
         <div class="item"><div><strong>Runs Count</strong><small>Total rounds launched</small></div><strong>${runs.toLocaleString('en-IN')}</strong></div>
@@ -782,6 +824,8 @@
       document.getElementById('editGameTitle').textContent = `Edit Game · ${g.title}`;
       document.getElementById('editGameUrl').value = g.url || '';
       document.getElementById('editGameThumb').value = g.thumbnail || '';
+      const fileEl = document.getElementById('editGameThumbFile');
+      if (fileEl) fileEl.value = '';
       document.getElementById('editRtp').value = Number(g.rtp ?? 97);
       document.getElementById('editRuns').value = Number(g.runs || 0);
       document.getElementById('editBets').value = Number(g.bets || 0);
@@ -799,17 +843,29 @@
       g.wagered = Math.max(0, Number(document.getElementById('editWagered').value || 0));
       writeJSON(KEYS.games, games);
       pushGamesToRTDB(games);
+      logAudit('GAME_EDIT', `${g.title} (RTP ${g.rtp}%, URL ${g.url || 'auto'})`);
       closeEditGameModal();
       toast(`Updated ${g.title}.`);
       renderSec();
     }
     function deleteGame(i) {
       const games = readArray(KEYS.games, DEFAULTS.games);
-      games.splice(i, 1);
+      const rem = games.splice(i, 1);
       writeJSON(KEYS.games, games);
       pushGamesToRTDB(games);
+      logAudit('GAME_DEL', rem[0]?.title || '');
       renderSec();
     }
+
+    document.getElementById('editGameThumbFile')?.addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      compressPosterFile(file, (dataUrl) => {
+        const thumbInput = document.getElementById('editGameThumb');
+        if (thumbInput) thumbInput.value = dataUrl;
+        toast(`Poster compressed (${file.name}). Click Save Game.`);
+      });
+    });
 
     function renderUsersPanel(panel) {
       const topQ = (document.getElementById('globalSearch')?.value || '').trim().toLowerCase();
@@ -824,14 +880,14 @@
     }
     function openEditUserModal(u){editingUsername=u;const a=readJSON(KEYS.accounts,{})[u]||{};document.getElementById('editUserTitle').textContent=`Edit User · ${u}`;document.getElementById('editVip').value=a.vip||'VIP 1';document.getElementById('editBal').value=Number(a.balance||0);document.getElementById('editVault').value=Number(a.vault||0);document.getElementById('editStatus').value=a.status||'Active';document.getElementById('editUserModal').classList.add('open');}
     function closeEditUserModal(){document.getElementById('editUserModal').classList.remove('open');}
-    function saveEditedUser(){const a=readJSON(KEYS.accounts,{});if(!a[editingUsername])return;a[editingUsername].vip=document.getElementById('editVip').value;a[editingUsername].balance=Math.max(0,Number(document.getElementById('editBal').value||0));a[editingUsername].vault=Math.max(0,Number(document.getElementById('editVault').value||0));a[editingUsername].status=document.getElementById('editStatus').value;writeJSON(KEYS.accounts,a);closeEditUserModal();renderSec();}
+    function saveEditedUser(){const a=readJSON(KEYS.accounts,{});if(!a[editingUsername])return;a[editingUsername].vip=document.getElementById('editVip').value;a[editingUsername].balance=Math.max(0,Number(document.getElementById('editBal').value||0));a[editingUsername].vault=Math.max(0,Number(document.getElementById('editVault').value||0));a[editingUsername].status=document.getElementById('editStatus').value;writeJSON(KEYS.accounts,a);logAudit('USER_EDIT',`${editingUsername} · ${a[editingUsername].status}`);closeEditUserModal();renderSec();}
 
     function renderLobbyPanel(panel){const games=readArray(KEYS.games,DEFAULTS.games);const lobby=readArray(KEYS.lobby,DEFAULTS.lobby);panel.innerHTML=`<div class="card-head"><h2>★ Featured Lobby (Top Games)</h2><span class="card-sub">Appears at top of index.html</span></div><div class="lobby-bar"><select class="select" id="lobbyGameSelect">${games.map(g=>`<option value="${esc(g.title)}">${esc(g.title)}</option>`).join('')}</select><button class="btn btn-amber" onclick="addGameToLobby()">+ Add to Top</button></div>${lobby.length?`<div class="list">${lobby.map((t,i)=>`<div class="item"><strong>#${i+1} · ${esc(t)}</strong><button class="btn btn-red" onclick="removeLobby(${i})">Remove</button></div>`).join('')}</div>`:`<div class="lobby-empty">No games in top Featured Lobby yet.</div>`}`;}
     function addGameToLobby(){const t=(document.getElementById('lobbyGameSelect')?.value||'').trim();if(!t)return;const l=readArray(KEYS.lobby,DEFAULTS.lobby);if(!l.includes(t))l.push(t);writeJSON(KEYS.lobby,l);renderSec();}
     function removeLobby(i){const l=readArray(KEYS.lobby,DEFAULTS.lobby);l.splice(i,1);writeJSON(KEYS.lobby,l);renderSec();}
 
     function applyTxApprovalToAccount(entry){if(!entry||entry.status==='Completed'||entry.status==='Approved')return;const a=readJSON(KEYS.accounts,{});const u=entry.user||localStorage.getItem(KEYS.session)||'';if(!u)return;if(!a[u])a[u]={password:'',balance:0,vault:0,wagered:0,required:0,ref:''};const amt=Number(entry.amount||0);if(entry.type==='Deposit'){a[u].balance=Number(a[u].balance||0)+amt;a[u].required=Number(a[u].required||0)+amt;}writeJSON(KEYS.accounts,a);}
-    function setTxDecision(i,d){const tx=readArray(KEYS.tx,[]);const item=tx[i];if(!item)return;if(d==='approve'){applyTxApprovalToAccount(item);item.status='Completed';delete item.proofData;delete item.proofName;delete item.screenshotData;delete item.screenshotName;toast(`Approved #${i+1} and deleted proof.`);}else{item.status='Rejected';toast(`Rejected #${i+1} (proof kept).`);}writeJSON(KEYS.tx,tx);renderSec();}
+    function setTxDecision(i,d){const tx=readArray(KEYS.tx,[]);const item=tx[i];if(!item)return;if(d==='approve'){applyTxApprovalToAccount(item);item.status='Completed';delete item.proofData;delete item.proofName;delete item.screenshotData;delete item.screenshotName;logAudit('TX_APPROVE',`${item.user||'Guest'} · ${item.type} · ₹${item.amount}`);toast(`Approved #${i+1} and deleted proof.`);}else{item.status='Rejected';logAudit('TX_REJECT',`${item.user||'Guest'} · ${item.type} · ₹${item.amount}`);toast(`Rejected #${i+1} (proof kept).`);}writeJSON(KEYS.tx,tx);renderSec();}
     function openProofModal(src,title){if(!src)return;document.getElementById('proofTitle').textContent=title||'Payment Proof';document.getElementById('proofImg').src=src;document.getElementById('proofModal').classList.add('open');}
     function closeProofModal(){document.getElementById('proofModal').classList.remove('open');}
     function renderPaymentsPanel(panel){const q=(document.getElementById('globalSearch')?.value||'').trim().toLowerCase();const tx=readArray(KEYS.tx,[]).map((t,idx)=>({t,idx})).filter(({t})=>{if(queueFilter==='deposit'&&t.type!=='Deposit')return false;if(queueFilter==='withdraw'&&t.type!=='Withdrawal')return false;return!q||`${t.user||''} ${t.type||''} ${t.ref||''} ${t.status||''}`.toLowerCase().includes(q);});panel.innerHTML=`<div class="card-head"><h2>↓ Pending Requests Queue</h2><div class="row"><button class="btn ${queueFilter==='all'?'btn-blue':'btn-ghost'}" onclick="queueFilter='all';renderSec()">All</button><button class="btn ${queueFilter==='deposit'?'btn-blue':'btn-ghost'}" onclick="queueFilter='deposit';renderSec()">Deposits</button><button class="btn ${queueFilter==='withdraw'?'btn-blue':'btn-ghost'}" onclick="queueFilter='withdraw';renderSec()">Withdrawals</button></div></div><div class="table-wrap"><table><thead><tr><th>User</th><th>Type</th><th>Amount</th><th>UTR / Ref</th><th>Proof</th><th>Time</th><th>Actions</th></tr></thead><tbody>${tx.length?tx.map(({t,idx})=>{const p=t.proofData||t.screenshotData||'';const st=t.status||'Pending';const cls=(st==='Completed'||st==='Approved')?'st-completed':(st==='Rejected'?'st-rejected':'st-pending');return`<tr><td>${esc(t.user||'Guest')}</td><td><span class="pill-type ${t.type==='Withdrawal'?'withdraw':''}">${esc((t.type||'deposit').toLowerCase())}</span></td><td>${fmtINR(t.amount)}</td><td>${esc(t.ref||'—')}</td><td>${p?`<img class="proof-thumb" src="${p}" onclick="openProofModal('${p}','${esc(t.ref||'Proof')}')" />`:'—'}</td><td>${esc(t.time||'—')}</td><td>${st==='Pending'?`<div class="row"><button class="btn btn-green" onclick="setTxDecision(${idx},'approve')">Approve</button><button class="btn btn-red" onclick="setTxDecision(${idx},'reject')">Reject</button></div>`:`<span class="${cls}">${esc(st)}</span>`}</td></tr>`;}).join(''):`<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:18px;">No requests.</td></tr>`}</tbody></table></div>`;}
@@ -841,8 +897,8 @@
     function delCat(i){const c=readArray(KEYS.cats,DEFAULTS.cats);c.splice(i,1);writeJSON(KEYS.cats,c.length?c:DEFAULTS.cats);renderSec();}
 
     function renderGiftsPanel(panel){const g=readArray(KEYS.gifts,DEFAULTS.gifts);const u=readArray(KEYS.usedGifts,[]);panel.innerHTML=`<h2>Gift Codes &amp; Promos</h2><div class="row"><input class="input" id="giftCode" placeholder="CODE" /><input class="input" id="giftAmt" type="number" placeholder="Amount (₹)" /><button class="btn btn-green" onclick="addGift()">Create</button></div><div class="list">${g.map((x,i)=>`<div class="item"><div><strong>${esc(x.code)}</strong><small>${fmtINR(x.amount)} · ${u.includes(x.code)?'Redeemed':'Active'}</small></div><button class="btn btn-red" onclick="delGift(${i})">Delete</button></div>`).join('')}</div>`;}
-    function addGift(){const c=(document.getElementById('giftCode')?.value||'').trim().toUpperCase();const a=Number(document.getElementById('giftAmt')?.value||0);if(!c||a<=0)return;const g=readArray(KEYS.gifts,DEFAULTS.gifts);g.unshift({code:c,amount:a});writeJSON(KEYS.gifts,g);renderSec();}
-    function delGift(i){const g=readArray(KEYS.gifts,DEFAULTS.gifts);g.splice(i,1);writeJSON(KEYS.gifts,g);renderSec();}
+    function addGift(){const c=(document.getElementById('giftCode')?.value||'').trim().toUpperCase();const a=Number(document.getElementById('giftAmt')?.value||0);if(!c||a<=0)return;const g=readArray(KEYS.gifts,DEFAULTS.gifts);g.unshift({code:c,amount:a});writeJSON(KEYS.gifts,g);logAudit('GIFT_ADD',`${c} · ₹${a}`);renderSec();}
+    function delGift(i){const g=readArray(KEYS.gifts,DEFAULTS.gifts);const rem=g.splice(i,1);writeJSON(KEYS.gifts,g);logAudit('GIFT_DEL',rem[0]?.code||'');renderSec();}
 
     function renderP2PPanel(panel){const ads=readArray(KEYS.p2p,DEFAULTS.p2p);panel.innerHTML=`<h2>P2P Ads</h2><div class="list">${ads.map((a,i)=>`<div class="item"><div><strong>${esc(a.id)} · ${esc(a.side)} ${esc(a.asset)}</strong><small>${esc(a.rate)} · ${esc(a.limit)}</small></div><button class="btn ${a.active?'btn-green':'btn-ghost'}" onclick="toggleP2P(${i})">${a.active?'Live':'Paused'}</button></div>`).join('')}</div>`;}
     function toggleP2P(i){const ads=readArray(KEYS.p2p,DEFAULTS.p2p);if(!ads[i])return;ads[i].active=!ads[i].active;writeJSON(KEYS.p2p,ads);renderSec();}
@@ -850,7 +906,16 @@
     function renderRiskPanel(panel){const r=readJSON(KEYS.risk,DEFAULTS.risk);panel.innerHTML=`<h2>Risk Control</h2><div class="item"><div><strong>1x Wager Lock</strong><small>Block withdrawals until playthrough completes</small></div><button class="btn ${r.wager1x?'btn-green':'btn-ghost'}" onclick="toggleRisk('wager1x')">${r.wager1x?'ON':'OFF'}</button></div><div class="item"><div><strong>Require 12-Digit UTR / TxID</strong><small>Block deposits without reference ID</small></div><button class="btn ${r.requireUtr?'btn-green':'btn-ghost'}" onclick="toggleRisk('requireUtr')">${r.requireUtr?'ON':'OFF'}</button></div><div class="item"><div><strong>Require Payment Screenshot</strong><small>Block deposits without uploaded proof</small></div><button class="btn ${r.requireScreenshot?'btn-green':'btn-ghost'}" onclick="toggleRisk('requireScreenshot')">${r.requireScreenshot?'ON':'OFF'}</button></div>`;}
     function toggleRisk(k){const r=readJSON(KEYS.risk,DEFAULTS.risk);r[k]=!r[k];writeJSON(KEYS.risk,r);renderSec();}
 
-    function renderSettingsPanel(panel){const r=readJSON(KEYS.risk,DEFAULTS.risk);panel.innerHTML=`<h2>Settings &amp; Config</h2><div class="row"><input class="input" id="cfgProject" value="${esc(r.firebaseProject||'betx-3bf7e')}" /><button class="btn btn-blue" onclick="saveConfig()">Save</button><button class="btn btn-amber" onclick="exportSnapshot()">Export JSON</button></div>`;}
+    function renderSettingsPanel(panel){
+      const r=readJSON(KEYS.risk,DEFAULTS.risk);
+      const logs=readArray(KEYS.audit,[]);
+      panel.innerHTML=`
+        <h2>Settings &amp; Config</h2>
+        <div class="row"><input class="input" id="cfgProject" value="${esc(r.firebaseProject||'betx-3bf7e')}" /><button class="btn btn-blue" onclick="saveConfig()">Save</button><button class="btn btn-amber" onclick="exportSnapshot()">Export JSON</button></div>
+        <div class="card-head" style="margin-top:8px;"><h2>Audit Log</h2><span class="card-sub">${logs.length} entries</span></div>
+        <div class="list">${logs.length ? logs.slice(0,12).map(l=>`<div class="item"><div><strong>${esc(l.action)}</strong><small>${esc(l.detail)}</small></div><small>${esc(l.time)}</small></div>`).join('') : '<div class="lobby-empty">No admin audit entries yet.</div>'}</div>
+      `;
+    }
     function saveConfig(){const r=readJSON(KEYS.risk,DEFAULTS.risk);r.firebaseProject=document.getElementById('cfgProject').value.trim()||'betx-3bf7e';writeJSON(KEYS.risk,r);toast('Saved.');}
 
     function renderSupportPanel(panel){const chat=readArray(KEYS.chat,[]);panel.innerHTML=`<h2>Live Support Inbox</h2><div class="chat-box">${chat.length?chat.map(m=>`<div class="msg ${m.sender==='user'?'user':'bot'}"><strong>${m.sender==='user'?'User':'Agent'}:</strong> ${esc(m.text)}</div>`).join(''):'<small style="color:var(--muted);">No messages yet.</small>'}</div><div class="row"><input class="input" id="agentMsg" placeholder="Reply to user..." /><button class="btn btn-blue" onclick="sendReply()">Send</button></div>`;}
