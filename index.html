@@ -33,13 +33,13 @@
       display: flex; align-items: center; gap: 7px;
       background: var(--panel); border: 1.5px solid var(--green);
       color: var(--green); font-weight: 800; font-size: 14px;
-      padding: 7px 12px; border-radius: 999px; cursor: pointer;
+      padding: 7px 12px; border-radius: 999px; cursor: pointer; white-space: nowrap;
     }
     .bal-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); }
     .avatar {
       width: 36px; height: 36px; border-radius: 50%; border: none;
       background: var(--blue); color: #fff; font-weight: 800; font-size: 13px;
-      cursor: pointer; overflow: hidden; padding: 0;
+      cursor: pointer; overflow: hidden; padding: 0; flex-shrink: 0;
       display: flex; align-items: center; justify-content: center;
     }
 
@@ -126,7 +126,15 @@
     .game-tile strong { font-size: 14px; color: var(--text); }
     .game-tile span { font-size: 11px; color: var(--green); font-weight: 700; }
     .game-tile small { font-size: 11px; color: var(--muted); }
-    .launcher-frame { width: 100%; height: 68vh; border: 1px solid var(--line); border-radius: 12px; background: #080d14; }
+    .launcher-frame {
+      width: 100%;
+      height: min(76vh, 680px);
+      min-height: 540px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #080d14;
+      display: block;
+    }
 
     /* Live Casino Wagers */
     .wagers-card {
@@ -210,8 +218,13 @@
       background: var(--panel); border: 1px solid var(--line); border-radius: 20px;
       padding: 18px; overflow-y: auto;
     }
+    .game-sheet {
+      max-width: 820px !important;
+      max-height: 95vh !important;
+      padding: 12px !important;
+    }
     .modal-bg.bottom .sheet { max-width: none; border-radius: 20px 20px 0 0; }
-    .sheet-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+    .sheet-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
     .sheet-title-wrap { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .chip-btn {
       padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line);
@@ -219,7 +232,7 @@
     }
     .chip-btn.gold { color: var(--amber); border-color: rgba(245,185,66,0.4); }
     .sheet-bal { font-size: 12px; color: var(--muted); font-weight: 700; }
-    .close-btn { background: var(--panel-2); color: var(--text); border: none; border-radius: 8px; padding: 6px 12px; font-weight: 700; cursor: pointer; }
+    .close-btn { background: var(--panel-2); color: var(--text); border: none; border-radius: 8px; padding: 6px 12px; font-weight: 700; cursor: pointer; white-space: nowrap; }
     .icon-close { background: none; border: none; color: var(--muted); font-size: 20px; font-weight: 700; cursor: pointer; line-height: 1; padding: 2px 6px; }
     .icon-close:hover { color: var(--text); }
 
@@ -677,7 +690,7 @@
 
   <!-- Game Launcher Modal -->
   <div class="modal-bg" id="gameModal" onclick="if(event.target===this)closeGameModal()">
-    <div class="sheet" style="max-width:780px;">
+    <div class="sheet game-sheet">
       <div class="sheet-head">
         <h3 id="gameModalTitle">Game</h3>
         <button class="close-btn" type="button" onclick="closeGameModal()">Close</button>
@@ -952,11 +965,12 @@
     }
 
     function renderPosterCard(g, rankNum) {
-      const thumb = g.thumbnail || getGameArtwork(g.title);
+      const fallback = getGameArtwork(g.title);
+      const thumb = (g.thumbnail && String(g.thumbnail).trim()) || fallback;
       return `
         <div class="poster-card" onclick="launchGame('${escapeHtml(g.title)}')">
           <span class="poster-rank">#${rankNum}</span>
-          <img src="${thumb}" alt="${escapeHtml(g.title)}" loading="lazy" />
+          <img src="${escapeHtml(thumb)}" alt="${escapeHtml(g.title)}" loading="lazy" onerror="this.onerror=null;this.src='${escapeHtml(fallback)}';" />
           <div class="poster-overlay">
             <strong>${escapeHtml(g.title)}</strong>
             <span>Play →</span>
@@ -1029,6 +1043,16 @@
       if (!currentUser) return 0;
       const accounts = loadAccounts();
       return Math.max(0, Number(accounts[currentUser]?.balance || 0));
+    }
+
+    function syncActiveGameWallet() {
+      const frame = document.getElementById('gameIframe');
+      frame?.contentWindow?.postMessage({
+        type: 'BETX_WALLET_SYNC',
+        balance: uiBalance,
+        currency: 'INR',
+        user: currentUser || 'Guest'
+      }, '*');
     }
 
     function handleRegister(e) {
@@ -1265,9 +1289,7 @@
       if (launchUrl) {
         body.innerHTML = `<iframe class="launcher-frame" id="gameIframe" src="${escapeHtml(launchUrl)}"></iframe>`;
         const frame = document.getElementById('gameIframe');
-        frame.addEventListener('load', () => {
-          frame.contentWindow?.postMessage({ type: 'BETX_WALLET_SYNC', balance: uiBalance, currency: 'INR', user: currentUser || 'Guest' }, '*');
-        });
+        frame.addEventListener('load', syncActiveGameWallet);
       } else {
         body.innerHTML = `
           <p style="color:var(--muted);font-size:13px;margin-bottom:10px;">
@@ -1486,6 +1508,7 @@
       document.getElementById('walletBalance').textContent = formatINR(uiBalance);
       const balLabel = document.getElementById('sheetBalLabel');
       if (balLabel && balLabel.textContent) balLabel.textContent = `Balance: ${formatINR(uiBalance)}`;
+      syncActiveGameWallet();
     }
     function toggleMenu() { document.getElementById('profileMenu').classList.toggle('open'); }
     function closeMenu() { document.getElementById('profileMenu').classList.remove('open'); }
@@ -1535,6 +1558,7 @@
         uiBalance = loadSessionBalance();
         document.getElementById('walletBalance').textContent = formatINR(uiBalance);
         syncHeaderAvatar();
+        syncActiveGameWallet();
       }
     });
 
