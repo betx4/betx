@@ -1,42 +1,41 @@
-export function createAudio() {
-  const AudioCtx = window.AudioContext || window.webkitAudioContext;
-  let ctx = null;
-  let muted = false;
-
-  function ensure() {
-    if (muted || !AudioCtx) return null;
-    if (!ctx) ctx = new AudioCtx();
-    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
-    return ctx;
+export class ChickenAudio {
+  constructor() {
+    this.enabled = true;
+    this.ctx = null;
   }
 
-  function tone(freq, dur = 0.09, type = 'triangle', gainVal = 0.11, delay = 0) {
-    const audio = ensure();
-    if (!audio) return;
-    const t = audio.currentTime + delay;
-    const osc = audio.createOscillator();
-    const gain = audio.createGain();
-    osc.type = type;
-    osc.frequency.setValueAtTime(freq, t);
-    gain.gain.setValueAtTime(gainVal, t);
-    gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
-    osc.connect(gain).connect(audio.destination);
-    osc.start(t);
-    osc.stop(t + dur);
+  toggle() {
+    this.enabled = !this.enabled;
+    return this.enabled;
   }
 
-  return {
-    isMuted: () => muted,
-    toggleMute: () => { muted = !muted; return muted; },
-    hop: (idx) => tone(380 + idx * 45, 0.08, 'triangle', 0.12),
-    cash: () => {
-      tone(660, 0.12, 'sine', 0.13, 0);
-      tone(880, 0.14, 'sine', 0.13, 0.07);
-      tone(1174, 0.22, 'sine', 0.14, 0.14);
-    },
-    burn: () => {
-      tone(170, 0.24, 'sawtooth', 0.16, 0);
-      tone(95, 0.3, 'square', 0.12, 0.06);
-    }
-  };
+  tone(freq, duration = 0.09, type = 'triangle', gainPeak = 0.07) {
+    if (!this.enabled) return;
+    try {
+      this.ctx = this.ctx || new (window.AudioContext || window.webkitAudioContext)();
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(gainPeak, now + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(now);
+      osc.stop(now + duration + 0.02);
+    } catch (_) {}
+  }
+
+  start() { this.tone(520, 0.11, 'sine', 0.08); }
+  hop(step) { this.tone(620 + step * 52, 0.1, 'triangle', 0.08); }
+  cashOut() {
+    this.tone(780, 0.12, 'triangle', 0.08);
+    setTimeout(() => this.tone(1040, 0.18, 'sine', 0.09), 80);
+  }
+  burn() {
+    this.tone(210, 0.24, 'sawtooth', 0.09);
+    setTimeout(() => this.tone(120, 0.28, 'square', 0.07), 90);
+  }
 }
