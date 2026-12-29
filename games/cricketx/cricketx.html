@@ -4,31 +4,169 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>BetX CricketX</title>
-  <link rel="stylesheet" href="./style.css?v=20261229_cx5" />
+  <style>
+    :root {
+      --bg: #090c12; --panel: #141923; --panel-2: #1e2636; --line: #293347;
+      --text: #f8fafc; --muted: #94a3b8; --green: #16a34a; --amber: #f59e0b;
+      --red: #ef4444; --cyan: #38bdf8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    html, body { width: 100%; min-height: 100vh; background: var(--bg); color: var(--text); overflow-x: hidden; }
+    .topbar {
+      position: sticky; top: 0; z-index: 40; display: flex; align-items: center; justify-content: space-between;
+      padding: 9px 12px; background: rgba(13, 17, 26, 0.96); border-bottom: 1px solid var(--line);
+    }
+    .brand { display: flex; align-items: center; gap: 7px; font-weight: 900; }
+    .brand .betx { color: #fff; font-size: 15px; }
+    .brand .cx {
+      font-style: italic; font-size: 19px;
+      background: linear-gradient(90deg, #4ade80, #facc15, #fb7185);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .top-right { display: flex; align-items: center; gap: 7px; }
+    .bal-pill {
+      background: #0f2619; border: 1px solid rgba(74, 222, 128, 0.35);
+      color: #4ade80; font-size: 12px; font-weight: 800; padding: 5px 10px; border-radius: 999px;
+    }
+    .icon-btn {
+      background: var(--panel-2); border: 1px solid var(--line); color: #e2e8f0;
+      border-radius: 999px; padding: 5px 9px; font-size: 11px; font-weight: 800; cursor: pointer;
+    }
+    .hist-bar {
+      display: flex; align-items: center; gap: 6px; padding: 7px 10px;
+      overflow-x: auto; scrollbar-width: none; background: #0c1018; border-bottom: 1px solid var(--line);
+    }
+    .hist-bar::-webkit-scrollbar { display: none; }
+    .h-pill {
+      flex-shrink: 0; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 800;
+      background: rgba(56, 189, 248, 0.14); color: var(--cyan); border: 1px solid rgba(56, 189, 248, 0.3);
+    }
+    .h-pill.mid { background: rgba(192, 132, 252, 0.16); color: #d8b4fe; border-color: rgba(192, 132, 252, 0.35); }
+    .h-pill.high { background: rgba(251, 191, 36, 0.18); color: #fde047; border-color: rgba(251, 191, 36, 0.4); }
+    .stage-wrap {
+      position: relative; width: 100%; height: 36vh; min-height: 230px; max-height: 360px;
+      background: #050811; border-bottom: 1px solid var(--line); overflow: hidden;
+    }
+    #cricketCanvas { width: 100%; height: 100%; display: block; }
+    .hud-top {
+      position: absolute; top: 8px; left: 10px; right: 10px;
+      display: flex; justify-content: space-between; align-items: center; pointer-events: none;
+    }
+    .badge {
+      background: rgba(9, 12, 18, 0.78); border: 1px solid rgba(255,255,255,0.18);
+      padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 800;
+    }
+    .badge.live { color: #4ade80; border-color: rgba(74, 222, 128, 0.5); }
+    .badge.boom { color: #f87171; border-color: rgba(248, 113, 113, 0.55); }
+    .hud-center {
+      position: absolute; inset: 0; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; pointer-events: none; text-align: center;
+      transform: translateY(-10px);
+    }
+    .mult-val {
+      font-size: clamp(44px, 12vw, 68px); font-weight: 900; line-height: 1;
+      text-shadow: 0 6px 26px rgba(0,0,0,0.92), 0 0 22px rgba(251,191,36,0.25);
+    }
+    .mult-val.boom { color: var(--red); }
+    .mult-lbl {
+      margin-top: 5px; font-size: 11px; font-weight: 800; letter-spacing: 1.5px;
+      color: #e2e8f0; text-transform: uppercase; background: rgba(0,0,0,0.45);
+      padding: 2px 8px; border-radius: 999px;
+    }
+    .panels { display: grid; grid-template-columns: 1fr; gap: 8px; padding: 8px 10px; }
+    @media (min-width: 720px) { .panels { grid-template-columns: 1fr 1fr; } }
+    .bet-card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 10px; display: grid; gap: 8px; }
+    .tabs { display: grid; grid-template-columns: 1fr 1fr; background: #0b0e15; padding: 3px; border-radius: 999px; border: 1px solid var(--line); }
+    .tab-btn { border: none; background: none; color: var(--muted); padding: 5px; border-radius: 999px; font-size: 11px; font-weight: 800; cursor: pointer; }
+    .tab-btn.active { background: var(--panel-2); color: #fff; }
+    .auto-row { display: none; align-items: center; justify-content: space-between; gap: 8px; background: #0d121b; border: 1px solid var(--line); border-radius: 10px; padding: 6px 9px; font-size: 11px; font-weight: 700; }
+    .auto-row.show { display: flex; }
+    .auto-ctrl { display: flex; align-items: center; gap: 5px; }
+    .auto-num { width: 68px; background: #080b10; border: 1px solid var(--line); color: #fff; border-radius: 7px; padding: 4px 7px; font-size: 12px; font-weight: 800; text-align: right; }
+    .auto-num:disabled { opacity: 0.45; }
+    .bet-grid { display: grid; grid-template-columns: 1fr 1.1fr; gap: 8px; align-items: stretch; }
+    .stake-col { display: grid; gap: 5px; }
+    .stepper { display: flex; align-items: center; justify-content: space-between; background: #0a0d14; border: 1px solid var(--line); border-radius: 999px; padding: 3px 7px; }
+    .stepper button { width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--line); background: var(--panel-2); color: #fff; font-size: 15px; font-weight: 900; cursor: pointer; }
+    .stepper input { width: 70px; background: none; border: none; color: #fff; text-align: center; font-size: 14px; font-weight: 900; outline: none; }
+    .presets { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+    .preset { background: #0d121b; border: 1px solid var(--line); color: var(--muted); border-radius: 999px; padding: 4px 0; font-size: 10px; font-weight: 800; cursor: pointer; }
+    .cta {
+      border: none; border-radius: 13px; color: #fff; font-weight: 900; font-size: 16px;
+      min-height: 70px; cursor: pointer; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 2px;
+      background: var(--green); box-shadow: 0 3px 0 #14532d;
+    }
+    .cta small { font-size: 12px; font-weight: 800; opacity: 0.95; }
+    .cta.queued { background: #dc2626; box-shadow: 0 3px 0 #7f1d1d; }
+    .cta.cashout { background: var(--amber); color: #111827; box-shadow: 0 3px 0 #92400e; }
+    .feed { margin: 0 10px 20px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 10px; display: grid; gap: 8px; }
+    .feed-tabs { display: grid; grid-template-columns: repeat(3, 1fr); background: #0b0e15; padding: 3px; border-radius: 999px; }
+    .feed-tab { border: none; background: none; color: var(--muted); padding: 5px; border-radius: 999px; font-size: 11px; font-weight: 800; cursor: pointer; }
+    .feed-tab.active { background: var(--panel-2); color: #fff; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th { text-align: left; color: var(--muted); font-size: 10px; padding: 5px 6px; border-bottom: 1px solid var(--line); text-transform: uppercase; }
+    td { padding: 6px; border-bottom: 1px solid rgba(255,255,255,0.05); font-weight: 700; }
+    .r { text-align: right; }
+    .win { color: #4ade80; }
+    .live-tag { color: #fbbf24; font-size: 10px; }
+    .toast {
+      position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%) translateY(20px);
+      background: #1e293b; color: #fff; border: 1px solid #475569; padding: 8px 14px;
+      border-radius: 999px; font-size: 12px; font-weight: 800; opacity: 0; pointer-events: none;
+      transition: all 0.25s ease; z-index: 60;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  </style>
 </head>
 <body>
-  <div class="cx-app">
-    <header class="cx-header">
-      <div class="cx-brand">🏏 CRICKETX</div>
-      <div class="cx-header-right">
-        <div class="cx-balance" id="cxBalance">₹0.00</div>
-        <button type="button" class="cx-close" id="cxCloseBtn">Close</button>
-      </div>
-    </header>
+  <header class="topbar">
+    <div class="brand"><span class="betx">BetX</span><span class="cx">CRICKETX</span></div>
+    <div class="top-right">
+      <div class="bal-pill" id="balPill">₹9,600.00</div>
+      <button class="icon-btn" id="modeBadge" type="button" onclick="toggleSimMode()">DEMO LOOP</button>
+    </div>
+  </header>
 
-    <div class="cx-history" id="cxHistory"></div>
+  <div class="hist-bar" id="histBar"></div>
 
-    <main class="cx-stage">
-      <canvas id="cxCanvas"></canvas>
-      <div class="cx-hud">
-        <div class="cx-mult" id="cxMult">1.00x</div>
-        <div class="cx-status" id="cxStatus">Queue Bet A / Bet B or tap Launch</div>
-      </div>
-    </main>
+  <section class="stage-wrap">
+    <canvas id="cricketCanvas"></canvas>
+    <div class="hud-top">
+      <span class="badge" id="roundBadge">R#1001</span>
+      <span class="badge live" id="phaseBadge">IN PLAY</span>
+    </div>
+    <div class="hud-center">
+      <div class="mult-val" id="multVal">1.63x</div>
+      <div class="mult-lbl" id="multLbl">CURRENT MULTIPLIER</div>
+    </div>
+  </section>
 
-    <section class="cx-dock-grid" id="cxDockGrid"></section>
-  </div>
+  <section class="panels" id="panels"></section>
 
-  <script src="./engine.js?v=20261229_cx5"></script>
+  <section class="feed">
+    <div class="feed-tabs">
+      <button class="feed-tab active" data-tab="all" onclick="switchFeed('all')">All Bets</button>
+      <button class="feed-tab" data-tab="mine" onclick="switchFeed('mine')">My Bets</button>
+      <button class="feed-tab" data-tab="top" onclick="switchFeed('top')">Top</button>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>Player</th>
+          <th class="r">Bet</th>
+          <th class="r">Mult</th>
+          <th class="r">Win</th>
+        </tr>
+      </thead>
+      <tbody id="feedBody"></tbody>
+    </table>
+  </section>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="./audio.js"></script>
+  <script src="./render.js"></script>
+  <script src="./engine.js"></script>
 </body>
 </html>
