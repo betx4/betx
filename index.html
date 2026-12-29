@@ -905,6 +905,46 @@
       { title: 'Plinko', category: 'Trending Games', players: 154, rtp: 97.5, url: './games/plinko/plinko.html' }
     ];
 
+    /* --- RTDB Sync Helpers --- */
+    let accountEventSource = null;
+
+    async function pushToRTDB(path, payload, authToken = '') {
+      const tokenQuery = authToken ? `?auth=${encodeURIComponent(authToken)}` : '';
+      try {
+        await fetch(`${RTDB_BASE}/betx/${path}.json${tokenQuery}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ...payload, createdAt: Date.now() })
+        });
+      } catch (err) {
+        console.warn(`RTDB sync failed for ${path}:`, err);
+      }
+    }
+
+    function startAccountStream() {
+      if (accountEventSource) {
+        try { accountEventSource.close(); } catch (_) {}
+        accountEventSource = null;
+      }
+      if (!currentUser || typeof EventSource === 'undefined') return;
+      const userKey = encodeURIComponent(currentUser);
+      try {
+        const es = new EventSource(`${RTDB_BASE}/betx/accounts/${userKey}.json`);
+        es.addEventListener('put', (ev) => {
+          try {
+            const payload = JSON.parse(ev.data || '{}');
+            const data = payload.data;
+            if (payload.path === '/' && data && Number.isFinite(Number(data.balance))) {
+              setUIbalance(Number(data.balance));
+            } else if (payload.path === '/balance' && Number.isFinite(Number(data))) {
+              setUIbalance(Number(data));
+            }
+          } catch (_) {}
+        });
+        accountEventSource = es;
+      } catch (_) {}
+    }
+
     async function syncBalanceFromServer() {
       const badge = document.getElementById('apiSyncBadge');
       try {
@@ -1125,6 +1165,7 @@
       setUIbalance(0);
       if (msg) msg.textContent = '';
       closeAuthModal();
+      startAccountStream();
       syncBalanceFromServer();
     }
 
@@ -1147,6 +1188,7 @@
       setUIbalance(Number(acc.balance || 0));
       if (msg) msg.textContent = '';
       closeAuthModal();
+      startAccountStream();
       syncBalanceFromServer();
     }
 
@@ -1160,11 +1202,16 @@
       saveProfile();
       setUIbalance(10000);
       closeAuthModal();
+      startAccountStream();
       syncBalanceFromServer();
     }
 
     function signOutUser() {
       persistCurrentAccountBalance();
+      if (accountEventSource) {
+        try { accountEventSource.close(); } catch (_) {}
+        accountEventSource = null;
+      }
       currentUser = '';
       localStorage.removeItem(SESSION_KEY);
       userProfile = { name: 'Guest', email: 'guest@betx.local', photo: '' };
@@ -1224,14 +1271,16 @@
     function loadTransactions() { try { const arr = JSON.parse(localStorage.getItem(TX_KEY) || '[]'); return Array.isArray(arr) ? arr : []; } catch (_) { return []; } }
     function saveTransactions() { localStorage.setItem(TX_KEY, JSON.stringify(transactions)); }
     function addTransaction(type, amount, method, ref, proofData = '') {
-      transactions.unshift({
+      const tx = {
         user: currentUser || userProfile.name || 'Guest',
         type, amount, method, ref,
         proofData: proofData || '',
         status: 'Pending',
         time: nowTime()
-      });
+      };
+      transactions.unshift(tx);
       saveTransactions();
+      pushToRTDB('transactions', tx);
     }
 
     function loadProfile() {
@@ -1379,6 +1428,7 @@
       saveMyWagers();
       liveWagers.unshift(entry);
       renderLiveWagers();
+      pushToRTDB('bets', entry);
     }
 
     function openHistoryModal(tab) { closeMenu(); switchHistoryTab(tab || 'transactions'); document.getElementById('historyModal').classList.add('open'); }
@@ -1633,6 +1683,7 @@
           liveWagers.unshift(entry);
           if (liveWagers.length > 25) liveWagers.pop();
           renderLiveWagers();
+          pushToRTDB('bets', entry);
         }
       }
     });
@@ -1668,6 +1719,7 @@
     initLiveWagers();
     syncGamesFromRTDB();
     startGamesStream();
+    startAccountStream();
     syncBalanceFromServer();
     setInterval(syncBalanceFromServer, 20000);
   </script>
