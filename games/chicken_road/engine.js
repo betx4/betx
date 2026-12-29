@@ -49,7 +49,7 @@ export const DIFFICULTY_CONFIG = {
 };
 
 export class ChickenEngine {
-  constructor({ balance = 1000, embedded = false, onWalletDelta = null } = {}) {
+  constructor({ balance = 0, embedded = false, onWalletDelta = null } = {}) {
     this.balance = Number(balance || 0);
     this.embedded = Boolean(embedded);
     this.onWalletDelta = typeof onWalletDelta === 'function' ? onWalletDelta : () => {};
@@ -83,15 +83,13 @@ export class ChickenEngine {
   }
 
   syncBalance(nextBalance) {
-    if (Number.isFinite(Number(nextBalance))) {
-      this.balance = Math.max(0, Number(nextBalance));
-    }
+    const n = Number(nextBalance);
+    if (Number.isFinite(n)) this.balance = Math.max(0, n);
   }
 
   setStake(amount) {
     if (this.active) return false;
-    const clean = Math.max(10, Math.round(Number(amount || 10)));
-    this.stake = clean;
+    this.stake = Math.max(10, Math.round(Number(amount || 10)));
     return true;
   }
 
@@ -134,14 +132,7 @@ export class ChickenEngine {
       this.laneStates[nextLane - 1] = 'burned';
       this.burnLane = nextLane;
       this.active = false;
-      return {
-        ok: true,
-        phase: 'burned',
-        lane: nextLane,
-        mult: 0,
-        payout: 0,
-        bet: this.stake
-      };
+      return { ok: true, phase: 'burned', lane: nextLane, mult: 0, payout: 0, bet: this.stake };
     }
 
     this.lane = nextLane;
