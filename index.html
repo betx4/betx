@@ -895,7 +895,7 @@
     const RTDB_BASE = FIREBASE_CONFIG.databaseURL.replace(/\/+$/, '');
     const RTDB_GAMES_URL = `${RTDB_BASE}/betx/games.json`;
     const RENDER_API = 'https://betx-1aoe.onrender.com';
-    const CHICKEN_ROAD_VER = '20261229_cr4';
+    const CHICKEN_ROAD_VER = '20261229_cr7';
 
     const ACCOUNTS_KEY = 'betx_accounts_v1';
     const SESSION_KEY = 'betx_session_user_v1';
@@ -1059,7 +1059,8 @@
 
     function renderPosterCard(g, rankNum) {
       const fallback = getGameArtwork(g.title);
-      const thumb = (g.thumbnail && String(g.thumbnail).trim()) || fallback;
+      const isChicken = slugifyGame(g.title).includes('chicken');
+      const thumb = (g.thumbnail && String(g.thumbnail).trim()) || (isChicken ? './assets/ChickenRoad.png' : fallback);
       return `
         <div class="poster-card" onclick="launchGame('${escapeHtml(g.title)}')">
           <span class="poster-rank">#${rankNum}</span>
