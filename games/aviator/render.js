@@ -1,92 +1,118 @@
 const AviatorRender = (() => {
+  const canvas = document.getElementById('aviatorCanvas');
+  const ctx = canvas.getContext('2d');
   const planeImg = new Image();
-  planeImg.src = 'plane.png';
+  planeImg.src = './plane.png';
 
-  function drawScene(ctx, canvas, state) {
-    const w = canvas.width;
-    const h = canvas.height;
-    const padL = 56;
-    const padB = 46;
-    const graphW = w - padL - 28;
-    const graphH = h - padB - 30;
+  let angle = 0;
+  let progress = 0;
+  let currentPhase = 'WAITING';
+  let currentMult = 1.0;
 
+  function resize() {
+    const rect = canvas.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+    canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  function drawRays(w, h) {
+    ctx.save();
+    ctx.translate(0, h);
+    ctx.rotate(angle);
+    const rays = 18;
+    const step = (Math.PI * 2) / rays;
+    const radius = Math.hypot(w, h) * 1.25;
+    for (let i = 0; i < rays; i++) {
+      if (i % 2 === 0) {
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.arc(0, 0, radius, i * step, (i + 1) * step);
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(255,255,255,0.035)';
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+
+  function drawFrame() {
+    const w = canvas.getBoundingClientRect().width;
+    const h = canvas.getBoundingClientRect().height;
     ctx.clearRect(0, 0, w, h);
 
-    // Subtle radial background glow
-    const grad = ctx.createRadialGradient(padL, h - padB, 10, padL, h - padB, w * 0.85);
-    grad.addColorStop(0, state.phase === 'crashed' ? 'rgba(239,68,68,0.18)' : 'rgba(225,29,72,0.16)');
-    grad.addColorStop(1, 'rgba(20,20,31,0)');
-    ctx.fillStyle = grad;
+    const bg = ctx.createRadialGradient(w * 0.45, h * 0.55, 10, w * 0.45, h * 0.55, Math.max(w, h) * 0.7);
+    bg.addColorStop(0, currentPhase === 'CRASHED' ? '#2c0810' : '#0e1f33');
+    bg.addColorStop(1, '#050608');
+    ctx.fillStyle = bg;
     ctx.fillRect(0, 0, w, h);
 
-    // Grid axes
-    ctx.strokeStyle = 'rgba(255,255,255,0.08)';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(padL, 20);
-    ctx.lineTo(padL, h - padB);
-    ctx.lineTo(w - 20, h - padB);
-    ctx.stroke();
+    drawRays(w, h);
+    if (currentPhase === 'FLYING') angle += 0.004;
 
-    // Curve progress (0..1)
-    const elapsedSec = state.elapsed / 1000;
-    const t = Math.min(elapsedSec / 8, 1);
+    if (currentPhase === 'FLYING' || currentPhase === 'CRASHED') {
+      const target = Math.min(1, (Math.log(Math.max(1, currentMult)) / 2.2));
+      progress += (target - progress) * 0.12;
 
-    if (state.phase === 'flying' || state.phase === 'crashed') {
-      const endX = padL + t * graphW;
-      const curveY = Math.pow(t, 1.85) * graphH;
-      const endY = h - padB - curveY;
+      const startX = 16;
+      const startY = h - 18;
+      const endX = startX + (w - 92) * Math.max(0.08, progress);
+      const endY = startY - (h - 76) * Math.pow(Math.max(0.08, progress), 0.72);
+      const ctrlX = startX + (endX - startX) * 0.58;
+      const ctrlY = startY - (startY - endY) * 0.18;
 
-      // Translucent red fill under curve
+      // Red gradient fill under curve
       ctx.beginPath();
-      ctx.moveTo(padL, h - padB);
-      ctx.quadraticCurveTo(padL + t * graphW * 0.55, h - padB, endX, endY);
-      ctx.lineTo(endX, h - padB);
+      ctx.moveTo(startX, startY);
+      ctx.quadraticCurveTo(ctrlX, ctrlY, endX, endY);
+      ctx.lineTo(endX, h);
+      ctx.lineTo(startX, h);
       ctx.closePath();
-      ctx.fillStyle = state.phase === 'crashed' ? 'rgba(239,68,68,0.18)' : 'rgba(225,29,72,0.28)';
+      const grad = ctx.createLinearGradient(0, endY, 0, h);
+      grad.addColorStop(0, 'rgba(229, 5, 57, 0.55)');
+      grad.addColorStop(1, 'rgba(229, 5, 57, 0.04)');
+      ctx.fillStyle = grad;
       ctx.fill();
 
-      // Glowing red flight line
+      // Glowing curve line
       ctx.beginPath();
-      ctx.moveTo(padL, h - padB);
-      ctx.quadraticCurveTo(padL + t * graphW * 0.55, h - padB, endX, endY);
-      ctx.strokeStyle = state.phase === 'crashed' ? '#ef4444' : '#f43f5e';
+      ctx.moveTo(startX, startY);
+      ctx.quadraticCurveTo(ctrlX, ctrlY, endX, endY);
+      ctx.strokeStyle = '#e50539';
       ctx.lineWidth = 4;
       ctx.stroke();
 
-      // Draw plane sprite
-      if (state.phase === 'flying' && planeImg.complete && planeImg.naturalWidth > 0) {
-        const bob = Math.sin(state.elapsed * 0.01) * 4;
-        ctx.drawImage(planeImg, endX - 28, endY - 58 + bob, 92, 92);
+      // Plane sprite
+      const px = currentPhase === 'CRASHED' ? endX + 90 : endX;
+      const py = currentPhase === 'CRASHED' ? endY - 70 : endY;
+      if (planeImg.complete && planeImg.naturalWidth > 0) {
+        ctx.save();
+        ctx.translate(px, py);
+        ctx.rotate(-0.18);
+        ctx.drawImage(planeImg, -26, -24, 68, 44);
+        ctx.restore();
+      } else {
+        ctx.fillStyle = '#e50539';
+        ctx.beginPath();
+        ctx.arc(px, py, 9, 0, Math.PI * 2);
+        ctx.fill();
       }
+    } else {
+      progress = 0;
     }
 
-    // Center Multiplier Text
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    if (state.phase === 'idle') {
-      ctx.fillStyle = '#e2e8f0';
-      ctx.font = '800 32px system-ui, sans-serif';
-      ctx.fillText('PLACE YOUR BET', w / 2, h / 2 - 10);
-      ctx.fillStyle = '#94a3b8';
-      ctx.font = '600 15px system-ui, sans-serif';
-      ctx.fillText('Press BET to take off', w / 2, h / 2 + 26);
-    } else if (state.phase === 'crashed') {
-      ctx.fillStyle = '#f87171';
-      ctx.font = '800 28px system-ui, sans-serif';
-      ctx.fillText('FLEW AWAY!', w / 2, h / 2 - 42);
-      ctx.font = '900 68px system-ui, sans-serif';
-      ctx.fillText(`${state.multiplier.toFixed(2)}x`, w / 2, h / 2 + 16);
-    } else {
-      ctx.fillStyle = state.cashedOut ? '#4ade80' : '#ffffff';
-      ctx.font = '900 72px system-ui, sans-serif';
-      ctx.fillText(`${state.multiplier.toFixed(2)}x`, w / 2, h / 2);
-      if (state.cashedOut) {
-        ctx.font = '700 20px system-ui, sans-serif';
-        ctx.fillText(`Cashed out $${state.lastPayout.toFixed(2)}`, w / 2, h / 2 + 52);
-      }
-    }
+    requestAnimationFrame(drawFrame);
   }
 
-  return { drawScene };
+  requestAnimationFrame(drawFrame);
+
+  return {
+    update(phase, mult) {
+      currentPhase = phase;
+      currentMult = Number(mult || 1);
+    }
+  };
 })();
