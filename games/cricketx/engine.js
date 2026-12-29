@@ -43,6 +43,12 @@ function syncBalanceUI() {
   document.getElementById('balPill').textContent = fmtINR(balance);
 }
 
+function syncCanvasTargets() {
+  if (window.CricketRender?.setTargets) {
+    CricketRender.setTargets(slots.map(s => (s.autoCash ? s.target : 0)));
+  }
+}
+
 function pushDelta(delta, phase, stake, mult) {
   balance = Math.max(0, Number((balance + delta).toFixed(2)));
   syncBalanceUI();
@@ -114,6 +120,7 @@ function renderPanels() {
       </div>
     </div>
   `).join('');
+  syncCanvasTargets();
 }
 
 function setMode(id, mode) { CricketAudio.click(); slots[id].mode = mode; renderPanels(); }
@@ -277,6 +284,7 @@ function startSimLoop() {
       lastCountdown = -1;
     }
     CricketRender.update(state.phase, state.multiplier);
+    syncCanvasTargets();
     renderFeed();
     syncHud();
     renderPanels();
@@ -292,6 +300,7 @@ function toggleSimMode() {
     eventSource.onmessage = (ev) => {
       Object.assign(state, JSON.parse(ev.data));
       CricketRender.update(state.phase, state.multiplier);
+      syncCanvasTargets();
       slots.forEach(s => {
         if (state.phase === 'FLYING' && s.active && !s.cashed && s.autoCash && state.multiplier >= s.target) {
           cashOutSlot(s.id, s.target);
