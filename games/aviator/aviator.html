@@ -184,6 +184,24 @@
       padding: 5px 20px; border-radius: 999px; font-size: 12px; font-weight: 800; cursor: pointer;
     }
     .mode-tab.active { background: var(--panel-2); color: #fff; }
+    .auto-bar {
+      display: none; align-items: center; justify-content: space-between; gap: 8px;
+      background: #121315; border: 1px solid var(--line); border-radius: 10px;
+      padding: 8px 10px; font-size: 12px; font-weight: 700;
+    }
+    .auto-bar.show { display: flex; }
+    .auto-left { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+    .auto-input-wrap { display: flex; align-items: center; gap: 4px; }
+    .auto-input {
+      width: 76px; background: #0c0d0e; border: 1px solid var(--line);
+      border-radius: 8px; color: #fff; padding: 5px 8px; font-size: 13px;
+      font-weight: 800; text-align: right; outline: none;
+    }
+    .auto-input:disabled { opacity: 0.45; }
+    .auto-clear {
+      background: #242628; border: 1px solid var(--line); color: #cbd5e1;
+      border-radius: 8px; padding: 5px 8px; font-size: 11px; font-weight: 800; cursor: pointer;
+    }
     .bet-row { display: grid; grid-template-columns: 1fr 1.15fr; gap: 10px; align-items: stretch; }
     .stake-box { display: grid; gap: 6px; }
     .stepper {
@@ -348,10 +366,20 @@
 
   <!-- Dual Bet Panels -->
   <section class="controls">
-    <div class="bet-card">
+    <div class="bet-card" data-slot="0">
       <div class="mode-tabs">
-        <button class="mode-tab active" type="button">Bet</button>
-        <button class="mode-tab" type="button" onclick="toggleAuto(0)">Auto</button>
+        <button class="mode-tab active" id="tabBet0" type="button" onclick="setBetMode(0, 'bet')">Bet</button>
+        <button class="mode-tab" id="tabAuto0" type="button" onclick="setBetMode(0, 'auto')">Auto</button>
+      </div>
+      <div class="auto-bar" id="autoBar0">
+        <label class="auto-left">
+          <input type="checkbox" id="autoCashOutToggle0" onchange="syncAutoCashOut(0)" />
+          <span>Auto Cash Out</span>
+        </label>
+        <div class="auto-input-wrap">
+          <input class="auto-input" id="autoMult0" type="number" step="0.01" min="1.01" value="2.00" disabled onchange="syncAutoCashOut(0)" />
+          <button class="auto-clear" type="button" onclick="disableAutoCashOut(0)">Off</button>
+        </div>
       </div>
       <div class="bet-row">
         <div class="stake-box">
@@ -374,10 +402,20 @@
       </div>
     </div>
 
-    <div class="bet-card">
+    <div class="bet-card" data-slot="1">
       <div class="mode-tabs">
-        <button class="mode-tab active" type="button">Bet</button>
-        <button class="mode-tab" type="button" onclick="toggleAuto(1)">Auto</button>
+        <button class="mode-tab active" id="tabBet1" type="button" onclick="setBetMode(1, 'bet')">Bet</button>
+        <button class="mode-tab" id="tabAuto1" type="button" onclick="setBetMode(1, 'auto')">Auto</button>
+      </div>
+      <div class="auto-bar" id="autoBar1">
+        <label class="auto-left">
+          <input type="checkbox" id="autoCashOutToggle1" onchange="syncAutoCashOut(1)" />
+          <span>Auto Cash Out</span>
+        </label>
+        <div class="auto-input-wrap">
+          <input class="auto-input" id="autoMult1" type="number" step="0.01" min="1.01" value="2.00" disabled onchange="syncAutoCashOut(1)" />
+          <button class="auto-clear" type="button" onclick="disableAutoCashOut(1)">Off</button>
+        </div>
       </div>
       <div class="bet-row">
         <div class="stake-box">
@@ -434,6 +472,51 @@
     </div>
   </div>
 
+  <script>
+    window.aviatorAutoState = window.aviatorAutoState || {
+      0: { mode: 'bet', enabled: false, multiplier: 2.0 },
+      1: { mode: 'bet', enabled: false, multiplier: 2.0 }
+    };
+
+    function setBetMode(slot, mode) {
+      const isAuto = mode === 'auto';
+      window.aviatorAutoState[slot].mode = mode;
+      document.getElementById(`tabBet${slot}`).classList.toggle('active', !isAuto);
+      document.getElementById(`tabAuto${slot}`).classList.toggle('active', isAuto);
+      document.getElementById(`autoBar${slot}`).classList.toggle('show', isAuto);
+    }
+
+    function syncAutoCashOut(slot) {
+      const toggle = document.getElementById(`autoCashOutToggle${slot}`);
+      const input = document.getElementById(`autoMult${slot}`);
+      const raw = Number(input.value);
+
+      if (!toggle.checked || !Number.isFinite(raw) || raw <= 0) {
+        disableAutoCashOut(slot);
+        return;
+      }
+
+      const clamped = Math.max(1.01, Number(raw.toFixed(2)));
+      input.value = clamped.toFixed(2);
+      input.disabled = false;
+      window.aviatorAutoState[slot].enabled = true;
+      window.aviatorAutoState[slot].multiplier = clamped;
+      if (typeof applyAutoCashOutState === 'function') {
+        applyAutoCashOutState(slot, true, clamped);
+      }
+    }
+
+    function disableAutoCashOut(slot) {
+      const toggle = document.getElementById(`autoCashOutToggle${slot}`);
+      const input = document.getElementById(`autoMult${slot}`);
+      toggle.checked = false;
+      input.disabled = true;
+      window.aviatorAutoState[slot].enabled = false;
+      if (typeof applyAutoCashOutState === 'function') {
+        applyAutoCashOutState(slot, false, 0);
+      }
+    }
+  </script>
   <script src="./audio.js"></script>
   <script src="./render.js"></script>
   <script src="./engine.js"></script>
