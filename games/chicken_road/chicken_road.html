@@ -157,8 +157,7 @@
       content: "";
       position: absolute; bottom: 26px; left: 50%; transform: translateX(-50%);
       width: 68px; height: 84px; z-index: 3; pointer-events: none;
-      background:
-        radial-gradient(ellipse at 50% 95%, rgba(254,240,138,0.95) 0%, rgba(249,115,22,0.85) 38%, rgba(220,38,38,0.45) 66%, transparent 82%);
+      background: radial-gradient(ellipse at 50% 95%, rgba(254,240,138,0.95) 0%, rgba(249,115,22,0.85) 38%, rgba(220,38,38,0.45) 66%, transparent 82%);
       filter: blur(2px);
       animation: flameJet 0.28s ease-in-out infinite alternate;
     }
@@ -383,6 +382,7 @@
   <script type="module">
     import { ChickenEngine } from './engine.js';
     import { ChickenAudio } from './audio.js';
+    import { ChickenRenderer } from './render.js';
 
     const embedded = Boolean(window.parent && window.parent !== window);
     const fmt = (n) => '₹' + Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -416,33 +416,20 @@
     const resultBalEl = document.getElementById('resultBal');
     const resultBtn = document.getElementById('resultBtn');
 
-    const poses = {
-      idle: './chicken.png',
-      hop: './chicken-hop.png',
-      run: './chicken-run.png',
-      burned: './chicken-burned.png',
-      win: './chicken-win.png'
-    };
-    const loadedPoses = new Set(['idle']);
-    Object.entries(poses).forEach(([k, src]) => {
-      const img = new Image();
-      img.onload = () => loadedPoses.add(k);
-      img.src = src;
-    });
-    function setPose(pose) {
-      spriteEl.src = loadedPoses.has(pose) ? poses[pose] : poses.idle;
-    }
-
     const audio = new ChickenAudio();
-    let walletSynced = false;
+    const renderer = new ChickenRenderer({
+      trackEl, chickenEl, spriteEl, hudLaneEl, hudMultEl, hudRiskEl, balPillEl,
+      stakeInputEl, diffSelectEl, ctaRowEl, resetBtnEl, cashBtnEl, goBtnEl,
+      overlayEl, artEl, titleEl, amtEl, metaEl, resultBalEl
+    }, { fmt });
 
+    let walletSynced = false;
     let uiActive = false;
     let uiBurned = false;
     let uiLane = 0;
     let uiMult = 1;
     let uiPayout = 0;
     let uiLaneStates = [];
-    let renderedDiff = '';
 
     function emitSyncRequest() {
       if (!embedded) return;
@@ -460,108 +447,19 @@
       }
     });
 
-    function buildTrack() {
-      const mults = engine.mults;
-      const total = mults.length;
-      trackEl.innerHTML = `
-        <div class="start-bay"><div class="tunnel-arch"></div></div>
-        ${mults.map((m, i) => `
-          <div class="lane${i === total - 1 ? ' golden' : ''}" data-lane="${i + 1}">
-            <div class="medallion">${Number(m).toFixed(2)}x</div>
-            <div class="grate"></div>
-          </div>
-        `).join('')}
-      `;
-      renderedDiff = engine.diff;
-    }
-
-    function render() {
-      if (renderedDiff !== engine.diff) buildTrack();
-
-      const mults = engine.mults;
-      const total = mults.length;
-      const lane = (uiActive || uiBurned) ? uiLane : Number(engine.lane || 0);
-      const mult = (lane <= 0 || uiBurned) ? 1 : Number(uiActive ? uiMult : engine.currentMult);
-      const payout = Number(uiActive ? uiPayout : engine.currentPayout);
-      const active = Boolean(uiActive || engine.active);
-
-      const states = uiLaneStates.length ? uiLaneStates : engine.laneStates;
-      trackEl.querySelectorAll('.lane').forEach((el, i) => {
-        const num = i + 1;
-        const st = states[i];
-        el.classList.toggle('current', active && lane === num);
-        el.classList.toggle('cleared', st === 'safe' && lane !== num);
-        el.classList.toggle('burned', st === 'burned');
+    function syncRender() {
+      renderer.render(engine, {
+        active: uiActive,
+        burned: uiBurned,
+        lane: uiLane,
+        mult: uiMult,
+        payout: uiPayout,
+        laneStates: uiLaneStates
       });
-
-      hudLaneEl.textContent = `Lane: ${lane} / ${total}`;
-      hudMultEl.textContent = `Mult: ${mult.toFixed(2)}x`;
-      hudRiskEl.textContent = `Risk: ${engine.config.risk}`;
-      balPillEl.textContent = fmt(engine.balance);
-
-      if (document.activeElement !== stakeInputEl) stakeInputEl.value = String(engine.stake);
-      stakeInputEl.disabled = active;
-      diffSelectEl.disabled = active;
-      diffSelectEl.value = engine.diff;
-
-      if (active) {
-        ctaRowEl.classList.remove('single');
-        resetBtnEl.style.display = 'none';
-        cashBtnEl.style.display = 'block';
-        cashBtnEl.disabled = lane <= 0;
-        cashBtnEl.textContent = lane > 0 ? `CASH OUT ${fmt(payout)}` : 'CASH OUT';
-        goBtnEl.className = 'btn btn-go';
-        goBtnEl.textContent = 'GO';
-      } else if (uiBurned) {
-        ctaRowEl.classList.add('single');
-        resetBtnEl.style.display = 'grid';
-        cashBtnEl.style.display = 'none';
-        goBtnEl.className = 'btn btn-retry';
-        goBtnEl.textContent = 'TRY AGAIN';
-      } else {
-        ctaRowEl.classList.add('single');
-        resetBtnEl.style.display = 'grid';
-        cashBtnEl.style.display = 'none';
-        goBtnEl.className = 'btn btn-go';
-        goBtnEl.textContent = 'Play';
-      }
-
-      let targetX = 21;
-      if (lane > 0) {
-        const laneEl = trackEl.querySelector(`.lane[data-lane="${lane}"]`);
-        if (laneEl) {
-          const desiredScroll = Math.max(0, laneEl.offsetLeft - trackEl.clientWidth * 0.35);
-          trackEl.scrollTo({ left: desiredScroll, behavior: 'smooth' });
-          targetX = (laneEl.offsetLeft - desiredScroll) + (laneEl.offsetWidth - 70) / 2;
-        }
-      } else {
-        trackEl.scrollTo({ left: 0, behavior: 'smooth' });
-      }
-      chickenEl.style.setProperty('--x', `${Math.max(12, targetX)}px`);
-      chickenEl.classList.toggle('burned-lift', uiBurned);
-    }
-
-    function anim(name) {
-      chickenEl.classList.remove('hop', 'win');
-      void chickenEl.offsetWidth;
-      chickenEl.classList.add(name);
-      setTimeout(() => chickenEl.classList.remove(name), 600);
-    }
-
-    function showWinResult({ title, amt, meta, artSrc }) {
-      titleEl.textContent = title;
-      amtEl.textContent = amt;
-      metaEl.textContent = meta;
-      resultBalEl.textContent = `Wallet: ${fmt(engine.balance)}`;
-      artEl.classList.remove('visible');
-      artEl.onload = () => artEl.classList.add('visible');
-      artEl.onerror = () => artEl.classList.remove('visible');
-      artEl.src = artSrc;
-      overlayEl.classList.add('open');
     }
 
     function resetRoundUI() {
-      overlayEl.classList.remove('open');
+      renderer.hideWinResult();
       uiActive = false;
       uiBurned = false;
       uiLane = 0;
@@ -570,8 +468,8 @@
       uiLaneStates = [];
       engine.lane = 0;
       engine.laneStates = [];
-      setPose('idle');
-      render();
+      renderer.setPose('idle');
+      syncRender();
     }
 
     resultBtn.addEventListener('click', resetRoundUI);
@@ -595,8 +493,9 @@
         uiPayout = 0;
         uiLaneStates = [];
         audio.start();
-        setPose('hop'); anim('hop');
-        setTimeout(() => { if (uiActive) setPose('run'); }, 150);
+        renderer.setPose('hop');
+        renderer.animateChicken('hop');
+        setTimeout(() => { if (uiActive) renderer.setPose('run'); }, 150);
         statusEl.textContent = `Round live (${fmt(engine.stake)}). Tap GO or Space to jump!`;
       } else if (res.phase === 'hop') {
         uiActive = true;
@@ -605,8 +504,9 @@
         uiPayout = res.payout;
         uiLaneStates[res.lane - 1] = 'safe';
         audio.hop(res.lane);
-        setPose('hop'); anim('hop');
-        setTimeout(() => { if (uiActive) setPose('run'); }, 150);
+        renderer.setPose('hop');
+        renderer.animateChicken('hop');
+        setTimeout(() => { if (uiActive) renderer.setPose('run'); }, 150);
         statusEl.textContent = `Lane ${res.lane}/${engine.totalLanes} · Cash out: ${fmt(res.payout)}`;
       } else if (res.phase === 'burned') {
         uiActive = false;
@@ -614,20 +514,21 @@
         uiLane = res.lane;
         uiLaneStates[res.lane - 1] = 'burned';
         audio.burn();
-        setPose('burned');
+        renderer.setPose('burned');
         statusEl.textContent = `Burned on lane ${res.lane}! Tap TRY AGAIN to play.`;
       } else if (res.phase === 'cashed_out') {
         uiActive = false;
         audio.cashOut();
-        setPose('win'); anim('win');
-        showWinResult({
+        renderer.setPose('win');
+        renderer.animateChicken('win');
+        renderer.showWinResult({
           title: 'GOLDEN EGG!',
           amt: `+${fmt(res.payout)}`,
           meta: `Multiplier: ${res.mult.toFixed(2)}x · Stake: ${fmt(res.bet)}`,
-          artSrc: poses.win
+          balance: engine.balance
         });
       }
-      render();
+      syncRender();
     }
 
     goBtnEl.addEventListener('click', handleGo);
@@ -636,25 +537,26 @@
       if (!res.ok) return;
       uiActive = false;
       audio.cashOut();
-      setPose('win'); anim('win');
-      showWinResult({
+      renderer.setPose('win');
+      renderer.animateChicken('win');
+      renderer.showWinResult({
         title: 'CASHED OUT!',
         amt: `+${fmt(res.payout)}`,
         meta: `Multiplier: ${res.mult.toFixed(2)}x · Stake: ${fmt(res.bet)}`,
-        artSrc: poses.win
+        balance: engine.balance
       });
-      render();
+      syncRender();
     });
 
-    document.getElementById('minBtn').addEventListener('click', () => { if (engine.setStake(10)) render(); });
-    document.getElementById('maxBtn').addEventListener('click', () => { if (engine.setStake(Math.max(10, Math.floor(engine.balance)))) render(); });
+    document.getElementById('minBtn').addEventListener('click', () => { if (engine.setStake(10)) syncRender(); });
+    document.getElementById('maxBtn').addEventListener('click', () => { if (engine.setStake(Math.max(10, Math.floor(engine.balance)))) syncRender(); });
     document.querySelectorAll('.chip-btn').forEach((b) => b.addEventListener('click', () => {
       const v = Number(b.dataset.stake);
       if (!engine.setStake(v)) return;
       document.querySelectorAll('.chip-btn').forEach((x) => x.classList.toggle('active', x === b));
-      render();
+      syncRender();
     }));
-    stakeInputEl.addEventListener('change', () => { if (engine.setStake(Number(stakeInputEl.value || 100))) render(); });
+    stakeInputEl.addEventListener('change', () => { if (engine.setStake(Number(stakeInputEl.value || 100))) syncRender(); });
     diffSelectEl.addEventListener('change', () => {
       if (engine.setDiff(diffSelectEl.value)) resetRoundUI();
     });
@@ -695,18 +597,18 @@
       if ((d.type === 'BETX_WALLET_SYNC' || d.type === 'SET_BALANCE') && Number.isFinite(Number(d.balance))) {
         walletSynced = true;
         engine.syncBalance(Number(d.balance));
-        render();
+        syncRender();
         if (!uiActive && !uiBurned) statusEl.textContent = `Synced with BetX (${fmt(engine.balance)}). Tap Play to start.`;
       }
     });
 
-    window.addEventListener('resize', render);
+    window.addEventListener('resize', syncRender);
     trackEl.addEventListener('scroll', () => {
       if (!uiActive && !uiBurned && Number(engine.lane || 0) === 0) return;
-      render();
+      syncRender();
     });
 
-    render();
+    syncRender();
     emitSyncRequest();
     const retry = setInterval(() => {
       if (walletSynced || !embedded) return clearInterval(retry);
