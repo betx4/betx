@@ -586,6 +586,71 @@
       } catch (_) {}
     }
 
+    /* --- Live Transactions & Accounts Sync (index <-> admin) --- */
+    function mergeTransactionsFromRTDB(remoteRaw) {
+      if (!remoteRaw) return;
+      const list = Array.isArray(remoteRaw)
+        ? remoteRaw.filter(Boolean)
+        : Object.entries(remoteRaw).map(([id, val]) => ({
+            id,
+            ...(val && typeof val === 'object' ? val : {})
+          }));
+      list.sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
+      writeJSON(KEYS.tx, list);
+      renderSec();
+    }
+
+    async function syncTransactionsFromRTDB() {
+      try {
+        const res = await fetch(`${RTDB_BASE}/betx/transactions.json`, { cache: 'no-store' });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data) mergeTransactionsFromRTDB(data);
+      } catch (_) {}
+    }
+
+    function startTransactionsStream() {
+      if (typeof EventSource === 'undefined') return;
+      try {
+        const es = new EventSource(`${RTDB_BASE}/betx/transactions.json`);
+        es.addEventListener('put', (ev) => {
+          const payload = JSON.parse(ev.data || '{}');
+          if (payload.path === '/' && payload.data) mergeTransactionsFromRTDB(payload.data);
+          else syncTransactionsFromRTDB();
+        });
+        es.addEventListener('patch', () => syncTransactionsFromRTDB());
+      } catch (_) {}
+    }
+
+    async function syncAccountsFromRTDB() {
+      try {
+        const res = await fetch(`${RTDB_BASE}/betx/accounts.json`, { cache: 'no-store' });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data && typeof data === 'object') {
+          writeJSON(KEYS.accounts, data);
+          renderSec();
+        }
+      } catch (_) {}
+    }
+
+    async function pushAccountToRTDB(username, accountObj) {
+      if (!username) return;
+      try {
+        await putRTDBPath(`accounts/${encodeURIComponent(username)}`, accountObj);
+      } catch (err) {
+        toast(`Account RTDB sync failed: ${err.message}`);
+      }
+    }
+
+    async function pushTransactionsToRTDB(txList) {
+      try {
+        await putRTDBPath('transactions', txList);
+      } catch (err) {
+        toast(`Transactions RTDB sync failed: ${err.message}`);
+      }
+    }
+
     function initDefaults() {
       if (!Array.isArray(readJSON(KEYS.cats, null))) writeJSON(KEYS.cats, DEFAULTS.cats);
       if (!Array.isArray(readJSON(KEYS.gifts, null))) writeJSON(KEYS.gifts, DEFAULTS.gifts);
@@ -898,14 +963,51 @@
     }
     function openEditUserModal(u){editingUsername=u;const a=readJSON(KEYS.accounts,{})[u]||{};document.getElementById('editUserTitle').textContent=`Edit User · ${u}`;document.getElementById('editVip').value=a.vip||'VIP 1';document.getElementById('editBal').value=Number(a.balance||0);document.getElementById('editVault').value=Number(a.vault||0);document.getElementById('editStatus').value=a.status||'Active';document.getElementById('editUserModal').classList.add('open');}
     function closeEditUserModal(){document.getElementById('editUserModal').classList.remove('open');}
-    function saveEditedUser(){const a=readJSON(KEYS.accounts,{});if(!a[editingUsername])return;a[editingUsername].vip=document.getElementById('editVip').value;a[editingUsername].balance=Math.max(0,Number(document.getElementById('editBal').value||0));a[editingUsername].vault=Math.max(0,Number(document.getElementById('editVault').value||0));a[editingUsername].status=document.getElementById('editStatus').value;writeJSON(KEYS.accounts,a);logAudit('USER_EDIT',`${editingUsername} · ${a[editingUsername].status}`);closeEditUserModal();renderSec();}
+    function saveEditedUser(){
+      const a=readJSON(KEYS.accounts,{});
+      if(!a[editingUsername])return;
+      a[editingUsername].vip=document.getElementById('editVip').value;
+      a[editingUsername].balance=Math.max(0,Number(document.getElementById('editBal').value||0));
+      a[editingUsername].vault=Math.max(0,Number(document.getElementById('editVault').value||0));
+      a[editingUsername].status=document.getElementById('editStatus').value;
+      writeJSON(KEYS.accounts,a);
+      pushAccountToRTDB(editingUsername, a[editingUsername]);
+      logAudit('USER_EDIT',`${editingUsername} · ${a[editingUsername].status}`);
+      closeEditUserModal();
+      renderSec();
+    }
 
     function renderLobbyPanel(panel){const games=readArray(KEYS.games,DEFAULTS.games);const lobby=readArray(KEYS.lobby,DEFAULTS.lobby);panel.innerHTML=`<div class="card-head"><h2>★ Featured Lobby (Top Games)</h2><span class="card-sub">Appears at top of index.html</span></div><div class="lobby-bar"><select class="select" id="lobbyGameSelect">${games.map(g=>`<option value="${esc(g.title)}">${esc(g.title)}</option>`).join('')}</select><button class="btn btn-amber" onclick="addGameToLobby()">+ Add to Top</button></div>${lobby.length?`<div class="list">${lobby.map((t,i)=>`<div class="item"><strong>#${i+1} · ${esc(t)}</strong><button class="btn btn-red" onclick="removeLobby(${i})">Remove</button></div>`).join('')}</div>`:`<div class="lobby-empty">No games in top Featured Lobby yet.</div>`}`;}
     function addGameToLobby(){const t=(document.getElementById('lobbyGameSelect')?.value||'').trim();if(!t)return;const l=readArray(KEYS.lobby,DEFAULTS.lobby);if(!l.includes(t))l.push(t);writeJSON(KEYS.lobby,l);renderSec();}
     function removeLobby(i){const l=readArray(KEYS.lobby,DEFAULTS.lobby);l.splice(i,1);writeJSON(KEYS.lobby,l);renderSec();}
 
     function applyTxApprovalToAccount(entry){if(!entry||entry.status==='Completed'||entry.status==='Approved')return;const a=readJSON(KEYS.accounts,{});const u=entry.user||localStorage.getItem(KEYS.session)||'';if(!u)return;if(!a[u])a[u]={password:'',balance:0,vault:0,wagered:0,required:0,ref:''};const amt=Number(entry.amount||0);if(entry.type==='Deposit'){a[u].balance=Number(a[u].balance||0)+amt;a[u].required=Number(a[u].required||0)+amt;}writeJSON(KEYS.accounts,a);}
-    function setTxDecision(i,d){const tx=readArray(KEYS.tx,[]);const item=tx[i];if(!item)return;if(d==='approve'){applyTxApprovalToAccount(item);item.status='Completed';delete item.proofData;delete item.proofName;delete item.screenshotData;delete item.screenshotName;logAudit('TX_APPROVE',`${item.user||'Guest'} · ${item.type} · ₹${item.amount}`);toast(`Approved #${i+1} and deleted proof.`);}else{item.status='Rejected';logAudit('TX_REJECT',`${item.user||'Guest'} · ${item.type} · ₹${item.amount}`);toast(`Rejected #${i+1} (proof kept).`);}writeJSON(KEYS.tx,tx);renderSec();}
+    function setTxDecision(i,d){
+      const tx=readArray(KEYS.tx,[]);
+      const item=tx[i];
+      if(!item)return;
+      if(d==='approve'){
+        applyTxApprovalToAccount(item);
+        item.status='Completed';
+        delete item.proofData;
+        delete item.proofName;
+        delete item.screenshotData;
+        delete item.screenshotName;
+        logAudit('TX_APPROVE',`${item.user||'Guest'} · ${item.type} · ₹${item.amount}`);
+        toast(`Approved #${i+1} and deleted proof.`);
+      }else{
+        item.status='Rejected';
+        logAudit('TX_REJECT',`${item.user||'Guest'} · ${item.type} · ₹${item.amount}`);
+        toast(`Rejected #${i+1} (proof kept).`);
+      }
+      writeJSON(KEYS.tx,tx);
+      pushTransactionsToRTDB(tx);
+      if (item.user) {
+        const a = readJSON(KEYS.accounts, {});
+        if (a[item.user]) pushAccountToRTDB(item.user, a[item.user]);
+      }
+      renderSec();
+    }
     function openProofModal(src,title){if(!src)return;document.getElementById('proofTitle').textContent=title||'Payment Proof';document.getElementById('proofImg').src=src;document.getElementById('proofModal').classList.add('open');}
     function closeProofModal(){document.getElementById('proofModal').classList.remove('open');}
     function renderPaymentsPanel(panel){const q=(document.getElementById('globalSearch')?.value||'').trim().toLowerCase();const tx=readArray(KEYS.tx,[]).map((t,idx)=>({t,idx})).filter(({t})=>{if(queueFilter==='deposit'&&t.type!=='Deposit')return false;if(queueFilter==='withdraw'&&t.type!=='Withdrawal')return false;return!q||`${t.user||''} ${t.type||''} ${t.ref||''} ${t.status||''}`.toLowerCase().includes(q);});panel.innerHTML=`<div class="card-head"><h2>↓ Pending Requests Queue</h2><div class="row"><button class="btn ${queueFilter==='all'?'btn-blue':'btn-ghost'}" onclick="queueFilter='all';renderSec()">All</button><button class="btn ${queueFilter==='deposit'?'btn-blue':'btn-ghost'}" onclick="queueFilter='deposit';renderSec()">Deposits</button><button class="btn ${queueFilter==='withdraw'?'btn-blue':'btn-ghost'}" onclick="queueFilter='withdraw';renderSec()">Withdrawals</button></div></div><div class="table-wrap"><table><thead><tr><th>User</th><th>Type</th><th>Amount</th><th>UTR / Ref</th><th>Proof</th><th>Time</th><th>Actions</th></tr></thead><tbody>${tx.length?tx.map(({t,idx})=>{const p=t.proofData||t.screenshotData||'';const st=t.status||'Pending';const cls=(st==='Completed'||st==='Approved')?'st-completed':(st==='Rejected'?'st-rejected':'st-pending');return`<tr><td>${esc(t.user||'Guest')}</td><td><span class="pill-type ${t.type==='Withdrawal'?'withdraw':''}">${esc((t.type||'deposit').toLowerCase())}</span></td><td>${fmtINR(t.amount)}</td><td>${esc(t.ref||'—')}</td><td>${p?`<img class="proof-thumb" src="${p}" onclick="openProofModal('${p}','${esc(t.ref||'Proof')}')" />`:'—'}</td><td>${esc(t.time||'—')}</td><td>${st==='Pending'?`<div class="row"><button class="btn btn-green" onclick="setTxDecision(${idx},'approve')">Approve</button><button class="btn btn-red" onclick="setTxDecision(${idx},'reject')">Reject</button></div>`:`<span class="${cls}">${esc(st)}</span>`}</td></tr>`;}).join(''):`<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:18px;">No requests.</td></tr>`}</tbody></table></div>`;}
@@ -946,6 +1048,9 @@
     renderSec();
     syncGamesFromRTDB();
     startGamesStream();
+    syncTransactionsFromRTDB();
+    startTransactionsStream();
+    syncAccountsFromRTDB();
     checkRenderServer();
     setInterval(checkRenderServer, 15000);
   </script>
