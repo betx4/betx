@@ -25,7 +25,12 @@ export class ChickenRenderer {
   setPose(pose) {
     const { spriteEl } = this.refs;
     if (!spriteEl) return;
-    spriteEl.src = this.loadedPoses.has(pose) ? this.poses[pose] : this.poses.idle;
+    const target = this.loadedPoses.has(pose) ? this.poses[pose] : this.poses.idle;
+    spriteEl.onerror = () => {
+      spriteEl.onerror = null;
+      spriteEl.src = this.poses.idle;
+    };
+    spriteEl.src = target;
   }
 
   animateChicken(name) {
