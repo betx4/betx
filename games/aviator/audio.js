@@ -1,51 +1,40 @@
 const AviatorAudio = (() => {
   let ctx = null;
-  let muted = false;
+  let enabled = true;
 
-  function ensureContext() {
-    if (!ctx) {
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      if (AudioCtx) ctx = new AudioCtx();
-    }
-    if (ctx && ctx.state === 'suspended') ctx.resume();
+  function ensure() {
+    if (!enabled) return null;
+    if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+    if (ctx.state === 'suspended') ctx.resume();
+    return ctx;
   }
 
-  function playTone(freq, duration, type = 'sine', volume = 0.1, endFreq = null) {
-    if (muted) return;
-    ensureContext();
-    if (!ctx) return;
-
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
+  function beep(freq, dur, type = 'sine', gainVal = 0.08) {
+    const c = ensure();
+    if (!c) return;
+    const osc = c.createOscillator();
+    const g = c.createGain();
     osc.type = type;
-    osc.frequency.setValueAtTime(freq, ctx.currentTime);
-    if (endFreq !== null) {
-      osc.frequency.exponentialRampToValueAtTime(endFreq, ctx.currentTime + duration);
-    }
-
-    gain.gain.setValueAtTime(volume, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
-
-    osc.connect(gain);
-    gain.connect(ctx.destination);
+    osc.frequency.value = freq;
+    g.gain.setValueAtTime(gainVal, c.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + dur);
+    osc.connect(g);
+    g.connect(c.destination);
     osc.start();
-    osc.stop(ctx.currentTime + duration);
+    osc.stop(c.currentTime + dur);
   }
 
   return {
-    toggleMute() {
-      muted = !muted;
-      return muted;
+    toggle() {
+      enabled = !enabled;
+      return enabled;
     },
-    playTakeoff() {
-      playTone(220, 0.25, 'triangle', 0.1, 460);
+    isEnabled() {
+      return enabled;
     },
-    playCashout() {
-      const notes = [587.33, 783.99, 1046.5];
-      notes.forEach((n, i) => setTimeout(() => playTone(n, 0.16, 'triangle', 0.12), i * 70));
-    },
-    playCrash() {
-      playTone(190, 0.4, 'sawtooth', 0.14, 52);
-    }
+    takeoff() { beep(320, 0.22, 'triangle', 0.09); },
+    cashout() { beep(660, 0.14, 'sine', 0.11); setTimeout(() => beep(880, 0.22, 'sine', 0.11), 90); },
+    crash() { beep(180, 0.35, 'sawtooth', 0.09); },
+    click() { beep(480, 0.06, 'sine', 0.05); }
   };
 })();
