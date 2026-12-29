@@ -876,7 +876,7 @@
     };
     const RTDB_BASE = FIREBASE_CONFIG.databaseURL.replace(/\/+$/, '');
     const RTDB_GAMES_URL = `${RTDB_BASE}/betx/games.json`;
-    const CHICKEN_ROAD_VER = '20261229_cr3';
+    const CHICKEN_ROAD_VER = '20261229_cr4';
 
     const ACCOUNTS_KEY = 'betx_accounts_v1';
     const SESSION_KEY = 'betx_session_user_v1';
@@ -1314,7 +1314,7 @@
       document.getElementById('gameModalTitle').textContent = game.title;
       const body = document.getElementById('gameModalBody');
       if (launchUrl) {
-        body.innerHTML = `<iframe class="launcher-frame" id="gameIframe" src="${escapeHtml(launchUrl)}" allow="autoplay"></iframe>`;
+        body.innerHTML = `<iframe class="launcher-frame" id="gameIframe" src="${escapeHtml(launchUrl)}" allow="autoplay; fullscreen" allowfullscreen></iframe>`;
         const frame = document.getElementById('gameIframe');
         activeGameWindow = frame.contentWindow;
         frame.addEventListener('load', () => {
