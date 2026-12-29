@@ -214,7 +214,7 @@
         <div class="held-amt" id="totalHeldAmt">₹0.00</div>
         <div class="held-sub">Total Held</div>
       </div>
-      <span class="conn-pill" id="rtdbStatusPill"><span class="conn-dot"></span>Connected</span>
+      <span class="conn-pill" id="rtdbStatusPill"><span class="conn-dot"></span>Connecting...</span>
       <button class="btn btn-green" id="syncAllBtn" type="button" onclick="syncAllToRTDB()">Sync All RTDB</button>
       <button class="btn btn-ghost" type="button" onclick="exportSnapshot()">Export</button>
     </div>
@@ -340,6 +340,23 @@
 
     const RTDB_BASE = FIREBASE_CONFIG.databaseURL.replace(/\/+$/, '');
     const RTDB_GAMES_URL = `${RTDB_BASE}/betx/games.json`;
+    const RENDER_API = 'https://betx-1aoe.onrender.com';
+
+    async function checkRenderServer() {
+      const pill = document.getElementById('rtdbStatusPill');
+      try {
+        const res = await fetch(`${RENDER_API}/health`, { cache: 'no-store' });
+        if (!res.ok) throw new Error('offline');
+        const data = await res.json();
+        if (pill) {
+          pill.innerHTML = `<span class="conn-dot"></span>API Live · R#${data.roundId}`;
+        }
+      } catch {
+        if (pill) {
+          pill.textContent = 'API Waking...';
+        }
+      }
+    }
 
     const KEYS = {
       accounts: 'betx_accounts_v1',
@@ -455,6 +472,7 @@
         if (pill) pill.innerHTML = '<span class="conn-dot"></span>Synced All';
         logAudit('RTDB_SYNC_ALL', 'Pushed games, accounts, transactions, and gifts.');
         toast('Synced games, users, transactions, and gift codes to RTDB.');
+        setTimeout(checkRenderServer, 1200);
       } catch (err) {
         if (pill) pill.textContent = 'Sync Warn';
         toast(`Partial RTDB sync: ${err.message}`);
@@ -928,6 +946,8 @@
     renderSec();
     syncGamesFromRTDB();
     startGamesStream();
+    checkRenderServer();
+    setInterval(checkRenderServer, 15000);
   </script>
 </body>
 </html>
