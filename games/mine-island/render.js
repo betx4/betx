@@ -1,4 +1,4 @@
-/* BetX Mine Island — Canvas Renderer (Clean Diagonal Curve) */
+/* BetX Mine Island — Canvas Renderer (v2.1.0 Reference Curve) */
 window.MineIslandRenderer = (() => {
   let canvas, ctx, width = 0, height = 0;
   let assets = {};
@@ -29,16 +29,17 @@ window.MineIslandRenderer = (() => {
 
   function getStonePos(stepIndex) {
     if (stepIndex === 0) {
-      return { x: width * 0.34, y: height * 0.76, scale: 0.92 };
+      return { x: width * 0.40, y: height * 0.72, scale: 1.0 };
     }
     const i = stepIndex - 1;
     const t = i / (MULTIPLIERS.length - 1);
-    const arcX = 0.63 - Math.pow(t, 1.15) * 0.31 + Math.sin(t * Math.PI) * 0.05;
-    const startY = height * 0.64;
-    const endY = height * 0.23;
-    const y = startY - (startY - endY) * Math.pow(t, 0.92);
-    const scale = 0.84 - t * 0.48;
-    return { x: width * arcX, y, scale };
+    // Perspective S-curve rising from lower-right toward upper-left
+    const curveX = 0.62 - Math.pow(t, 0.85) * 0.30 + Math.sin(t * Math.PI * 1.15) * 0.055;
+    const startY = height * 0.56;
+    const endY = height * 0.21;
+    const y = startY - (startY - endY) * Math.pow(t, 0.82);
+    const scale = Math.pow(0.34, t) * 1.08;
+    return { x: width * curveX, y, scale };
   }
 
   function resize() {
@@ -57,7 +58,7 @@ window.MineIslandRenderer = (() => {
     cameraY = 0;
   }
 
-  function spawnSplash(x, y, color = '#a8f0ff') {
+  function spawnSplash(x, y, color = '#c9f6ff') {
     for (let i = 0; i < 16; i++) {
       const ang = Math.random() * Math.PI * 2;
       const spd = 1.5 + Math.random() * 4.5;
@@ -79,104 +80,125 @@ window.MineIslandRenderer = (() => {
 
     ctx.clearRect(0, 0, width, height);
 
-    // Sky
-    const skyGrad = ctx.createLinearGradient(0, 0, 0, height * 0.45);
-    skyGrad.addColorStop(0, '#49b8f5');
-    skyGrad.addColorStop(1, '#bcecff');
+    // Sky + sun rays
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, height * 0.42);
+    skyGrad.addColorStop(0, '#5bc5f8');
+    skyGrad.addColorStop(1, '#d7f4ff');
     ctx.fillStyle = skyGrad;
-    ctx.fillRect(0, 0, width, height * 0.48);
+    ctx.fillRect(0, 0, width, height * 0.45);
 
-    // Distant tropical hills
-    ctx.fillStyle = '#4c8fa6';
+    // Horizon islands
+    ctx.fillStyle = '#3f7d99';
     ctx.beginPath();
-    ctx.moveTo(0, height * 0.40);
-    ctx.quadraticCurveTo(width * 0.22, height * 0.26, width * 0.45, height * 0.39);
-    ctx.quadraticCurveTo(width * 0.72, height * 0.30, width, height * 0.41);
-    ctx.lineTo(width, height * 0.46);
-    ctx.lineTo(0, height * 0.46);
+    ctx.moveTo(0, height * 0.36);
+    ctx.quadraticCurveTo(width * 0.16, height * 0.25, width * 0.34, height * 0.36);
+    ctx.lineTo(width * 0.65, height * 0.37);
+    ctx.quadraticCurveTo(width * 0.85, height * 0.29, width, height * 0.36);
+    ctx.lineTo(width, height * 0.42);
+    ctx.lineTo(0, height * 0.42);
     ctx.closePath();
     ctx.fill();
 
-    // Ocean
-    const seaGrad = ctx.createLinearGradient(0, height * 0.39, 0, height * 0.80);
-    seaGrad.addColorStop(0, '#18b6ea');
-    seaGrad.addColorStop(1, '#0c88c4');
+    // Turquoise ocean
+    const seaGrad = ctx.createLinearGradient(0, height * 0.36, 0, height * 0.78);
+    seaGrad.addColorStop(0, '#14b7ea');
+    seaGrad.addColorStop(0.55, '#19c4e6');
+    seaGrad.addColorStop(1, '#6ce5e8');
     ctx.fillStyle = seaGrad;
-    ctx.fillRect(0, height * 0.39, width, height * 0.42);
+    ctx.fillRect(0, height * 0.36, width, height * 0.44);
 
-    // Floating TNT barrels (kept clear of the 1.5x stone)
+    // Subtle wave highlights
+    ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+    ctx.lineWidth = 2;
+    for (let r = 0; r < 6; r++) {
+      const wy = height * (0.42 + r * 0.055) + Math.sin(time * 1.4 + r) * 3;
+      ctx.beginPath();
+      ctx.moveTo(width * (0.08 + (r % 2) * 0.45), wy);
+      ctx.quadraticCurveTo(width * (0.22 + (r % 2) * 0.45), wy - 4, width * (0.36 + (r % 2) * 0.45), wy);
+      ctx.stroke();
+    }
+
+    // Perspective TNT barrels outside the climb
     const barrels = [
-      { x: width * 0.24, y: height * 0.58, s: 0.88, phase: 0 },
-      { x: width * 0.14, y: height * 0.48, s: 0.65, phase: 1.7 },
-      { x: width * 0.26, y: height * 0.44, s: 0.48, phase: 2.9 },
-      { x: width * 0.86, y: height * 0.52, s: 0.56, phase: 3.8 },
+      { x: width * 0.33, y: height * 0.54, s: 1.05, phase: 0 },
+      { x: width * 0.18, y: height * 0.46, s: 0.78, phase: 1.4 },
+      { x: width * 0.46, y: height * 0.46, s: 0.52, phase: 2.3 },
+      { x: width * 0.34, y: height * 0.39, s: 0.36, phase: 3.2 },
     ];
     for (const b of barrels) {
-      const bob = Math.sin(time * 2.1 + b.phase) * 4;
-      const bw = Math.min(82, width * 0.2) * b.s;
+      const bob = Math.sin(time * 2.0 + b.phase) * 3.5;
+      const bw = Math.min(92, width * 0.22) * b.s;
       drawImageFit(assets.barrel, b.x - bw / 2, b.y + bob - bw / 2, bw, bw);
     }
 
-    // Sandy beach foreground
-    ctx.fillStyle = '#f4d37a';
+    // Sandy beach
+    const sandGrad = ctx.createLinearGradient(0, height * 0.64, 0, height);
+    sandGrad.addColorStop(0, '#f3df9e');
+    sandGrad.addColorStop(1, '#e0b75e');
+    ctx.fillStyle = sandGrad;
     ctx.beginPath();
-    ctx.moveTo(0, height * 0.73);
-    ctx.quadraticCurveTo(width * 0.45, height * 0.69, width, height * 0.77);
+    ctx.moveTo(0, height * 0.68);
+    ctx.quadraticCurveTo(width * 0.48, height * 0.61, width, height * 0.72);
     ctx.lineTo(width, height);
     ctx.lineTo(0, height);
     ctx.closePath();
     ctx.fill();
 
-    // Surfboard on left beach
-    const sbW = Math.min(72, width * 0.17);
-    const sbH = sbW * 2.5;
-    drawImageFit(assets.surfboard, width * 0.01, height * 0.77 - sbH * 0.72, sbW, sbH);
+    // Surfboard + toucan on left shore
+    const sbW = Math.min(108, width * 0.25);
+    const sbH = sbW * 2.18;
+    drawImageFit(assets.surfboard, width * 0.01, height * 0.68 - sbH * 0.66, sbW, sbH);
 
-    // Draw stones from top (100x) down to bottom (1.1x)
+    // Draw 10 stones from top (100x) down to bottom (1.1x)
     for (let i = MULTIPLIERS.length - 1; i >= 0; i--) {
       const stepNum = i + 1;
       const p = getStonePos(stepNum);
       const sy = p.y + cameraY;
-      const sw = Math.min(168, width * 0.39) * p.scale;
-      const sh = sw * 0.56;
-      const bob = Math.sin(time * 2 + i * 0.75) * 2.2;
+      const sw = Math.min(195, width * 0.44) * p.scale;
+      const sh = sw * 0.54;
+      const bob = Math.sin(time * 2.1 + i * 0.65) * (1.5 + p.scale * 2);
       const isCracked = stepNum === crackedStep;
       const img = isCracked ? assets.crackedStone : assets.stone;
+
+      // Water ripple shadow
+      ctx.fillStyle = 'rgba(255,255,255,0.28)';
+      ctx.beginPath();
+      ctx.ellipse(p.x, sy + bob + sh * 0.36, sw * 0.56, sh * 0.2, 0, 0, Math.PI * 2);
+      ctx.fill();
 
       drawImageFit(img, p.x - sw / 2, sy + bob - sh / 2, sw, sh);
 
       // Multiplier label cleanly to the left of each stone
-      const fontSize = Math.max(12, Math.round(23 * p.scale + 3));
+      const fontSize = Math.max(11, Math.round(32 * p.scale + 4));
       const lx = p.x - sw * 0.56;
-      const ly = sy + bob - sh * 0.08;
+      const ly = sy + bob - sh * 0.14;
       ctx.save();
-      ctx.font = `900 ${fontSize}px system-ui, sans-serif`;
+      ctx.font = `900 ${fontSize}px system-ui, -apple-system, sans-serif`;
       ctx.textAlign = 'right';
       ctx.textBaseline = 'middle';
-      ctx.lineWidth = Math.max(3, fontSize * 0.18);
-      ctx.strokeStyle = stepNum <= currentStep ? '#0d6b38' : '#0a4f7a';
+      ctx.lineWidth = Math.max(2.5, fontSize * 0.2);
+      ctx.strokeStyle = stepNum <= currentStep ? '#0d6b38' : '#084c78';
       ctx.strokeText(`${MULTIPLIERS[i]}x`, lx, ly);
       ctx.fillStyle = stepNum === currentStep ? '#b9ffcf' : '#ffffff';
       ctx.fillText(`${MULTIPLIERS[i]}x`, lx, ly);
       ctx.restore();
     }
 
-    // Kangaroo physics
+    // Kangaroo hop physics
     if (kang.falling) {
       kang.fallVy += 0.45;
       kang.y += kang.fallVy;
     } else if (kang.hopT < 1) {
       kang.hopT = Math.min(1, kang.hopT + 0.085);
       const t = kang.hopT;
-      const arc = Math.sin(t * Math.PI) * 46;
+      const arc = Math.sin(t * Math.PI) * 52;
       kang.x = kang.fromX + (kang.toX - kang.fromX) * t;
       kang.y = kang.fromY + (kang.toY - kang.fromY) * t - arc;
     }
 
-    // Kangaroo sprite
     const p = getStonePos(stateStep);
-    const kw = Math.min(110, width * 0.25) * (stateStep === 0 ? 1 : (p.scale * 0.72 + 0.28));
-    drawImageFit(assets.kangaroo, kang.x - kw / 2, kang.y + cameraY - kw * 0.92, kw, kw);
+    const kw = Math.min(138, width * 0.31) * (stateStep === 0 ? 1 : (p.scale * 0.72 + 0.28));
+    drawImageFit(assets.kangaroo, kang.x - kw * 0.56, kang.y + cameraY - kw * 0.88, kw, kw);
 
     // Particles
     for (let i = particles.length - 1; i >= 0; i--) {
@@ -229,7 +251,7 @@ window.MineIslandRenderer = (() => {
       kang.toX = to.x;
       kang.toY = to.y;
       kang.hopT = turbo ? 0.65 : 0;
-      targetCameraY = Math.max(0, (stepIndex - 6) * (height * 0.03));
+      targetCameraY = Math.max(0, (stepIndex - 6) * (height * 0.025));
 
       if (!isSafe) {
         crackedStep = stepIndex;
