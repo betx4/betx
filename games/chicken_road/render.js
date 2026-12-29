@@ -1,128 +1,83 @@
-const ChickenRender = (() => {
-  let canvas = null;
-  let ctx = null;
-  let particles = [];
-  let floatTexts = [];
-  let rafId = null;
+(() => {
+  const DIFF_STEPS = {
+    easy: [1.03, 1.09, 1.16, 1.24, 1.33, 1.43, 1.55, 1.70, 1.90, 2.20],
+    medium: [1.12, 1.27, 1.45, 1.68, 1.96, 2.32, 2.80, 3.45, 4.40, 5.80],
+    hard: [1.25, 1.56, 1.98, 2.55, 3.35, 4.50, 6.20, 8.80, 13.0, 20.0],
+    hardcore: [1.45, 2.15, 3.25, 5.05, 8.10, 13.5, 23.0, 42.0, 80.0, 160.0]
+  };
 
-  function ensureCanvas() {
-    if (canvas) return true;
-    const stage = document.querySelector('.stage-wrap');
-    if (!stage) return false;
-
-    canvas = document.createElement('canvas');
-    canvas.id = 'crFxCanvas';
-    canvas.style.position = 'absolute';
-    canvas.style.inset = '0';
-    canvas.style.width = '100%';
-    canvas.style.height = '100%';
-    canvas.style.pointerEvents = 'none';
-    canvas.style.zIndex = '20';
-    stage.appendChild(canvas);
-    ctx = canvas.getContext('2d');
-    resize();
-    window.addEventListener('resize', resize);
-    loop();
-    return true;
-  }
-
-  function resize() {
-    if (!canvas || !ctx) return;
+  function drawRoad(canvas, state) {
+    if (!canvas) return;
     const rect = canvas.getBoundingClientRect();
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.width = Math.max(1, Math.floor(rect.width * dpr));
-    canvas.height = Math.max(1, Math.floor(rect.height * dpr));
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  }
-
-  function getLaneCenter(laneIndex) {
-    if (!ensureCanvas()) return { x: 160, y: 160 };
-    const stageRect = canvas.getBoundingClientRect();
-    const lane = document.getElementById(`lane${laneIndex}`);
-    if (!lane) return { x: stageRect.width / 2, y: stageRect.height / 2 };
-    const lr = lane.getBoundingClientRect();
-    return {
-      x: lr.left - stageRect.left + lr.width / 2,
-      y: lr.top - stageRect.top + lr.height * 0.55
-    };
-  }
-
-  function spawnBurst(x, y, colors, count = 18, speed = 3.6, gravity = 0.14) {
-    for (let i = 0; i < count; i++) {
-      const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
-      const spd = (0.4 + Math.random() * 0.8) * speed;
-      particles.push({
-        x, y,
-        vx: Math.cos(angle) * spd,
-        vy: Math.sin(angle) * spd - 1.2,
-        size: 3 + Math.random() * 4,
-        color: colors[Math.floor(Math.random() * colors.length)],
-        life: 1,
-        decay: 0.02 + Math.random() * 0.02,
-        gravity
-      });
+    const w = Math.max(1, Math.floor(rect.width * dpr));
+    const h = Math.max(1, Math.floor(rect.height * dpr));
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w;
+      canvas.height = h;
     }
-  }
 
-  function spawnText(x, y, text, color = '#4ade80') {
-    floatTexts.push({ x, y, text, color, vy: -1.1, life: 1 });
-  }
-
-  function loop() {
-    if (!canvas || !ctx) return;
-    const w = canvas.getBoundingClientRect().width;
-    const h = canvas.getBoundingClientRect().height;
+    const ctx = canvas.getContext('2d');
     ctx.clearRect(0, 0, w, h);
 
-    for (let i = particles.length - 1; i >= 0; i--) {
-      const p = particles[i];
-      p.x += p.vx;
-      p.y += p.vy;
-      p.vy += p.gravity;
-      p.life -= p.decay;
-      if (p.life <= 0) { particles.splice(i, 1); continue; }
-      ctx.globalAlpha = Math.max(0, p.life);
-      ctx.fillStyle = p.color;
+    const laneCount = 5;
+    const startColWidth = w * 0.22;
+    const laneWidth = (w - startColWidth) / laneCount;
+
+    // Start zone
+    ctx.fillStyle = '#1b222c';
+    ctx.fillRect(0, 0, startColWidth, h);
+
+    const mults = DIFF_STEPS[state.difficulty] || DIFF_STEPS.easy;
+
+    for (let i = 0; i < laneCount; i++) {
+      const x = startColWidth + i * laneWidth;
+      const isCleared = state.active && i < state.step;
+      const isCurrent = state.active && i === state.step;
+
+      ctx.fillStyle = isCleared ? '#182b22' : (isCurrent ? '#253142' : '#202630');
+      ctx.fillRect(x, 0, laneWidth, h);
+
+      // Dashed divider
+      ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+      ctx.setLineDash([8 * dpr, 8 * dpr]);
       ctx.beginPath();
-      ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, h);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Multiplier medallion
+      const mult = mults[i] ?? 2.0;
+      const cy = h * 0.56;
+      const r = Math.min(laneWidth * 0.34, 34 * dpr);
+
+      ctx.beginPath();
+      ctx.arc(x + laneWidth / 2, cy, r, 0, Math.PI * 2);
+      ctx.fillStyle = isCleared ? '#00e701' : (isCurrent ? '#2563eb' : '#2d3748');
       ctx.fill();
+
+      ctx.fillStyle = isCleared ? '#062006' : '#ffffff';
+      ctx.font = `900 ${Math.max(11, Math.round(13 * dpr))}px system-ui,sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(`${mult.toFixed(2)}x`, x + laneWidth / 2, cy);
     }
 
-    ctx.textAlign = 'center';
-    ctx.font = '900 18px system-ui, -apple-system, sans-serif';
-    for (let i = floatTexts.length - 1; i >= 0; i--) {
-      const t = floatTexts[i];
-      t.y += t.vy;
-      t.life -= 0.018;
-      if (t.life <= 0) { floatTexts.splice(i, 1); continue; }
-      ctx.globalAlpha = Math.max(0, t.life);
-      ctx.lineWidth = 4;
-      ctx.strokeStyle = 'rgba(0,0,0,0.75)';
-      ctx.strokeText(t.text, t.x, t.y);
-      ctx.fillStyle = t.color;
-      ctx.fillText(t.text, t.x, t.y);
+    // Position chicken sprite over canvas
+    const sprite = document.getElementById('chickenSprite');
+    if (sprite) {
+      const cssW = rect.width;
+      const cssH = rect.height;
+      const startCssW = cssW * 0.22;
+      const laneCssW = (cssW - startCssW) / laneCount;
+      const targetX = state.active
+        ? startCssW + (Math.min(state.step, laneCount - 1) + 0.5) * laneCssW
+        : startCssW * 0.5;
+      sprite.style.left = `${targetX}px`;
+      sprite.style.top = `${cssH * 0.78}px`;
     }
-
-    ctx.globalAlpha = 1;
-    rafId = requestAnimationFrame(loop);
   }
 
-  return {
-    init() { ensureCanvas(); },
-    stepSafe(laneIndex, mult) {
-      const { x, y } = getLaneCenter(laneIndex);
-      spawnBurst(x, y, ['#4ade80', '#fde047', '#ffffff'], 16, 3.2, 0.1);
-      if (mult) spawnText(x, y - 28, `${Number(mult).toFixed(2)}x`, '#fde047');
-    },
-    burned(laneIndex) {
-      const { x, y } = getLaneCenter(laneIndex);
-      spawnBurst(x, y + 18, ['#ef4444', '#f97316', '#facc15'], 28, 4.4, 0.06);
-      spawnText(x, y - 24, 'FRIED!', '#f87171');
-    },
-    cashout(laneIndex, payoutText) {
-      const { x, y } = getLaneCenter(laneIndex);
-      spawnBurst(x, y - 10, ['#fde047', '#4ade80', '#22c55e', '#ffffff'], 34, 4.8, 0.12);
-      spawnText(x, y - 34, `+${payoutText}`, '#4ade80');
-    }
-  };
+  window.CR_RENDER = { DIFF_STEPS, drawRoad };
 })();
