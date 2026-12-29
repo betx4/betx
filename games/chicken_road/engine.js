@@ -1,244 +1,163 @@
-const DIFFICULTIES = {
-  easy:     { lines: 24, risk: 0.045, base: 1.03, step: 0.06 },
-  medium:   { lines: 22, risk: 0.12,  base: 1.11, step: 0.16 },
-  hard:     { lines: 20, risk: 0.20,  base: 1.22, step: 0.30 },
-  hardcore: { lines: 15, risk: 0.35,  base: 1.60, step: 0.72 }
-};
+(() => {
+  const canvas = document.getElementById('roadCanvas');
+  const balancePill = document.getElementById('balancePill');
+  const betInput = document.getElementById('betInput');
+  const playBtn = document.getElementById('playBtn');
+  const cashoutBtn = document.getElementById('cashoutBtn');
+  const toastMsg = document.getElementById('toastMsg');
+  const helpModal = document.getElementById('helpModal');
 
-let walletBalance = 0;
-let diff = 'easy';
-let spaceEnabled = true;
-let inRound = false;
-let stepIndex = 0;
-let currentBet = 100;
-let burnedAt = -1;
-let multipliers = [];
+  const state = {
+    balance: 0,
+    difficulty: 'easy',
+    active: false,
+    bet: 100,
+    step: 0,
+    mult: 1.0
+  };
 
-function fmtINR(n) {
-  return '₹' + Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-}
+  let toastTimer = null;
 
-function updateWalletUI() {
-  document.getElementById('balDisplay').textContent = fmtINR(walletBalance);
-}
-
-window.addEventListener('message', (e) => {
-  if (e.data?.type === 'BETX_WALLET_SYNC') {
-    walletBalance = Number(e.data.balance || 0);
-    updateWalletUI();
-  }
-});
-window.parent.postMessage({ type: 'BETX_REQUEST_WALLET_SYNC' }, '*');
-
-function notifyWallet(delta, phase, bet, mult) {
-  walletBalance = Math.max(0, walletBalance + delta);
-  updateWalletUI();
-  window.parent.postMessage({
-    type: 'BETX_WALLET_DELTA',
-    eventId: `${Date.now()}_${Math.random()}`,
-    game: 'Chicken Road',
-    delta,
-    phase,
-    bet,
-    mult
-  }, '*');
-}
-
-function buildMultipliers(mode) {
-  const cfg = DIFFICULTIES[mode];
-  const arr = [];
-  let val = cfg.base;
-  for (let i = 0; i < cfg.lines; i++) {
-    arr.push(Number(val.toFixed(2)));
-    val *= (1 + cfg.step);
-  }
-  return arr;
-}
-
-function renderRoad() {
-  const track = document.getElementById('roadTrack');
-  const cfg = DIFFICULTIES[diff];
-  multipliers = buildMultipliers(diff);
-  document.getElementById('diffLinesInfo').textContent = `${cfg.lines} lines`;
-
-  let html = `<div class="lane start-lane" id="lane0">${stepIndex === 0 && burnedAt < 0 ? '<div class="chicken">🐔</div>' : ''}<div class="grate"></div></div>`;
-
-  for (let i = 1; i <= cfg.lines; i++) {
-    const cls = [];
-    if (i < stepIndex) cls.push('cleared');
-    if (i === stepIndex && burnedAt !== i) cls.push('active-lane');
-    if (burnedAt === i) cls.push('burned');
-
-    const chick = (i === stepIndex)
-      ? `<div class="chicken ${burnedAt === i ? 'fried' : ''}">🐔</div>`
-      : '';
-
-    html += `
-      <div class="lane ${cls.join(' ')}" id="lane${i}">
-        <div class="disc">${multipliers[i - 1].toFixed(2)}x</div>
-        ${chick}
-        <div class="grate"><span class="flame">🔥</span></div>
-      </div>
-    `;
+  function fmtINR(n) {
+    return '₹' + Number(n || 0).toLocaleString('en-IN', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    });
   }
 
-  const maxMult = multipliers[multipliers.length - 1];
-  html += `
-    <div class="lane egg-lane" id="laneEnd">
-      <div class="golden-egg">${maxMult.toFixed(0)}x</div>
-      <div class="pedestal"></div>
-    </div>
-  `;
-
-  track.innerHTML = html;
-  const activeEl = document.getElementById(`lane${Math.max(0, stepIndex)}`);
-  if (activeEl) {
-    activeEl.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+  function showToast(text) {
+    if (!toastMsg) return;
+    toastMsg.textContent = text;
+    toastMsg.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastMsg.classList.remove('show'), 1800);
   }
-}
 
-function showBanner(text, type) {
-  const b = document.getElementById('stageBanner');
-  b.textContent = text;
-  b.className = `stage-banner show ${type}`;
-}
-
-function hideBanner() {
-  document.getElementById('stageBanner').className = 'stage-banner';
-}
-
-function updateButtons() {
-  const goBtn = document.getElementById('goBtn');
-  const coBtn = document.getElementById('cashoutBtn');
-  const coSub = document.getElementById('cashoutSub');
-
-  if (!inRound) {
-    goBtn.textContent = 'Play';
-    coBtn.disabled = true;
-    coSub.textContent = '₹0.00';
-  } else {
-    goBtn.textContent = 'GO';
-    if (stepIndex > 0) {
-      const win = currentBet * multipliers[stepIndex - 1];
-      coBtn.disabled = false;
-      coSub.textContent = fmtINR(win);
+  function renderUI() {
+    balancePill.textContent = fmtINR(state.balance);
+    playBtn.disabled = state.active;
+    cashoutBtn.disabled = !state.active || state.step === 0;
+    if (state.active && state.step > 0) {
+      cashoutBtn.textContent = `CASH OUT ${fmtINR(state.bet * state.mult)}`;
     } else {
-      coBtn.disabled = true;
-      coSub.textContent = fmtINR(currentBet);
+      cashoutBtn.textContent = 'CASH OUT';
     }
+    window.CR_RENDER?.drawRoad(canvas, state);
   }
-}
 
-function setStake(val) {
-  if (inRound) return;
-  document.getElementById('stakeInput').value = val;
-}
-function setMinStake() { setStake(10); }
-function setMaxStake() { setStake(Math.max(10, Math.floor(walletBalance || 1000))); }
+  function sendWalletDelta(delta, phase, extra = {}) {
+    const eventId = `cr_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    window.parent?.postMessage({
+      type: 'BETX_WALLET_DELTA',
+      game: 'Chicken Road',
+      delta,
+      bet: state.bet,
+      mult: state.mult,
+      phase,
+      eventId,
+      ...extra
+    }, '*');
+  }
 
-function setDifficulty(next) {
-  if (inRound) return;
-  diff = next;
-  document.querySelectorAll('.diff-tab').forEach(b => b.classList.toggle('active', b.dataset.diff === next));
-  stepIndex = 0;
-  burnedAt = -1;
-  hideBanner();
-  renderRoad();
-  updateButtons();
-}
-
-function handleGoOrPlay() {
-  ChickenAudio.click();
-  if (!inRound) {
-    const stake = Math.max(1, Number(document.getElementById('stakeInput').value || 100));
-    if (walletBalance < stake) {
-      showBanner('Insufficient balance', 'lose');
+  function startRound() {
+    if (state.active) return;
+    const stake = Math.max(10, Number(betInput.value || 0));
+    if (stake > state.balance) {
+      showToast('Insufficient balance');
       return;
     }
-    currentBet = stake;
-    inRound = true;
-    stepIndex = 0;
-    burnedAt = -1;
-    hideBanner();
-    notifyWallet(-currentBet, 'bet', currentBet, 0);
-    renderRoad();
-    updateButtons();
-    return;
+    state.bet = stake;
+    state.active = true;
+    state.step = 0;
+    state.mult = 1.0;
+    state.balance = Math.max(0, state.balance - stake);
+    sendWalletDelta(-stake, 'bet');
+    renderUI();
   }
 
-  const cfg = DIFFICULTIES[diff];
-  stepIndex++;
-  const hitFlame = Math.random() < cfg.risk;
+  function advanceLane() {
+    if (!state.active) return;
+    const steps = window.CR_RENDER?.DIFF_STEPS[state.difficulty] || [1.05, 1.15, 1.3, 1.5, 1.8];
+    const burnChance = { easy: 0.14, medium: 0.24, hard: 0.36, hardcore: 0.48 }[state.difficulty] ?? 0.2;
 
-  if (hitFlame) {
-    burnedAt = stepIndex;
-    inRound = false;
-    ChickenAudio.burn();
-    showBanner(`FRIED! Lost ${fmtINR(currentBet)}`, 'lose');
-    notifyWallet(0, 'burned', currentBet, 0);
-    renderRoad();
-    if (window.ChickenRender) ChickenRender.burned(stepIndex);
-    updateButtons();
-    return;
+    if (Math.random() < burnChance) {
+      window.CR_AUDIO?.burn();
+      const lostStake = state.bet;
+      state.active = false;
+      state.step = 0;
+      state.mult = 0;
+      sendWalletDelta(0, 'burned', { bet: lostStake, mult: 0 });
+      showToast(`Burned! Lost ${fmtINR(lostStake)}`);
+      renderUI();
+      return;
+    }
+
+    state.step += 1;
+    state.mult = steps[Math.min(state.step - 1, steps.length - 1)];
+    window.CR_AUDIO?.step();
+    renderUI();
   }
 
-  ChickenAudio.step();
-  renderRoad();
-  if (window.ChickenRender) ChickenRender.stepSafe(stepIndex, multipliers[stepIndex - 1]);
-
-  if (stepIndex >= cfg.lines) {
-    cashOut();
-  } else {
-    updateButtons();
+  function cashOut() {
+    if (!state.active || state.step === 0) return;
+    const payout = Number((state.bet * state.mult).toFixed(2));
+    state.active = false;
+    state.balance += payout;
+    window.CR_AUDIO?.cashout();
+    sendWalletDelta(payout, 'cash_out', { bet: state.bet, mult: state.mult });
+    showToast(`Cashed out ${fmtINR(payout)} (${state.mult.toFixed(2)}x)`);
+    state.step = 0;
+    state.mult = 1.0;
+    renderUI();
   }
-}
 
-function cashOut() {
-  if (!inRound || stepIndex <= 0) return;
-  const mult = multipliers[stepIndex - 1];
-  const payout = Number((currentBet * mult).toFixed(2));
-  inRound = false;
-  ChickenAudio.cashout();
-  showBanner(`WON ${fmtINR(payout)} (${mult.toFixed(2)}x)`, 'win');
-  if (window.ChickenRender) ChickenRender.cashout(stepIndex, fmtINR(payout));
-  notifyWallet(payout, 'cash_out', currentBet, mult);
-  updateButtons();
-}
+  // Controls
+  document.getElementById('minBtn').onclick = () => { betInput.value = '100'; };
+  document.getElementById('halfBtn').onclick = () => { betInput.value = String(Math.max(10, Math.floor((Number(betInput.value) || 100) / 2))); };
+  document.getElementById('doubleBtn').onclick = () => { betInput.value = String(Math.max(10, (Number(betInput.value) || 100) * 2)); };
+  document.getElementById('maxBtn').onclick = () => { betInput.value = String(Math.max(10, Math.floor(state.balance))); };
 
-/* Menu & Modals */
-function toggleMenu() { document.getElementById('crMenu').classList.toggle('open'); }
-document.addEventListener('click', (e) => {
-  if (!e.target.closest('#crMenu') && !e.target.closest('#menuBtn')) {
-    document.getElementById('crMenu')?.classList.remove('open');
-  }
-});
-function toggleSetting(kind) {
-  if (kind === 'sound') {
-    document.getElementById('tglSound').classList.toggle('on', ChickenAudio.toggle());
-  } else if (kind === 'space') {
-    spaceEnabled = !spaceEnabled;
-    document.getElementById('tglSpace').classList.toggle('on', spaceEnabled);
-  }
-}
-function openHowToPlay() {
-  document.getElementById('crMenu').classList.remove('open');
-  document.getElementById('howModal').classList.add('open');
-}
-function closeHowToPlay() { document.getElementById('howModal').classList.remove('open'); }
-function goHome() {
-  if (window.parent && typeof window.parent.closeGameModal === 'function') {
-    window.parent.closeGameModal();
-  }
-}
+  document.querySelectorAll('#presetRow button').forEach((btn) => {
+    btn.onclick = () => {
+      document.querySelectorAll('#presetRow button').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      betInput.value = btn.dataset.amt;
+    };
+  });
 
-document.addEventListener('keydown', (e) => {
-  if (spaceEnabled && e.code === 'Space' && !document.getElementById('howModal').classList.contains('open')) {
-    e.preventDefault();
-    handleGoOrPlay();
-  }
-});
+  document.querySelectorAll('#diffRow button').forEach((btn) => {
+    btn.onclick = () => {
+      document.querySelectorAll('#diffRow button').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.difficulty = btn.dataset.diff;
+      renderUI();
+    };
+  });
 
-if (window.ChickenRender) ChickenRender.init();
-renderRoad();
-updateButtons();
-updateWalletUI();
+  playBtn.onclick = startRound;
+  cashoutBtn.onclick = cashOut;
+  canvas.onclick = advanceLane;
+
+  document.getElementById('howToPlayBtn').onclick = () => helpModal.classList.add('open');
+  document.getElementById('closeHelpBtn').onclick = () => helpModal.classList.remove('open');
+  helpModal.onclick = (e) => { if (e.target === helpModal) helpModal.classList.remove('open'); };
+
+  document.getElementById('menuBtn').onclick = () => {
+    if (typeof window.parent?.closeGameModal === 'function') {
+      window.parent.closeGameModal();
+    }
+  };
+
+  window.addEventListener('message', (e) => {
+    const d = e.data || {};
+    if (d.type === 'BETX_WALLET_SYNC' && Number.isFinite(Number(d.balance))) {
+      state.balance = Math.max(0, Number(d.balance));
+      renderUI();
+    }
+  });
+
+  window.addEventListener('resize', renderUI);
+
+  window.parent?.postMessage({ type: 'BETX_REQUEST_WALLET_SYNC' }, '*');
+  renderUI();
+})();
