@@ -25,54 +25,112 @@
       overflow-x: hidden;
     }
 
-    /* Loading Overlay */
+    /* Opening Loader */
     #loader {
-      position: fixed; inset: 0; z-index: 99; background: #000;
-      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+      position: fixed; inset: 0; z-index: 120; background: #000;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
       transition: opacity 0.35s ease;
     }
     #loader.hide { opacity: 0; pointer-events: none; }
-    .loader-brand { font-size: 30px; font-weight: 900; letter-spacing: 2px; color: #fff; }
-    .loader-sub { font-size: 11px; letter-spacing: 1.5px; color: var(--muted); text-transform: uppercase; }
-    .loader-dots { display: flex; gap: 8px; margin-top: 6px; }
-    .loader-dots span { width: 8px; height: 8px; border-radius: 50%; background: var(--red); animation: pulse 1s infinite ease-in-out; }
+    .loader-pow { font-size: 11px; letter-spacing: 1.8px; color: #8c9299; text-transform: uppercase; font-weight: 700; }
+    .loader-brand { font-size: 32px; font-weight: 900; letter-spacing: 2px; color: #fff; }
+    .loader-dots { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+    .loader-dots span { width: 6px; height: 6px; border-radius: 50%; background: var(--red); animation: pulse 1s infinite ease-in-out; }
     .loader-dots span:nth-child(2) { width: 12px; height: 12px; animation-delay: 0.2s; }
     .loader-dots span:nth-child(3) { animation-delay: 0.4s; }
-    @keyframes pulse { 0%,100% { opacity: 0.3; transform: scale(0.8); } 50% { opacity: 1; transform: scale(1.1); } }
+    @keyframes pulse { 0%,100% { opacity: 0.35; transform: scale(0.85); } 50% { opacity: 1; transform: scale(1.1); } }
 
     /* Top Header */
     .topbar {
+      position: relative; z-index: 50;
       display: flex; align-items: center; justify-content: space-between;
       padding: 10px 14px; background: #141516; border-bottom: 1px solid var(--line);
     }
     .logo { font-size: 22px; font-weight: 900; font-style: italic; color: var(--red); letter-spacing: -0.5px; }
-    .top-right { display: flex; align-items: center; gap: 8px; }
-    .bal-pill {
-      background: #28a745; color: #fff; font-weight: 900; font-size: 13px;
-      padding: 6px 12px; border-radius: 999px; white-space: nowrap;
-    }
-    .icon-btn {
-      background: var(--panel-2); border: 1px solid var(--line); color: var(--text);
-      border-radius: 8px; padding: 6px 9px; font-size: 13px; cursor: pointer;
+    .top-right { display: flex; align-items: center; gap: 10px; }
+    .bal-txt { font-size: 14px; font-weight: 800; color: #38e54d; white-space: nowrap; }
+    .menu-btn {
+      background: none; border: none; color: #d1d5db; font-size: 22px; line-height: 1;
+      cursor: pointer; padding: 2px 6px;
     }
 
-    /* Multiplier History Bar */
+    /* Dropdown Menu (No Free Bets) */
+    .avi-menu {
+      display: none; position: fixed; top: 50px; right: 10px; width: 295px; max-width: calc(100vw - 20px);
+      z-index: 90; background: #1b1c1d; border: 1px solid #2e3033; border-radius: 14px;
+      overflow: hidden; box-shadow: 0 18px 40px rgba(0,0,0,0.8);
+    }
+    .avi-menu.open { display: block; }
+    .menu-prof {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 12px 14px; background: #222426; border-bottom: 1px solid #2e3033;
+    }
+    .menu-prof-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .menu-av {
+      width: 38px; height: 38px; border-radius: 50%; flex-shrink: 0;
+      background: #d97706; color: #fff; font-weight: 900; font-size: 14px;
+      display: flex; align-items: center; justify-content: center; border: 2px solid #f59e0b;
+    }
+    .menu-user { font-size: 14px; font-weight: 800; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .chg-av-btn {
+      background: #141516; border: 1px solid #3a3d41; color: #cbd5e1;
+      border-radius: 999px; padding: 5px 10px; font-size: 11px; font-weight: 700; cursor: pointer; white-space: nowrap;
+    }
+    .menu-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 11px 14px; border-bottom: 1px solid #26282a; font-size: 13px; color: #e5e7eb; font-weight: 600;
+      background: none; width: 100%; border-left: none; border-right: none; border-top: none; text-align: left; cursor: pointer;
+    }
+    .menu-row:hover { background: #252729; }
+    .menu-row-left { display: flex; align-items: center; gap: 10px; }
+    .toggle {
+      position: relative; width: 38px; height: 20px; border-radius: 999px;
+      background: #3a3d41; transition: background 0.2s; flex-shrink: 0;
+    }
+    .toggle::after {
+      content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px;
+      border-radius: 50%; background: #fff; transition: transform 0.2s;
+    }
+    .toggle.on { background: #28a745; }
+    .toggle.on::after { transform: translateX(18px); }
+    .menu-home {
+      width: 100%; padding: 12px; background: #222426; border: none; color: #9ca3af;
+      font-size: 13px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .menu-home:hover { color: #fff; background: #2b2d30; }
+
+    /* Multiplier History Bar + Expandable Round History Drawer */
+    .hist-wrap { position: relative; z-index: 40; background: #0e0e0e; border-bottom: 1px solid #1e2022; }
     .hist-bar {
-      display: flex; align-items: center; gap: 6px; overflow-x: auto;
-      padding: 8px 12px; background: #0e0e0e; border-bottom: 1px solid #1e2022;
-      scrollbar-width: none;
+      display: flex; align-items: center; gap: 6px; padding: 7px 10px;
     }
-    .hist-bar::-webkit-scrollbar { display: none; }
+    .hist-scroll {
+      display: flex; align-items: center; gap: 6px; overflow-x: auto; flex: 1; scrollbar-width: none;
+    }
+    .hist-scroll::-webkit-scrollbar { display: none; }
     .h-pill {
-      padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 800;
-      white-space: nowrap; background: #1d4ed8; color: #fff;
+      padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 800;
+      white-space: nowrap; color: #38bdf8;
     }
-    .h-pill.mid { background: #7c3aed; color: #fff; }
-    .h-pill.high { background: #db2777; color: #fff; }
+    .h-pill.mid { color: #c084fc; }
+    .h-pill.high { color: #f472b6; }
+    .hist-more-btn {
+      background: #1f2123; border: 1px solid #2f3134; color: #cbd5e1;
+      border-radius: 999px; padding: 2px 10px; font-size: 12px; font-weight: 900; cursor: pointer; flex-shrink: 0;
+    }
+    .round-drawer {
+      display: none; position: absolute; top: 0; left: 0; right: 0; z-index: 45;
+      background: #181a1c; border-bottom: 1px solid #2f3134; padding: 10px 12px;
+      box-shadow: 0 12px 28px rgba(0,0,0,0.85);
+    }
+    .round-drawer.open { display: block; }
+    .rd-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; font-size: 13px; color: #cbd5e1; font-weight: 700; }
+    .rd-close { background: none; border: none; color: #9ca3af; font-size: 18px; cursor: pointer; }
+    .rd-grid { display: flex; flex-wrap: wrap; gap: 8px 10px; }
 
     /* Full-Width Game Stage */
     .stage-wrap {
-      position: relative; width: 100%; height: 42vh; min-height: 250px; max-height: 440px;
+      position: relative; width: 100%; height: 40vh; min-height: 240px; max-height: 410px;
       background: #000; border-bottom: 1px solid var(--line); overflow: hidden;
     }
     #aviatorCanvas { width: 100%; height: 100%; display: block; }
@@ -81,16 +139,30 @@
       display: flex; flex-direction: column; align-items: center; justify-content: center;
       text-align: center;
     }
+    .wait-badge {
+      display: none; flex-direction: column; align-items: center; gap: 10px;
+    }
+    .wait-badge.show { display: flex; }
+    .partner-row { display: flex; align-items: center; gap: 12px; font-weight: 900; font-size: 22px; letter-spacing: 0.5px; }
+    .partner-row .div { width: 1px; height: 26px; background: rgba(255,255,255,0.35); }
+    .partner-sub { font-size: 11px; letter-spacing: 1.5px; color: #e5e7eb; font-weight: 800; }
+    .official-card {
+      background: rgba(20, 42, 20, 0.72); border: 1px solid rgba(56, 229, 77, 0.45);
+      border-radius: 10px; padding: 8px 18px; display: grid; gap: 4px;
+    }
+    .official-card strong { font-size: 15px; letter-spacing: 1px; color: #fff; }
+    .official-card span { font-size: 11px; color: #86efac; font-weight: 800; }
+    .wait-timer { font-size: 13px; font-weight: 800; color: #fbbf24; margin-top: 2px; }
+
     .mult-display {
-      font-size: clamp(46px, 13vw, 76px); font-weight: 900; color: #fff;
+      font-size: clamp(46px, 13vw, 72px); font-weight: 900; color: #fff;
       text-shadow: 0 4px 24px rgba(0,0,0,0.9); line-height: 1;
     }
     .mult-display.crashed { color: var(--red); }
     .status-sub {
-      margin-top: 8px; font-size: 13px; font-weight: 800; letter-spacing: 0.5px;
-      color: var(--muted); text-transform: uppercase;
+      margin-bottom: 6px; font-size: 14px; font-weight: 800; letter-spacing: 0.5px;
+      color: #fff; text-transform: uppercase;
     }
-    .status-sub.flew { color: var(--red); font-size: 15px; }
     .round-badge {
       position: absolute; top: 8px; left: 10px; font-size: 11px; font-weight: 700;
       color: rgba(255,255,255,0.7); background: rgba(0,0,0,0.5);
@@ -142,7 +214,6 @@
     .action-btn small { font-size: 13px; font-weight: 800; opacity: 0.95; }
     .action-btn.waiting { background: #cb011a; box-shadow: 0 3px 0 #8a0011; }
     .action-btn.cashout { background: var(--amber); box-shadow: 0 3px 0 #995c00; }
-    .action-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
     /* Live Bets List */
     .bets-section {
@@ -158,36 +229,125 @@
     .bets-table td.win { color: #38e54d; }
     .r { text-align: right !important; }
     .conn-warn { font-size: 11px; color: var(--muted); text-align: center; padding-bottom: 16px; }
+
+    /* Info Modals */
+    .modal-bg {
+      display: none; position: fixed; inset: 0; z-index: 110;
+      background: rgba(0,0,0,0.8); align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-bg.open { display: flex; }
+    .modal-card {
+      width: 100%; max-width: 380px; background: #1b1c1d; border: 1px solid #2f3134;
+      border-radius: 14px; padding: 16px; display: grid; gap: 10px; color: #e5e7eb; font-size: 13px;
+    }
+    .modal-head { display: flex; align-items: center; justify-content: space-between; font-size: 15px; font-weight: 800; color: #fff; }
+    .modal-close { background: #2c2e31; border: none; color: #fff; border-radius: 8px; padding: 5px 10px; font-weight: 700; cursor: pointer; }
   </style>
 </head>
 <body>
+  <!-- Opening Screen -->
   <div id="loader">
+    <div class="loader-pow">Powered by</div>
     <div class="loader-brand">BetX</div>
-    <div class="loader-sub">Live Aviator Engine</div>
     <div class="loader-dots"><span></span><span></span><span></span></div>
   </div>
 
+  <!-- Topbar -->
   <header class="topbar">
     <div class="logo">Aviator</div>
     <div class="top-right">
-      <div class="bal-pill" id="balDisplay">₹0.00</div>
-      <button class="icon-btn" id="soundBtn" type="button" onclick="toggleSound()">🔊</button>
+      <div class="bal-txt" id="balDisplay">₹0.00</div>
+      <button class="menu-btn" id="menuBtn" type="button" onclick="toggleAviMenu()">☰</button>
     </div>
   </header>
 
-  <div class="hist-bar" id="historyBar"></div>
+  <!-- Dropdown Menu (No Free Bets) -->
+  <nav class="avi-menu" id="aviMenu">
+    <div class="menu-prof">
+      <div class="menu-prof-left">
+        <div class="menu-av" id="menuAvatar">GU</div>
+        <div class="menu-user" id="menuUsername">Guest</div>
+      </div>
+      <button class="chg-av-btn" type="button" onclick="changeAvatar()">Change Avatar</button>
+    </div>
 
+    <div class="menu-row" onclick="toggleMenuSwitch('sound')">
+      <span class="menu-row-left">🔊 Sound</span>
+      <span class="toggle on" id="tglSound"></span>
+    </div>
+    <div class="menu-row" onclick="toggleMenuSwitch('music')">
+      <span class="menu-row-left">🎵 Music</span>
+      <span class="toggle" id="tglMusic"></span>
+    </div>
+    <div class="menu-row" onclick="toggleMenuSwitch('anim')">
+      <span class="menu-row-left">✨ Animation</span>
+      <span class="toggle on" id="tglAnim"></span>
+    </div>
+
+    <button class="menu-row" type="button" onclick="openInfoModal('history')">
+      <span class="menu-row-left">🕒 My Bet History</span>
+    </button>
+    <button class="menu-row" type="button" onclick="openInfoModal('limits')">
+      <span class="menu-row-left">💳 Game Limits</span>
+    </button>
+    <button class="menu-row" type="button" onclick="openInfoModal('how')">
+      <span class="menu-row-left">❓ How To Play</span>
+    </button>
+    <button class="menu-row" type="button" onclick="openInfoModal('rules')">
+      <span class="menu-row-left">📜 Game Rules</span>
+    </button>
+    <button class="menu-row" type="button" onclick="openInfoModal('fair')">
+      <span class="menu-row-left">🛡️ Provably Fair Settings</span>
+    </button>
+
+    <button class="menu-home" type="button" onclick="goHome()">🏠 Home</button>
+  </nav>
+
+  <!-- Multiplier History Bar & Expandable Round History Drawer -->
+  <div class="hist-wrap">
+    <div class="hist-bar">
+      <div class="hist-scroll" id="historyBar"></div>
+      <button class="hist-more-btn" type="button" onclick="toggleRoundDrawer(true)">•••</button>
+    </div>
+    <div class="round-drawer" id="roundDrawer">
+      <div class="rd-head">
+        <span>Round History</span>
+        <button class="rd-close" type="button" onclick="toggleRoundDrawer(false)">×</button>
+      </div>
+      <div class="rd-grid" id="roundDrawerGrid"></div>
+    </div>
+  </div>
+
+  <!-- Game Stage -->
   <div class="stage-wrap">
     <canvas id="aviatorCanvas"></canvas>
     <div class="round-badge" id="roundBadge">R#—</div>
     <div class="stage-overlay">
-      <div class="mult-display" id="multDisplay">1.00x</div>
-      <div class="status-sub" id="statusSub">Connecting to server...</div>
+      <!-- Waiting Official Badge -->
+      <div class="wait-badge show" id="waitBadge">
+        <div class="partner-row">
+          <span style="color:#fff;">BetX</span>
+          <span class="div"></span>
+          <span style="color:#e50539;font-style:italic;">Aviator</span>
+        </div>
+        <div class="partner-sub">OFFICIAL LIVE GAME</div>
+        <div class="official-card">
+          <strong>BetX ENGINE</strong>
+          <span>Official Game ✓</span>
+        </div>
+        <div class="wait-timer" id="waitTimer">Next round in 6s</div>
+      </div>
+
+      <!-- Flying / Crashed Multiplier -->
+      <div id="liveMultWrap" style="display:none;">
+        <div class="status-sub" id="statusSub"></div>
+        <div class="mult-display" id="multDisplay">1.00x</div>
+      </div>
     </div>
   </div>
 
+  <!-- Dual Bet Panels -->
   <section class="controls">
-    <!-- Panel 1 -->
     <div class="bet-card">
       <div class="mode-tabs">
         <button class="mode-tab active" type="button">Bet</button>
@@ -214,7 +374,6 @@
       </div>
     </div>
 
-    <!-- Panel 2 -->
     <div class="bet-card">
       <div class="mode-tabs">
         <button class="mode-tab active" type="button">Bet</button>
@@ -242,6 +401,7 @@
     </div>
   </section>
 
+  <!-- Live Bets -->
   <section class="bets-section">
     <div class="bets-tabs">
       <button class="bets-tab active" id="btAll" type="button" onclick="setBetsTab('all')">All Bets</button>
@@ -262,6 +422,17 @@
   </section>
 
   <div class="conn-warn" id="connStatus">Server: https://betx-1aoe.onrender.com</div>
+
+  <!-- Info Modal -->
+  <div class="modal-bg" id="infoModal" onclick="if(event.target===this)closeInfoModal()">
+    <div class="modal-card">
+      <div class="modal-head">
+        <span id="infoTitle">Info</span>
+        <button class="modal-close" type="button" onclick="closeInfoModal()">Close</button>
+      </div>
+      <div id="infoBody"></div>
+    </div>
+  </div>
 
   <script src="./audio.js"></script>
   <script src="./render.js"></script>
