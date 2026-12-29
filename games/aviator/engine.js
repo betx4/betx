@@ -13,8 +13,8 @@ const AVATAR_COLORS = ['#d97706', '#2563eb', '#16a34a', '#9333ea', '#e11d48'];
 let avatarIdx = 0;
 
 const slots = [
-  { queued: false, active: false, cashedOut: false, bet: 100, autoCash: 0 },
-  { queued: false, active: false, cashedOut: false, bet: 100, autoCash: 0 }
+  { queued: false, active: false, cashedOut: false, bet: 100, autoCash: 0, autoCashEnabled: false },
+  { queued: false, active: false, cashedOut: false, bet: 100, autoCash: 0, autoCashEnabled: false }
 ];
 
 function fmtINR(n) {
@@ -130,11 +130,26 @@ function setStake(idx, amt) {
   document.getElementById(`stake${idx}`).value = amt;
   updateSlotButton(idx);
 }
-function toggleAuto(idx) {
-  const val = prompt('Auto cash-out multiplier (0 to disable):', slots[idx].autoCash || '2.00');
-  if (val === null) return;
-  slots[idx].autoCash = Math.max(0, Number(val || 0));
+
+function applyAutoCashOutState(idx, enabled, multiplier) {
+  const s = slots[idx];
+  const val = Number(multiplier);
+  if (!enabled || !Number.isFinite(val) || val <= 0) {
+    s.autoCashEnabled = false;
+    s.autoCash = 0;
+    return;
+  }
+  s.autoCashEnabled = true;
+  s.autoCash = Math.max(1.01, Number(val.toFixed(2)));
 }
+
+function toggleAuto(idx) {
+  if (typeof window.setBetMode === 'function') {
+    const nextMode = window.aviatorAutoState?.[idx]?.mode === 'auto' ? 'bet' : 'auto';
+    window.setBetMode(idx, nextMode);
+  }
+}
+
 function setBetsTab(tab) {
   betsTab = tab;
   document.getElementById('btAll').classList.toggle('active', tab === 'all');
@@ -159,24 +174,30 @@ function updateSlotButton(idx) {
   }
 }
 
+function triggerCashOut(idx, mult) {
+  const s = slots[idx];
+  if (!s.active || s.cashedOut || serverState.phase !== 'FLYING') return;
+  const safeMult = Number(mult || serverState.multiplier || 1);
+  const payout = Number((s.bet * safeMult).toFixed(2));
+  s.cashedOut = true;
+  s.active = false;
+  AviatorAudio.cashout();
+  notifyWallet(payout, 'cash_out', s.bet, safeMult);
+  fetch(`${API_BASE}/api/aviator/cashout`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ user: currentUser })
+  }).catch(() => {});
+  updateSlotButton(idx);
+}
+
 async function handleSlotClick(idx) {
   AviatorAudio.click();
   const s = slots[idx];
   const stake = Math.max(1, Number(document.getElementById(`stake${idx}`).value || 100));
 
   if (s.active && !s.cashedOut && serverState.phase === 'FLYING') {
-    const mult = Number(serverState.multiplier || 1);
-    const payout = Number((s.bet * mult).toFixed(2));
-    s.cashedOut = true;
-    s.active = false;
-    AviatorAudio.cashout();
-    notifyWallet(payout, 'cash_out', s.bet, mult);
-    fetch(`${API_BASE}/api/aviator/cashout`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ user: currentUser })
-    }).catch(() => {});
-    updateSlotButton(idx);
+    triggerCashOut(idx, serverState.multiplier);
     return;
   }
 
@@ -291,8 +312,14 @@ function connectStream() {
       if (lastPhase !== 'FLYING') AviatorAudio.takeoff();
 
       slots.forEach((s, idx) => {
-        if (s.active && !s.cashedOut && s.autoCash > 1 && serverState.multiplier >= s.autoCash) {
-          handleSlotClick(idx);
+        if (
+          s.active &&
+          !s.cashedOut &&
+          s.autoCashEnabled &&
+          s.autoCash >= 1.01 &&
+          Number(serverState.multiplier) >= s.autoCash
+        ) {
+          triggerCashOut(idx, serverState.multiplier);
         }
       });
     } else if (serverState.phase === 'CRASHED') {
