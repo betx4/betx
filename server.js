@@ -8,55 +8,97 @@ app.use(express.json());
 
 const PORT = process.env.PORT || 3000;
 const RTDB_BASE = 'https://betx-3bf7e-default-rtdb.asia-southeast1.firebasedatabase.app';
+const RTDB_SECRET = process.env.FIREBASE_DB_SECRET || '';
 const ADMIN_SECRET = process.env.BETX_ADMIN_SECRET || '';
 
-// --- Lightweight Firebase REST adapter for createMineIslandRouter(db) ---
-// Lets routes/mineIsland.js call db.ref(...).once/set/update/transaction
-// using your existing RTDB_BASE URL (no firebase-admin SDK needed).
+function normalizeAccountKey(raw) {
+  return String(raw || '')
+    .trim()
+    .toLowerCase()
+    .replace(/[.#$[\]%]/g, '_');
+}
+
+function roundMoney(value) {
+  return Number(Number(value || 0).toFixed(2));
+}
+
+function withRtdbAuth(url) {
+  if (!RTDB_SECRET) return url;
+  const separator = url.includes('?') ? '&' : '?';
+  return `${url}${separator}auth=${encodeURIComponent(RTDB_SECRET)}`;
+}
+
+// --- Firebase RTDB REST adapter for createMineIslandRouter(db) ---
 const db = {
   ref(path) {
     const cleanPath = String(path || '').replace(/^\/+|\/+$/g, '');
-    const url = `${RTDB_BASE}/${cleanPath}.json`;
+    const baseUrl = `${RTDB_BASE}/${cleanPath}.json`;
+
     return {
       async once() {
-        const r = await fetch(url);
-        const val = r.ok ? await r.json() : null;
+        const res = await fetch(withRtdbAuth(baseUrl));
+        if (!res.ok) {
+          throw new Error(`RTDB GET ${cleanPath} failed with ${res.status}`);
+        }
+        const val = await res.json();
         return { val: () => val };
       },
       async set(data) {
-        const r = await fetch(url, {
+        const res = await fetch(withRtdbAuth(baseUrl), {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(data)
+          body: JSON.stringify(data),
         });
-        if (!r.ok) throw new Error(`RTDB PUT failed: ${r.status}`);
+        if (!res.ok) {
+          throw new Error(`RTDB PUT ${cleanPath} failed with ${res.status}`);
+        }
       },
       async update(data) {
-        const r = await fetch(url, {
+        const res = await fetch(withRtdbAuth(baseUrl), {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(data)
+          body: JSON.stringify(data),
         });
-        if (!r.ok) throw new Error(`RTDB PATCH failed: ${r.status}`);
+        if (!res.ok) {
+          throw new Error(`RTDB PATCH ${cleanPath} failed with ${res.status}`);
+        }
       },
       async transaction(updater) {
-        const curRes = await fetch(url);
-        const current = curRes.ok ? await curRes.json() : null;
+        const curRes = await fetch(withRtdbAuth(baseUrl));
+        if (!curRes.ok) {
+          throw new Error(`RTDB TX GET ${cleanPath} failed with ${curRes.status}`);
+        }
+        const current = await curRes.json();
         const next = updater(current);
         if (next === undefined) {
           return { committed: false, snapshot: { val: () => current } };
         }
-        const putRes = await fetch(url, {
+        const putRes = await fetch(withRtdbAuth(baseUrl), {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(next)
+          body: JSON.stringify(next),
         });
-        if (!putRes.ok) throw new Error(`RTDB transaction PUT failed: ${putRes.status}`);
+        if (!putRes.ok) {
+          throw new Error(`RTDB TX PUT ${cleanPath} failed with ${putRes.status}`);
+        }
         return { committed: true, snapshot: { val: () => next } };
-      }
+      },
     };
-  }
+  },
 };
+
+async function adjustAccountBalance(userKey, delta) {
+  const balRef = db.ref(`betx/accounts/${userKey}/balance`);
+  const tx = await balRef.transaction((current) => {
+    if (current === null || current === undefined) return undefined;
+    const bal = Number(current);
+    if (!Number.isFinite(bal)) return undefined;
+    const next = roundMoney(bal + delta);
+    if (next < 0) return undefined;
+    return next;
+  });
+  return tx;
+}
 
 // --- Automatic Multiplayer Crash Engine (Aviator / CricketX) ---
 const crashState = {
@@ -66,7 +108,7 @@ const crashState = {
   crashPoint: 2.00,
   countdown: 6,
   history: [],
-  bets: new Map()
+  bets: new Map(),
 };
 
 const sseClients = new Set();
@@ -86,14 +128,14 @@ function broadcastCrashState() {
     multiplier: crashState.multiplier,
     countdown: crashState.countdown,
     history: crashState.history.slice(0, 12),
-    activeBets: Array.from(crashState.bets.values())
+    activeBets: Array.from(crashState.bets.values()),
   })}\n\n`;
 
-  for (const res of sseClients) {
+  for (const client of sseClients) {
     try {
-      res.write(payload);
+      client.write(payload);
     } catch (_) {
-      sseClients.delete(res);
+      sseClients.delete(client);
     }
   }
 }
@@ -153,15 +195,20 @@ app.get('/', (req, res) => {
 });
 
 app.get('/health', (req, res) => {
-  res.json({ ok: true, roundId: crashState.roundId, phase: crashState.phase });
+  res.json({
+    ok: true,
+    roundId: crashState.roundId,
+    phase: crashState.phase,
+    rtdbAuthConfigured: Boolean(RTDB_SECRET),
+  });
 });
 
 app.get('/api/balance/:user', async (req, res) => {
   try {
-    const userKey = encodeURIComponent(String(req.params.user || '').trim().toLowerCase());
+    const userKey = normalizeAccountKey(req.params.user);
     if (!userKey) return res.status(400).json({ error: 'Invalid user' });
 
-    const rtdbRes = await fetch(`${RTDB_BASE}/betx/accounts/${userKey}.json`);
+    const rtdbRes = await fetch(withRtdbAuth(`${RTDB_BASE}/betx/accounts/${userKey}.json`));
     if (!rtdbRes.ok) {
       return res.status(rtdbRes.status).json({ error: 'RTDB balance read rejected' });
     }
@@ -172,13 +219,14 @@ app.get('/api/balance/:user', async (req, res) => {
 
     res.json({
       user: req.params.user,
-      balance: Number(data.balance),
-      vault: Number(data.vault || 0),
-      wagered: Number(data.wagered || 0),
-      required: Number(data.required || 0),
-      updatedAt: Number(data.updatedAt || 0)
+      balance: roundMoney(data.balance),
+      vault: roundMoney(data.vault || 0),
+      wagered: roundMoney(data.wagered || 0),
+      required: roundMoney(data.required || 0),
+      updatedAt: Number(data.updatedAt || 0),
     });
   } catch (err) {
+    console.error('GET /api/balance error:', err);
     res.status(500).json({ error: 'Failed to fetch balance' });
   }
 });
@@ -190,23 +238,23 @@ app.post('/api/balance/sync', async (req, res) => {
     }
 
     const { user, balance, vault, wagered, required, updatedAt } = req.body || {};
-    const userKey = encodeURIComponent(String(user || '').trim().toLowerCase());
+    const userKey = normalizeAccountKey(user);
     if (!userKey || !Number.isFinite(Number(balance))) {
       return res.status(400).json({ error: 'Invalid user or balance' });
     }
 
     const payload = {
-      balance: Math.max(0, Number(balance)),
-      vault: Math.max(0, Number(vault || 0)),
-      wagered: Math.max(0, Number(wagered || 0)),
-      required: Math.max(0, Number(required || 0)),
-      updatedAt: Number(updatedAt) || Date.now()
+      balance: Math.max(0, roundMoney(balance)),
+      vault: Math.max(0, roundMoney(vault || 0)),
+      wagered: Math.max(0, roundMoney(wagered || 0)),
+      required: Math.max(0, roundMoney(required || 0)),
+      updatedAt: Number(updatedAt) || Date.now(),
     };
 
-    const rtdbRes = await fetch(`${RTDB_BASE}/betx/accounts/${userKey}.json`, {
+    const rtdbRes = await fetch(withRtdbAuth(`${RTDB_BASE}/betx/accounts/${userKey}.json`), {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
+      body: JSON.stringify(payload),
     });
 
     if (!rtdbRes.ok) {
@@ -215,6 +263,7 @@ app.post('/api/balance/sync', async (req, res) => {
 
     res.json({ ok: true, user: userKey, ...payload });
   } catch (err) {
+    console.error('POST /api/balance/sync error:', err);
     res.status(500).json({ error: 'Failed to sync balance' });
   }
 });
@@ -233,35 +282,92 @@ app.get('/api/aviator/stream', (req, res) => {
   });
 });
 
-app.post('/api/aviator/bet', (req, res) => {
-  const { user, bet } = req.body || {};
-  const stake = Number(bet || 0);
-  if (crashState.phase !== 'WAITING') {
-    return res.status(400).json({ error: 'Wait for next round to place bet.' });
+app.post('/api/aviator/bet', async (req, res) => {
+  try {
+    const { user, bet } = req.body || {};
+    const userKey = normalizeAccountKey(user);
+    const stake = roundMoney(bet);
+
+    if (crashState.phase !== 'WAITING') {
+      return res.status(400).json({ error: 'Wait for next round to place bet.' });
+    }
+    if (!userKey || !Number.isFinite(stake) || stake <= 0) {
+      return res.status(400).json({ error: 'Invalid user or stake.' });
+    }
+    if (crashState.bets.has(userKey)) {
+      return res.status(409).json({ error: 'Bet already placed for this round.' });
+    }
+
+    const debitTx = await adjustAccountBalance(userKey, -stake);
+    if (!debitTx.committed) {
+      return res.status(400).json({ error: 'Insufficient balance or account not found.' });
+    }
+
+    crashState.bets.set(userKey, {
+      user: userKey,
+      bet: stake,
+      cashedOut: false,
+      cashoutMult: 0,
+      payout: 0,
+    });
+
+    broadcastCrashState();
+    res.json({
+      ok: true,
+      roundId: crashState.roundId,
+      balance: debitTx.snapshot.val(),
+    });
+  } catch (err) {
+    console.error('POST /api/aviator/bet error:', err);
+    res.status(500).json({ error: 'Failed to place Aviator bet.' });
   }
-  if (!user || stake <= 0) {
-    return res.status(400).json({ error: 'Invalid user or stake.' });
-  }
-  crashState.bets.set(user, { user, bet: stake, cashedOut: false, cashoutMult: 0, payout: 0 });
-  broadcastCrashState();
-  res.json({ ok: true, roundId: crashState.roundId });
 });
 
-app.post('/api/aviator/cashout', (req, res) => {
-  const { user } = req.body || {};
-  const entry = crashState.bets.get(user);
-  if (crashState.phase !== 'FLYING' || !entry || entry.cashedOut) {
-    return res.status(400).json({ error: 'Cannot cash out right now.' });
+app.post('/api/aviator/cashout', async (req, res) => {
+  try {
+    const { user } = req.body || {};
+    const userKey = normalizeAccountKey(user);
+    const entry = crashState.bets.get(userKey);
+
+    if (crashState.phase !== 'FLYING' || !entry || entry.cashedOut || entry.locking) {
+      return res.status(400).json({ error: 'Cannot cash out right now.' });
+    }
+
+    entry.locking = true;
+    const mult = crashState.multiplier;
+    const payout = roundMoney(entry.bet * mult);
+
+    const creditTx = await adjustAccountBalance(userKey, payout);
+    entry.locking = false;
+
+    if (!creditTx.committed) {
+      return res.status(500).json({ error: 'Failed to credit cashout.' });
+    }
+
+    entry.cashedOut = true;
+    entry.cashoutMult = mult;
+    entry.payout = payout;
+
+    broadcastCrashState();
+    res.json({
+      ok: true,
+      payout,
+      mult,
+      balance: creditTx.snapshot.val(),
+    });
+  } catch (err) {
+    console.error('POST /api/aviator/cashout error:', err);
+    res.status(500).json({ error: 'Failed to cash out Aviator bet.' });
   }
-  entry.cashedOut = true;
-  entry.cashoutMult = crashState.multiplier;
-  entry.payout = Number((entry.bet * crashState.multiplier).toFixed(2));
-  broadcastCrashState();
-  res.json({ ok: true, payout: entry.payout, mult: entry.cashoutMult });
 });
 
 // --- Mine Island Routes ---
 app.use('/api/mine-island', createMineIslandRouter(db));
+
+app.use((err, req, res, next) => {
+  console.error('Unhandled server error:', err);
+  res.status(500).json({ error: 'Internal server error' });
+});
 
 app.listen(PORT, () => {
   console.log(`BetX server running on port ${PORT}`);
