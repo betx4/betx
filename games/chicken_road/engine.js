@@ -37,11 +37,10 @@
     balancePill.textContent = fmtINR(state.balance);
     playBtn.disabled = state.active;
     cashoutBtn.disabled = !state.active || state.step === 0;
-    if (state.active && state.step > 0) {
-      cashoutBtn.textContent = `CASH OUT ${fmtINR(state.bet * state.mult)}`;
-    } else {
-      cashoutBtn.textContent = 'CASH OUT';
-    }
+    cashoutBtn.innerHTML = (state.active && state.step > 0)
+      ? `<span>CASH OUT</span><small style="font-size:13px;font-weight:800;">${fmtINR(state.bet * state.mult)}</small>`
+      : '<span>CASH OUT</span>';
+    playBtn.innerHTML = state.active ? '<span>IN ROUND</span>' : '<span>GO</span>';
     window.CR_RENDER?.drawRoad(canvas, state);
   }
 
@@ -77,7 +76,7 @@
 
   function advanceLane() {
     if (!state.active) return;
-    const steps = window.CR_RENDER?.DIFF_STEPS[state.difficulty] || [1.05, 1.15, 1.3, 1.5, 1.8];
+    const steps = window.CR_RENDER?.DIFF_STEPS[state.difficulty] || [1.07, 1.12, 1.19, 1.27, 1.36];
     const burnChance = { easy: 0.14, medium: 0.24, hard: 0.36, hardcore: 0.48 }[state.difficulty] ?? 0.2;
 
     if (Math.random() < burnChance) {
@@ -111,10 +110,7 @@
     renderUI();
   }
 
-  // Controls
   document.getElementById('minBtn').onclick = () => { betInput.value = '100'; };
-  document.getElementById('halfBtn').onclick = () => { betInput.value = String(Math.max(10, Math.floor((Number(betInput.value) || 100) / 2))); };
-  document.getElementById('doubleBtn').onclick = () => { betInput.value = String(Math.max(10, (Number(betInput.value) || 100) * 2)); };
   document.getElementById('maxBtn').onclick = () => { betInput.value = String(Math.max(10, Math.floor(state.balance))); };
 
   document.querySelectorAll('#presetRow button').forEach((btn) => {
@@ -158,6 +154,11 @@
 
   window.addEventListener('resize', renderUI);
 
-  window.parent?.postMessage({ type: 'BETX_REQUEST_WALLET_SYNC' }, '*');
+  function requestSync() {
+    window.parent?.postMessage({ type: 'BETX_REQUEST_WALLET_SYNC' }, '*');
+  }
+  requestSync();
+  setTimeout(requestSync, 200);
+  setTimeout(requestSync, 700);
   renderUI();
 })();
