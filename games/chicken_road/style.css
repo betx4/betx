@@ -43,7 +43,7 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 8px 12px;
+  padding: 7px 10px;
   background: #0d1118;
   border-bottom: 1px solid rgba(255, 255, 255, 0.06);
 }
@@ -51,16 +51,16 @@ body {
 .cr-title {
   display: flex;
   align-items: center;
-  gap: 8px;
-  font-size: 12px;
+  gap: 7px;
+  font-size: 11px;
   font-weight: 900;
   line-height: 1.05;
   letter-spacing: 0.4px;
 }
 
 .cr-logo {
-  width: 24px;
-  height: 24px;
+  width: 22px;
+  height: 22px;
   object-fit: contain;
   border-radius: 6px;
 }
@@ -76,7 +76,7 @@ body {
   border: 1px solid var(--line);
   color: var(--green);
   border-radius: 999px;
-  padding: 5px 11px;
+  padding: 4px 10px;
   font-size: 12px;
   font-weight: 800;
   white-space: nowrap;
@@ -88,7 +88,7 @@ body {
   border: 1px solid var(--line);
   color: var(--text);
   border-radius: 9px;
-  padding: 5px 9px;
+  padding: 4px 8px;
   font-size: 11px;
   font-weight: 800;
   cursor: pointer;
@@ -97,7 +97,7 @@ body {
 .cr-stage {
   position: relative;
   flex: 1 1 auto;
-  min-height: 180px;
+  min-height: 160px;
   width: 100%;
   overflow: hidden;
   background: #232938;
@@ -108,9 +108,6 @@ body {
   top: 6px;
   left: 8px;
   z-index: 6;
-  display: flex;
-  flex-direction: row;
-  gap: 6px;
   pointer-events: none;
 }
 
@@ -140,8 +137,8 @@ body {
 
 .cr-chicken {
   position: absolute;
-  width: 86px;
-  height: 86px;
+  width: 78px;
+  height: 78px;
   object-fit: contain;
   pointer-events: none;
   transform: translate(-50%, -50%);
@@ -152,12 +149,12 @@ body {
 
 .cr-toast {
   position: absolute;
-  top: 12px;
-  right: 12px;
+  top: 10px;
+  right: 10px;
   background: rgba(13, 17, 24, 0.92);
   border: 1px solid var(--line);
   color: var(--text);
-  padding: 6px 12px;
+  padding: 5px 11px;
   border-radius: 999px;
   font-size: 11px;
   font-weight: 800;
@@ -173,14 +170,14 @@ body {
 
 .cr-controls {
   flex: 0 0 auto;
-  margin: 8px 10px calc(10px + env(safe-area-inset-bottom));
-  padding: 10px;
+  margin: 6px 8px calc(8px + env(safe-area-inset-bottom));
+  padding: 8px;
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 18px;
+  border-radius: 16px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
   z-index: 15;
 }
 
@@ -191,18 +188,18 @@ body {
   gap: 8px;
   background: #121720;
   border: 1px solid rgba(255, 255, 255, 0.07);
-  border-radius: 12px;
-  padding: 6px 10px;
+  border-radius: 11px;
+  padding: 4px 8px;
 }
 
 .cr-mini {
   background: transparent;
   border: none;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.5px;
-  padding: 6px 4px;
+  padding: 5px 4px;
   cursor: pointer;
 }
 
@@ -212,7 +209,7 @@ body {
   background: transparent;
   border: none;
   color: var(--text);
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 900;
   text-align: center;
   outline: none;
@@ -228,12 +225,12 @@ body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 5px;
+  gap: 4px;
   background: var(--surface-2);
   border: 1px solid rgba(255, 255, 255, 0.06);
   color: var(--text);
-  border-radius: 10px;
-  padding: 8px 6px;
+  border-radius: 9px;
+  padding: 6px 4px;
   font-size: 12px;
   font-weight: 800;
   cursor: pointer;
@@ -243,12 +240,12 @@ body {
   content: "₹";
   display: inline-grid;
   place-items: center;
-  width: 15px;
-  height: 15px;
+  width: 14px;
+  height: 14px;
   border-radius: 50%;
   background: var(--amber);
   color: #1b1202;
-  font-size: 10px;
+  font-size: 9px;
   font-weight: 900;
 }
 
@@ -298,19 +295,20 @@ body {
 .cr-actions {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 8px;
+  gap: 6px;
 }
 
 .cr-cashout,
 .cr-play {
-  min-height: 64px;
+  min-height: 50px;
   border: none;
-  border-radius: 14px;
+  border-radius: 12px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
+  gap: 1px;
+  font-size: 13px;
   font-weight: 900;
   letter-spacing: 0.4px;
   cursor: pointer;
@@ -319,19 +317,19 @@ body {
 .cr-cashout {
   background: linear-gradient(180deg, #d8a22a 0%, var(--amber) 100%);
   color: #1b1202;
-  border-bottom: 4px solid #7c580c;
+  border-bottom: 3px solid #7c580c;
 }
 
 .cr-play {
   background: linear-gradient(180deg, #2fd46b 0%, #26a65b 100%);
   color: #06210f;
-  border-bottom: 4px solid #146c38;
+  border-bottom: 3px solid #146c38;
 }
 
 .cr-cashout:active,
 .cr-play:active {
   transform: translateY(2px);
-  border-bottom-width: 2px;
+  border-bottom-width: 1px;
 }
 
 .cr-app button:disabled,
