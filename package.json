@@ -1,18 +1,17 @@
 {
-  "name": "betx-stake-engine",
+  "name": "betx-server",
   "version": "1.0.0",
   "main": "server.js",
-  "license": "MIT",
   "scripts": {
     "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
   },
   "dependencies": {
     "cors": "^2.8.5",
     "express": "^4.19.2",
-    "firebase-admin": "^13.0.0",
+    "firebase-admin": "^12.1.0",
     "socket.io": "^4.7.5"
-  },
-  "engines": {
-    "node": ">=18"
   }
 }
