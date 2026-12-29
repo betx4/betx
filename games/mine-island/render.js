@@ -1,4 +1,4 @@
-/* BetX Mine Island — Canvas Renderer (v2.1.0 Reference Curve) */
+/* BetX Mine Island — Canvas Renderer (v2.1.1 Reference Curve) */
 window.MineIslandRenderer = (() => {
   let canvas, ctx, width = 0, height = 0;
   let assets = {};
@@ -29,16 +29,16 @@ window.MineIslandRenderer = (() => {
 
   function getStonePos(stepIndex) {
     if (stepIndex === 0) {
-      return { x: width * 0.40, y: height * 0.72, scale: 1.0 };
+      return { x: width * 0.34, y: height * 0.76, scale: 1.0 };
     }
     const i = stepIndex - 1;
     const t = i / (MULTIPLIERS.length - 1);
     // Perspective S-curve rising from lower-right toward upper-left
-    const curveX = 0.62 - Math.pow(t, 0.85) * 0.30 + Math.sin(t * Math.PI * 1.15) * 0.055;
-    const startY = height * 0.56;
-    const endY = height * 0.21;
-    const y = startY - (startY - endY) * Math.pow(t, 0.82);
-    const scale = Math.pow(0.34, t) * 1.08;
+    const curveX = 0.64 - Math.pow(t, 0.85) * 0.32 + Math.sin(t * Math.PI * 1.15) * 0.05;
+    const startY = height * 0.59;
+    const endY = height * 0.18;
+    const y = startY - (startY - endY) * Math.pow(t, 0.86);
+    const scale = Math.pow(0.32, t) * 1.0;
     return { x: width * curveX, y, scale };
   }
 
@@ -118,12 +118,12 @@ window.MineIslandRenderer = (() => {
       ctx.stroke();
     }
 
-    // Perspective TNT barrels outside the climb
+    // Perspective TNT barrels in open water away from multiplier labels
     const barrels = [
-      { x: width * 0.33, y: height * 0.54, s: 1.05, phase: 0 },
-      { x: width * 0.18, y: height * 0.46, s: 0.78, phase: 1.4 },
-      { x: width * 0.46, y: height * 0.46, s: 0.52, phase: 2.3 },
-      { x: width * 0.34, y: height * 0.39, s: 0.36, phase: 3.2 },
+      { x: width * 0.84, y: height * 0.48, s: 0.85, phase: 0 },
+      { x: width * 0.76, y: height * 0.38, s: 0.62, phase: 1.4 },
+      { x: width * 0.14, y: height * 0.34, s: 0.50, phase: 2.3 },
+      { x: width * 0.68, y: height * 0.29, s: 0.36, phase: 3.2 },
     ];
     for (const b of barrels) {
       const bob = Math.sin(time * 2.0 + b.phase) * 3.5;
@@ -147,7 +147,7 @@ window.MineIslandRenderer = (() => {
     // Surfboard + toucan on left shore
     const sbW = Math.min(108, width * 0.25);
     const sbH = sbW * 2.18;
-    drawImageFit(assets.surfboard, width * 0.01, height * 0.68 - sbH * 0.66, sbW, sbH);
+    drawImageFit(assets.surfboard, width * 0.01, height * 0.72 - sbH * 0.66, sbW, sbH);
 
     // Draw 10 stones from top (100x) down to bottom (1.1x)
     for (let i = MULTIPLIERS.length - 1; i >= 0; i--) {
@@ -155,7 +155,7 @@ window.MineIslandRenderer = (() => {
       const p = getStonePos(stepNum);
       const sy = p.y + cameraY;
       const sw = Math.min(195, width * 0.44) * p.scale;
-      const sh = sw * 0.54;
+      const sh = sw * 0.40;
       const bob = Math.sin(time * 2.1 + i * 0.65) * (1.5 + p.scale * 2);
       const isCracked = stepNum === crackedStep;
       const img = isCracked ? assets.crackedStone : assets.stone;
