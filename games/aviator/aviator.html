@@ -2,138 +2,269 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Aviator Crash</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>BetX Aviator</title>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: system-ui, -apple-system, sans-serif;
-      background: #0e0e14;
-      color: #f3f6ff;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
+    :root {
+      --bg: #0e0e0e;
+      --panel: #1b1c1d;
+      --panel-2: #242628;
+      --line: #2f3134;
+      --text: #ffffff;
+      --muted: #9aa0a6;
+      --green: #28a745;
+      --amber: #e68a00;
+      --red: #e50539;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    html, body {
+      width: 100%;
       min-height: 100vh;
-      gap: 12px;
-      padding: 16px;
+      background: var(--bg);
+      color: var(--text);
+      overflow-x: hidden;
     }
+
+    /* Loading Overlay */
+    #loader {
+      position: fixed; inset: 0; z-index: 99; background: #000;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+      transition: opacity 0.35s ease;
+    }
+    #loader.hide { opacity: 0; pointer-events: none; }
+    .loader-brand { font-size: 30px; font-weight: 900; letter-spacing: 2px; color: #fff; }
+    .loader-sub { font-size: 11px; letter-spacing: 1.5px; color: var(--muted); text-transform: uppercase; }
+    .loader-dots { display: flex; gap: 8px; margin-top: 6px; }
+    .loader-dots span { width: 8px; height: 8px; border-radius: 50%; background: var(--red); animation: pulse 1s infinite ease-in-out; }
+    .loader-dots span:nth-child(2) { width: 12px; height: 12px; animation-delay: 0.2s; }
+    .loader-dots span:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes pulse { 0%,100% { opacity: 0.3; transform: scale(0.8); } 50% { opacity: 1; transform: scale(1.1); } }
+
+    /* Top Header */
     .topbar {
-      width: 100%;
-      max-width: 860px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      background: #1b1b26;
-      padding: 10px 16px;
-      border-radius: 12px;
-      gap: 12px;
-      flex-wrap: wrap;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 14px; background: #141516; border-bottom: 1px solid var(--line);
     }
-    .balance { font-weight: 700; color: #22c55e; font-size: 16px; }
-    .history {
-      display: flex;
-      gap: 6px;
-      overflow-x: auto;
-      max-width: 560px;
+    .logo { font-size: 22px; font-weight: 900; font-style: italic; color: var(--red); letter-spacing: -0.5px; }
+    .top-right { display: flex; align-items: center; gap: 8px; }
+    .bal-pill {
+      background: #28a745; color: #fff; font-weight: 900; font-size: 13px;
+      padding: 6px 12px; border-radius: 999px; white-space: nowrap;
     }
-    .pill {
-      padding: 4px 10px;
-      border-radius: 999px;
-      font-size: 12px;
-      font-weight: 700;
-      background: #27273a;
-      white-space: nowrap;
+    .icon-btn {
+      background: var(--panel-2); border: 1px solid var(--line); color: var(--text);
+      border-radius: 8px; padding: 6px 9px; font-size: 13px; cursor: pointer;
     }
-    .pill.low { color: #38bdf8; }
-    .pill.mid { color: #c084fc; }
-    .pill.high { color: #f472b6; }
-    canvas {
-      width: 100%;
-      max-width: 860px;
-      height: auto;
-      border-radius: 16px;
-      background: #14141f;
-      border: 1px solid #26263a;
-      display: block;
+
+    /* Multiplier History Bar */
+    .hist-bar {
+      display: flex; align-items: center; gap: 6px; overflow-x: auto;
+      padding: 8px 12px; background: #0e0e0e; border-bottom: 1px solid #1e2022;
+      scrollbar-width: none;
     }
-    .panel {
-      width: 100%;
-      max-width: 860px;
-      background: #1b1b26;
-      padding: 14px;
-      border-radius: 14px;
-      display: flex;
-      gap: 12px;
-      align-items: center;
-      flex-wrap: wrap;
+    .hist-bar::-webkit-scrollbar { display: none; }
+    .h-pill {
+      padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 800;
+      white-space: nowrap; background: #1d4ed8; color: #fff;
     }
-    .bet-input-wrap {
-      display: flex;
-      align-items: center;
-      background: #0e0e14;
-      border: 1px solid #2e2e45;
-      border-radius: 10px;
-      padding: 6px 10px;
-      gap: 8px;
+    .h-pill.mid { background: #7c3aed; color: #fff; }
+    .h-pill.high { background: #db2777; color: #fff; }
+
+    /* Full-Width Game Stage */
+    .stage-wrap {
+      position: relative; width: 100%; height: 42vh; min-height: 250px; max-height: 440px;
+      background: #000; border-bottom: 1px solid var(--line); overflow: hidden;
     }
-    .bet-input-wrap input {
-      width: 80px;
-      background: transparent;
-      border: none;
-      color: #fff;
-      font-size: 16px;
-      font-weight: 700;
+    #aviatorCanvas { width: 100%; height: 100%; display: block; }
+    .stage-overlay {
+      position: absolute; inset: 0; pointer-events: none;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
       text-align: center;
-      outline: none;
     }
-    .btn {
-      flex: 1;
-      min-width: 150px;
-      padding: 14px 18px;
-      font-size: 17px;
-      font-weight: 800;
-      border: none;
-      border-radius: 12px;
-      cursor: pointer;
-      transition: transform 0.08s ease, opacity 0.15s ease;
+    .mult-display {
+      font-size: clamp(46px, 13vw, 76px); font-weight: 900; color: #fff;
+      text-shadow: 0 4px 24px rgba(0,0,0,0.9); line-height: 1;
     }
-    .btn:active { transform: scale(0.97); }
-    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
-    #btnBet { background: #22c55e; color: #052e16; }
-    #btnCashout { background: #f59e0b; color: #2d1600; }
-    #btnMute {
-      flex: 0 0 auto;
-      min-width: 90px;
-      background: #27273a;
-      color: #cbd5e1;
-      font-size: 14px;
-      padding: 12px;
+    .mult-display.crashed { color: var(--red); }
+    .status-sub {
+      margin-top: 8px; font-size: 13px; font-weight: 800; letter-spacing: 0.5px;
+      color: var(--muted); text-transform: uppercase;
     }
-    #status { font-size: 14px; color: #94a3b8; min-height: 20px; }
+    .status-sub.flew { color: var(--red); font-size: 15px; }
+    .round-badge {
+      position: absolute; top: 8px; left: 10px; font-size: 11px; font-weight: 700;
+      color: rgba(255,255,255,0.7); background: rgba(0,0,0,0.5);
+      padding: 3px 8px; border-radius: 999px;
+    }
+
+    /* Dual Bet Panels */
+    .controls { display: grid; gap: 10px; padding: 10px; }
+    .bet-card {
+      background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px;
+      display: grid; gap: 10px;
+    }
+    .mode-tabs {
+      display: inline-flex; justify-self: center; background: #101112;
+      border-radius: 999px; padding: 3px; border: 1px solid var(--line);
+    }
+    .mode-tab {
+      border: none; background: none; color: var(--muted);
+      padding: 5px 20px; border-radius: 999px; font-size: 12px; font-weight: 800; cursor: pointer;
+    }
+    .mode-tab.active { background: var(--panel-2); color: #fff; }
+    .bet-row { display: grid; grid-template-columns: 1fr 1.15fr; gap: 10px; align-items: stretch; }
+    .stake-box { display: grid; gap: 6px; }
+    .stepper {
+      display: flex; align-items: center; justify-content: space-between;
+      background: #0c0d0e; border: 1px solid var(--line); border-radius: 999px; padding: 4px 8px;
+    }
+    .stepper button {
+      width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--line);
+      background: var(--panel-2); color: #fff; font-size: 16px; font-weight: 800; cursor: pointer;
+    }
+    .stepper input {
+      width: 72px; text-align: center; background: none; border: none;
+      color: #fff; font-size: 15px; font-weight: 800; outline: none;
+    }
+    .presets { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+    .preset-btn {
+      background: #101112; border: 1px solid var(--line); color: var(--muted);
+      border-radius: 999px; padding: 5px 0; font-size: 11px; font-weight: 800; cursor: pointer;
+    }
+    .preset-btn:hover { color: #fff; border-color: #555; }
+
+    .action-btn {
+      width: 100%; border: none; border-radius: 14px; font-weight: 900; color: #fff;
+      cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 2px; font-size: 17px; letter-spacing: 0.3px; min-height: 78px;
+      background: var(--green); box-shadow: 0 3px 0 #1b732f;
+    }
+    .action-btn small { font-size: 13px; font-weight: 800; opacity: 0.95; }
+    .action-btn.waiting { background: #cb011a; box-shadow: 0 3px 0 #8a0011; }
+    .action-btn.cashout { background: var(--amber); box-shadow: 0 3px 0 #995c00; }
+    .action-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* Live Bets List */
+    .bets-section {
+      margin: 0 10px 24px; background: var(--panel); border: 1px solid var(--line);
+      border-radius: 14px; padding: 12px; display: grid; gap: 10px;
+    }
+    .bets-tabs { display: grid; grid-template-columns: repeat(3, 1fr); background: #101112; border-radius: 999px; padding: 3px; }
+    .bets-tab { border: none; background: none; color: var(--muted); padding: 6px; border-radius: 999px; font-size: 12px; font-weight: 800; cursor: pointer; }
+    .bets-tab.active { background: var(--panel-2); color: #fff; }
+    .bets-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .bets-table th { text-align: left; color: var(--muted); font-size: 11px; padding: 6px; border-bottom: 1px solid var(--line); }
+    .bets-table td { padding: 7px 6px; border-bottom: 1px solid rgba(255,255,255,0.05); font-weight: 700; }
+    .bets-table td.win { color: #38e54d; }
+    .r { text-align: right !important; }
+    .conn-warn { font-size: 11px; color: var(--muted); text-align: center; padding-bottom: 16px; }
   </style>
 </head>
 <body>
-  <div class="topbar">
-    <div class="balance">Balance: <span id="balance">$0.00</span></div>
-    <div class="history" id="history"></div>
+  <div id="loader">
+    <div class="loader-brand">BetX</div>
+    <div class="loader-sub">Live Aviator Engine</div>
+    <div class="loader-dots"><span></span><span></span><span></span></div>
   </div>
 
-  <canvas id="gameCanvas" width="860" height="400"></canvas>
-
-  <div class="panel">
-    <div class="bet-input-wrap">
-      <span>$</span>
-      <input id="betInput" type="number" min="1" step="1" value="10" />
+  <header class="topbar">
+    <div class="logo">Aviator</div>
+    <div class="top-right">
+      <div class="bal-pill" id="balDisplay">₹0.00</div>
+      <button class="icon-btn" id="soundBtn" type="button" onclick="toggleSound()">🔊</button>
     </div>
-    <button class="btn" id="btnBet">BET</button>
-    <button class="btn" id="btnCashout" disabled>CASH OUT</button>
-    <button class="btn" id="btnMute">Sound: ON</button>
-  </div>
-  <div id="status">Syncing with server...</div>
+  </header>
 
-  <script src="audio.js"></script>
-  <script src="render.js"></script>
-  <script src="engine.js"></script>
+  <div class="hist-bar" id="historyBar"></div>
+
+  <div class="stage-wrap">
+    <canvas id="aviatorCanvas"></canvas>
+    <div class="round-badge" id="roundBadge">R#—</div>
+    <div class="stage-overlay">
+      <div class="mult-display" id="multDisplay">1.00x</div>
+      <div class="status-sub" id="statusSub">Connecting to server...</div>
+    </div>
+  </div>
+
+  <section class="controls">
+    <!-- Panel 1 -->
+    <div class="bet-card">
+      <div class="mode-tabs">
+        <button class="mode-tab active" type="button">Bet</button>
+        <button class="mode-tab" type="button" onclick="toggleAuto(0)">Auto</button>
+      </div>
+      <div class="bet-row">
+        <div class="stake-box">
+          <div class="stepper">
+            <button type="button" onclick="stepStake(0, -10)">−</button>
+            <input id="stake0" type="number" min="1" value="100" />
+            <button type="button" onclick="stepStake(0, 10)">+</button>
+          </div>
+          <div class="presets">
+            <button class="preset-btn" type="button" onclick="setStake(0, 100)">100</button>
+            <button class="preset-btn" type="button" onclick="setStake(0, 200)">200</button>
+            <button class="preset-btn" type="button" onclick="setStake(0, 500)">500</button>
+            <button class="preset-btn" type="button" onclick="setStake(0, 1000)">1000</button>
+          </div>
+        </div>
+        <button class="action-btn" id="btn0" type="button" onclick="handleSlotClick(0)">
+          <span>BET</span>
+          <small id="btnSub0">₹100.00</small>
+        </button>
+      </div>
+    </div>
+
+    <!-- Panel 2 -->
+    <div class="bet-card">
+      <div class="mode-tabs">
+        <button class="mode-tab active" type="button">Bet</button>
+        <button class="mode-tab" type="button" onclick="toggleAuto(1)">Auto</button>
+      </div>
+      <div class="bet-row">
+        <div class="stake-box">
+          <div class="stepper">
+            <button type="button" onclick="stepStake(1, -10)">−</button>
+            <input id="stake1" type="number" min="1" value="100" />
+            <button type="button" onclick="stepStake(1, 10)">+</button>
+          </div>
+          <div class="presets">
+            <button class="preset-btn" type="button" onclick="setStake(1, 100)">100</button>
+            <button class="preset-btn" type="button" onclick="setStake(1, 200)">200</button>
+            <button class="preset-btn" type="button" onclick="setStake(1, 500)">500</button>
+            <button class="preset-btn" type="button" onclick="setStake(1, 1000)">1000</button>
+          </div>
+        </div>
+        <button class="action-btn" id="btn1" type="button" onclick="handleSlotClick(1)">
+          <span>BET</span>
+          <small id="btnSub1">₹100.00</small>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <section class="bets-section">
+    <div class="bets-tabs">
+      <button class="bets-tab active" id="btAll" type="button" onclick="setBetsTab('all')">All Bets</button>
+      <button class="bets-tab" id="btPrev" type="button" onclick="setBetsTab('prev')">Previous</button>
+      <button class="bets-tab" id="btTop" type="button" onclick="setBetsTab('top')">Top</button>
+    </div>
+    <table class="bets-table">
+      <thead>
+        <tr>
+          <th>Player</th>
+          <th class="r">Bet INR</th>
+          <th class="r">X</th>
+          <th class="r">Win INR</th>
+        </tr>
+      </thead>
+      <tbody id="betsBody"></tbody>
+    </table>
+  </section>
+
+  <div class="conn-warn" id="connStatus">Server: https://betx-1aoe.onrender.com</div>
+
+  <script src="./audio.js"></script>
+  <script src="./render.js"></script>
+  <script src="./engine.js"></script>
 </body>
 </html>
