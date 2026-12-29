@@ -7,6 +7,7 @@ app.use(express.json());
 
 const PORT = process.env.PORT || 3000;
 const RTDB_BASE = 'https://betx-3bf7e-default-rtdb.asia-southeast1.firebasedatabase.app';
+const ADMIN_SECRET = process.env.BETX_ADMIN_SECRET || '';
 
 // --- Automatic Multiplayer Crash Engine (Aviator / CricketX) ---
 const crashState = {
@@ -20,6 +21,8 @@ const crashState = {
 };
 
 const sseClients = new Set();
+let waitTimer = null;
+let flyTimer = null;
 
 function generateCrashPoint() {
   const r = Math.random();
@@ -38,11 +41,18 @@ function broadcastCrashState() {
   })}\n\n`;
 
   for (const res of sseClients) {
-    res.write(payload);
+    try {
+      res.write(payload);
+    } catch (_) {
+      sseClients.delete(res);
+    }
   }
 }
 
 function startWaitingPhase() {
+  clearInterval(waitTimer);
+  clearInterval(flyTimer);
+
   crashState.roundId += 1;
   crashState.phase = 'WAITING';
   crashState.multiplier = 1.00;
@@ -51,7 +61,7 @@ function startWaitingPhase() {
   crashState.bets.clear();
   broadcastCrashState();
 
-  const waitTimer = setInterval(() => {
+  waitTimer = setInterval(() => {
     crashState.countdown -= 1;
     broadcastCrashState();
     if (crashState.countdown <= 0) {
@@ -62,10 +72,11 @@ function startWaitingPhase() {
 }
 
 function startFlyingPhase() {
+  clearInterval(flyTimer);
   crashState.phase = 'FLYING';
   const startTime = Date.now();
 
-  const flyTimer = setInterval(() => {
+  flyTimer = setInterval(() => {
     const elapsedSec = (Date.now() - startTime) / 1000;
     crashState.multiplier = Number(Math.pow(Math.E, 0.065 * elapsedSec).toFixed(2));
 
@@ -98,13 +109,64 @@ app.get('/health', (req, res) => {
 
 app.get('/api/balance/:user', async (req, res) => {
   try {
-    const userKey = encodeURIComponent(req.params.user.toLowerCase());
+    const userKey = encodeURIComponent(String(req.params.user || '').trim().toLowerCase());
+    if (!userKey) return res.status(400).json({ error: 'Invalid user' });
+
     const rtdbRes = await fetch(`${RTDB_BASE}/betx/accounts/${userKey}.json`);
+    if (!rtdbRes.ok) {
+      return res.status(rtdbRes.status).json({ error: 'RTDB balance read rejected' });
+    }
     const data = await rtdbRes.json();
-    const balance = data && Number.isFinite(Number(data.balance)) ? Number(data.balance) : 0;
-    res.json({ user: req.params.user, balance });
+    if (!data || !Number.isFinite(Number(data.balance))) {
+      return res.status(404).json({ error: 'Account balance not found' });
+    }
+
+    res.json({
+      user: req.params.user,
+      balance: Number(data.balance),
+      vault: Number(data.vault || 0),
+      wagered: Number(data.wagered || 0),
+      required: Number(data.required || 0),
+      updatedAt: Number(data.updatedAt || 0)
+    });
   } catch (err) {
     res.status(500).json({ error: 'Failed to fetch balance' });
+  }
+});
+
+app.post('/api/balance/sync', async (req, res) => {
+  try {
+    if (ADMIN_SECRET && req.headers['x-admin-secret'] !== ADMIN_SECRET) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+
+    const { user, balance, vault, wagered, required, updatedAt } = req.body || {};
+    const userKey = encodeURIComponent(String(user || '').trim().toLowerCase());
+    if (!userKey || !Number.isFinite(Number(balance))) {
+      return res.status(400).json({ error: 'Invalid user or balance' });
+    }
+
+    const payload = {
+      balance: Math.max(0, Number(balance)),
+      vault: Math.max(0, Number(vault || 0)),
+      wagered: Math.max(0, Number(wagered || 0)),
+      required: Math.max(0, Number(required || 0)),
+      updatedAt: Number(updatedAt) || Date.now()
+    };
+
+    const rtdbRes = await fetch(`${RTDB_BASE}/betx/accounts/${userKey}.json`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+
+    if (!rtdbRes.ok) {
+      return res.status(rtdbRes.status).json({ error: 'RTDB account write failed' });
+    }
+
+    res.json({ ok: true, user: userKey, ...payload });
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to sync balance' });
   }
 });
 
