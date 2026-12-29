@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>BetX Chicken Road</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <!-- Header -->
+  <header class="topbar">
+    <div class="logo">CHICKEN R<span class="egg-o"></span>AD</div>
+    <div class="top-right">
+      <button class="how-btn" type="button" onclick="openHowToPlay()">? How to play?</button>
+      <div class="bal-pill" id="balDisplay">₹0.00</div>
+      <button class="menu-btn" id="menuBtn" type="button" onclick="toggleMenu()">☰</button>
+    </div>
+  </header>
+
+  <!-- Dropdown Menu -->
+  <nav class="cr-menu" id="crMenu">
+    <div class="menu-row" onclick="toggleSetting('sound')">
+      <span>🔊 Sound</span>
+      <span class="toggle on" id="tglSound"></span>
+    </div>
+    <div class="menu-row" onclick="toggleSetting('space')">
+      <span>⌨️ Space to spin &amp; go</span>
+      <span class="toggle on" id="tglSpace"></span>
+    </div>
+    <button class="menu-row" type="button" onclick="openHowToPlay()">
+      <span>❓ How to play?</span>
+    </button>
+    <button class="menu-home" type="button" onclick="goHome()">🏠 Back to Lobby</button>
+  </nav>
+
+  <!-- Full-Width Side-Scrolling Road Stage -->
+  <main class="stage-wrap">
+    <div class="road-viewport" id="roadViewport">
+      <div class="road-track" id="roadTrack"></div>
+    </div>
+    <div class="stage-banner" id="stageBanner"></div>
+  </main>
+
+  <!-- Bottom Control Panel -->
+  <section class="controls">
+    <div class="stake-row">
+      <button class="mm-btn" type="button" onclick="setMinStake()">MIN</button>
+      <input class="stake-input" id="stakeInput" type="number" min="1" value="100" />
+      <button class="mm-btn" type="button" onclick="setMaxStake()">MAX</button>
+    </div>
+
+    <div class="presets">
+      <button class="preset-btn" type="button" onclick="setStake(100)">₹100</button>
+      <button class="preset-btn" type="button" onclick="setStake(200)">₹200</button>
+      <button class="preset-btn" type="button" onclick="setStake(500)">₹500</button>
+      <button class="preset-btn" type="button" onclick="setStake(1000)">₹1000</button>
+    </div>
+
+    <div class="diff-head">
+      <span>Difficulty</span>
+      <span id="diffLinesInfo">24 lines</span>
+    </div>
+    <div class="diff-tabs" id="diffTabs">
+      <button class="diff-tab active" data-diff="easy" type="button" onclick="setDifficulty('easy')">Easy</button>
+      <button class="diff-tab" data-diff="medium" type="button" onclick="setDifficulty('medium')">Medium</button>
+      <button class="diff-tab" data-diff="hard" type="button" onclick="setDifficulty('hard')">Hard</button>
+      <button class="diff-tab" data-diff="hardcore" type="button" onclick="setDifficulty('hardcore')">Hardcore</button>
+    </div>
+
+    <div class="action-row">
+      <button class="cashout-btn" id="cashoutBtn" type="button" onclick="cashOut()" disabled>
+        <span>CASH OUT</span>
+        <small id="cashoutSub">₹0.00</small>
+      </button>
+      <button class="go-btn" id="goBtn" type="button" onclick="handleGoOrPlay()">Play</button>
+    </div>
+  </section>
+
+  <!-- How to Play Modal -->
+  <div class="modal-bg" id="howModal" onclick="if(event.target===this)closeHowToPlay()">
+    <div class="modal-card">
+      <div class="modal-head">
+        <span>How to play?</span>
+        <button class="modal-close" type="button" onclick="closeHowToPlay()">×</button>
+      </div>
+      <ol class="how-list">
+        <li>Specify the amount of your bet.</li>
+        <li>
+          Choose a difficulty level in a game. The number of lines covers and the chance to be fried hard varies depending on the level of difficulty.<br />
+          <div class="how-sub">The game has 4 difficulty levels:</div>
+          <ul class="how-bullets">
+            <li>Easy – there are 24 lines at this level.</li>
+            <li>Medium – there are 22 lines at this level.</li>
+            <li>Hard – there are 20 lines at this level.</li>
+            <li>Hardcore – at the level of 15 lines.</li>
+          </ul>
+        </li>
+        <li>Press <strong>"Play"</strong> button.</li>
+        <li>Your goal is to get through as many lines covers as possible without getting fried. You can withdraw your winnings at any stage of the game.</li>
+        <li>In the menu, there is an option to enable <strong>"Space to spin &amp; go"</strong>, it will allow you to move forward using the <strong>"Space"</strong> key.</li>
+        <li>Malfunction voids all pays and plays.</li>
+      </ol>
+    </div>
+  </div>
+
+  <script src="./audio.js"></script>
+  <script src="./render.js"></script>
+  <script src="./engine.js"></script>
+</body>
+</html>
