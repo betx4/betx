@@ -1,4 +1,4 @@
-/* BetX Mine Island — Canvas Renderer (Reference Diagonal Curve) */
+/* BetX Mine Island — Canvas Renderer (Clean Diagonal Curve) */
 window.MineIslandRenderer = (() => {
   let canvas, ctx, width = 0, height = 0;
   let assets = {};
@@ -28,18 +28,16 @@ window.MineIslandRenderer = (() => {
   }
 
   function getStonePos(stepIndex) {
-    // 0 = beach start, 1..10 = curving right-to-upper-left arc like reference
     if (stepIndex === 0) {
-      return { x: width * 0.34, y: height * 0.77, scale: 1 };
+      return { x: width * 0.34, y: height * 0.76, scale: 0.92 };
     }
     const i = stepIndex - 1;
     const t = i / (MULTIPLIERS.length - 1);
-    // Slight outward bulge around 1.1x-1.5x, then curving smoothly up-left to 100x
-    const arcX = 0.64 - Math.pow(t, 1.15) * 0.34 + Math.sin(t * Math.PI) * 0.08;
-    const startY = height * 0.66;
-    const endY = height * 0.24;
-    const y = startY - (startY - endY) * Math.pow(t, 0.88);
-    const scale = 1.02 - t * 0.64;
+    const arcX = 0.63 - Math.pow(t, 1.15) * 0.31 + Math.sin(t * Math.PI) * 0.05;
+    const startY = height * 0.64;
+    const endY = height * 0.23;
+    const y = startY - (startY - endY) * Math.pow(t, 0.92);
+    const scale = 0.84 - t * 0.48;
     return { x: width * arcX, y, scale };
   }
 
@@ -106,12 +104,12 @@ window.MineIslandRenderer = (() => {
     ctx.fillStyle = seaGrad;
     ctx.fillRect(0, height * 0.39, width, height * 0.42);
 
-    // Floating TNT barrels along left/mid sea (not blocking the upper stone arc)
+    // Floating TNT barrels (kept clear of the 1.5x stone)
     const barrels = [
-      { x: width * 0.34, y: height * 0.56, s: 1.05, phase: 0 },
-      { x: width * 0.16, y: height * 0.48, s: 0.72, phase: 1.7 },
-      { x: width * 0.47, y: height * 0.47, s: 0.62, phase: 2.9 },
-      { x: width * 0.33, y: height * 0.41, s: 0.42, phase: 3.8 },
+      { x: width * 0.24, y: height * 0.58, s: 0.88, phase: 0 },
+      { x: width * 0.14, y: height * 0.48, s: 0.65, phase: 1.7 },
+      { x: width * 0.26, y: height * 0.44, s: 0.48, phase: 2.9 },
+      { x: width * 0.86, y: height * 0.52, s: 0.56, phase: 3.8 },
     ];
     for (const b of barrels) {
       const bob = Math.sin(time * 2.1 + b.phase) * 4;
@@ -147,14 +145,14 @@ window.MineIslandRenderer = (() => {
 
       drawImageFit(img, p.x - sw / 2, sy + bob - sh / 2, sw, sh);
 
-      // Multiplier label positioned up-left / beside each stone like reference
-      const fontSize = Math.max(12, Math.round(30 * p.scale + 4));
-      const lx = p.x - sw * 0.12;
-      const ly = sy + bob - sh * 0.52;
+      // Multiplier label cleanly to the left of each stone
+      const fontSize = Math.max(12, Math.round(23 * p.scale + 3));
+      const lx = p.x - sw * 0.56;
+      const ly = sy + bob - sh * 0.08;
       ctx.save();
       ctx.font = `900 ${fontSize}px system-ui, sans-serif`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'bottom';
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
       ctx.lineWidth = Math.max(3, fontSize * 0.18);
       ctx.strokeStyle = stepNum <= currentStep ? '#0d6b38' : '#0a4f7a';
       ctx.strokeText(`${MULTIPLIERS[i]}x`, lx, ly);
