@@ -4,55 +4,62 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Chicken Road — BetX</title>
-  <link rel="stylesheet" href="./style.css?v=20261229_cr9" />
+  <link rel="stylesheet" href="./style.css?v=20261229_cr11" />
 </head>
 <body>
   <div class="cr-app">
     <header class="cr-header">
       <div class="cr-title">
-        <img src="./chicken.png?v=20261229_cr9" alt="Chicken Road" class="cr-logo" />
-        <span>CHICKEN ROAD</span>
+        <img src="./chicken.png?v=20261229_cr11" alt="Chicken Road" class="cr-logo" />
+        <span>CHICKEN<br />ROAD</span>
       </div>
       <div class="cr-header-actions">
-        <button type="button" class="cr-chip" id="howToPlayBtn">? How to play?</button>
         <div class="cr-balance" id="balancePill">₹0.00</div>
+        <button type="button" class="cr-chip" id="howToPlayBtn">? How to play?</button>
         <button type="button" class="cr-menu-btn" id="menuBtn" aria-label="Menu">☰</button>
       </div>
     </header>
 
     <main class="cr-stage" id="stageWrap">
+      <div class="cr-ticker">
+        <div class="cr-ticker-pill">Live wins • <strong>Online</strong></div>
+      </div>
       <canvas id="roadCanvas"></canvas>
-      <img src="./chicken.png?v=20261229_cr9" alt="Chicken" id="chickenSprite" class="cr-chicken" />
+      <img src="./chicken.png?v=20261229_cr11" alt="Chicken" id="chickenSprite" class="cr-chicken" />
       <div class="cr-toast" id="toastMsg"></div>
     </main>
 
     <section class="cr-controls">
       <div class="cr-stake-box">
         <button type="button" class="cr-mini" id="minBtn">MIN</button>
-        <button type="button" class="cr-mini" id="halfBtn">½</button>
         <input type="number" id="betInput" min="10" step="10" value="100" inputmode="numeric" />
-        <button type="button" class="cr-mini" id="doubleBtn">2×</button>
         <button type="button" class="cr-mini" id="maxBtn">MAX</button>
       </div>
 
       <div class="cr-presets" id="presetRow">
-        <button type="button" data-amt="100">₹100</button>
-        <button type="button" data-amt="200">₹200</button>
-        <button type="button" data-amt="500">₹500</button>
-        <button type="button" data-amt="1000">₹1000</button>
+        <button type="button" data-amt="100">100</button>
+        <button type="button" data-amt="200">200</button>
+        <button type="button" data-amt="500">500</button>
+        <button type="button" data-amt="1000">1000</button>
       </div>
 
-      <div class="cr-diff-label">Difficulty</div>
-      <div class="cr-diffs" id="diffRow">
-        <button type="button" class="active" data-diff="easy">Easy</button>
-        <button type="button" data-diff="medium">Medium</button>
-        <button type="button" class="active-skip" data-diff="hard">Hard</button>
-        <button type="button" data-diff="hardcore">Hardcore</button>
+      <div class="cr-diff-row">
+        <span class="cr-diff-label">Difficulty</span>
+        <div class="cr-diffs" id="diffRow">
+          <button type="button" class="active" data-diff="easy">Easy</button>
+          <button type="button" data-diff="medium">Medium</button>
+          <button type="button" data-diff="hard">Hard</button>
+          <button type="button" data-diff="hardcore">Hardcore</button>
+        </div>
       </div>
 
       <div class="cr-actions">
-        <button type="button" class="cr-cashout" id="cashoutBtn" disabled>CASH OUT</button>
-        <button type="button" class="cr-play" id="playBtn">PLAY</button>
+        <button type="button" class="cr-cashout" id="cashoutBtn" disabled>
+          <span>CASH OUT</span>
+        </button>
+        <button type="button" class="cr-play" id="playBtn">
+          <span>GO</span>
+        </button>
       </div>
     </section>
   </div>
@@ -63,12 +70,12 @@
         <h3>How to Play Chicken Road</h3>
         <button type="button" id="closeHelpBtn">✕</button>
       </div>
-      <p>Choose your bet and difficulty, tap <strong>PLAY</strong>, and advance across lanes to grow your multiplier. Tap <strong>CASH OUT</strong> anytime before hitting a burn lane.</p>
+      <p>Choose your bet and difficulty, tap <strong>GO</strong>, and tap the road/lanes to advance. Tap <strong>CASH OUT</strong> anytime before hitting a burn lane.</p>
     </div>
   </div>
 
-  <script src="./audio.js?v=20261229_cr9"></script>
-  <script src="./render.js?v=20261229_cr9"></script>
-  <script src="./engine.js?v=20261229_cr9"></script>
+  <script src="./audio.js?v=20261229_cr11"></script>
+  <script src="./render.js?v=20261229_cr11"></script>
+  <script src="./engine.js?v=20261229_cr11"></script>
 </body>
 </html>
