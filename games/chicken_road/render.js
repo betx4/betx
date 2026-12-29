@@ -63,15 +63,18 @@
     ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, w, h);
 
-    const laneCount = rect.width < 420 ? 2.35 : 3;
-    const laneW = w / laneCount;
+    const visibleCols = 3;
+    const laneW = w / visibleCols;
     const mults = DIFF_STEPS[state.difficulty] || DIFF_STEPS.easy;
-    const visibleCols = Math.ceil(laneCount);
+
+    // Scroll window only after passing the first 2 visible columns
+    const windowStart = state.active ? Math.max(0, state.step - 1) : 0;
+    const activeCol = state.active ? Math.min(state.step, visibleCols - 1) : 0;
 
     for (let i = 0; i < visibleCols; i++) {
       const x = i * laneW;
-      const laneIdx = state.active ? state.step + i : i;
-      const isCurrent = state.active && i === 0;
+      const laneIdx = windowStart + i;
+      const isCurrent = state.active && i === activeCol;
 
       if (isCurrent) {
         const activeGrad = ctx.createLinearGradient(0, 0, 0, h);
@@ -101,18 +104,18 @@
       ctx.fill();
 
       const mult = mults[Math.min(laneIdx, mults.length - 1)] ?? 1.07;
-      const cy = h * 0.43;
-      const radius = Math.min(laneW * 0.31, 56 * dpr);
+      const cy = h * 0.44;
+      const radius = Math.min(laneW * 0.33, 54 * dpr);
 
       ctx.save();
       if (isCurrent) {
         ctx.shadowColor = 'rgba(74, 222, 128, 0.65)';
-        ctx.shadowBlur = 24 * dpr;
+        ctx.shadowBlur = 22 * dpr;
         ctx.beginPath();
         ctx.arc(x + laneW / 2, cy, radius, 0, Math.PI * 2);
         ctx.fillStyle = '#15803d';
         ctx.fill();
-        ctx.lineWidth = 5 * dpr;
+        ctx.lineWidth = 4.5 * dpr;
         ctx.strokeStyle = '#4ade80';
         ctx.stroke();
       } else {
@@ -120,19 +123,19 @@
         ctx.arc(x + laneW / 2, cy, radius, 0, Math.PI * 2);
         ctx.fillStyle = '#475569';
         ctx.fill();
-        ctx.lineWidth = 4 * dpr;
+        ctx.lineWidth = 3.5 * dpr;
         ctx.strokeStyle = '#64748b';
         ctx.stroke();
       }
       ctx.restore();
 
       ctx.fillStyle = '#f8fafc';
-      ctx.font = `900 ${Math.max(16, Math.round(22 * dpr))}px system-ui,sans-serif`;
+      ctx.font = `900 ${Math.max(15, Math.round(20 * dpr))}px system-ui,sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(`${mult.toFixed(2)}x`, x + laneW / 2, cy);
 
-      drawGrate(ctx, x + laneW / 2, h * 0.96, laneW * 0.72, h * 0.18);
+      drawGrate(ctx, x + laneW / 2, h * 0.96, laneW * 0.72, h * 0.17);
     }
 
     ctx.fillStyle = '#181d29';
@@ -142,11 +145,11 @@
     if (sprite) {
       const cssW = rect.width;
       const cssH = rect.height;
-      const cssLaneW = cssW / laneCount;
-      const size = Math.min(108, Math.max(76, cssLaneW * 0.52));
+      const cssLaneW = cssW / visibleCols;
+      const size = Math.min(92, Math.max(66, cssLaneW * 0.56));
       sprite.style.width = `${size}px`;
       sprite.style.height = `${size}px`;
-      sprite.style.left = `${cssLaneW * 0.5}px`;
+      sprite.style.left = `${(activeCol + 0.5) * cssLaneW}px`;
       sprite.style.top = `${cssH * 0.76}px`;
     }
   }
