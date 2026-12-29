@@ -12,6 +12,11 @@ window.CricketRender = (() => {
   playerImg.onload = () => { playerReady = true; };
   playerImg.src = './player.png';
 
+  const bowlerImg = new Image();
+  let bowlerReady = false;
+  bowlerImg.onload = () => { bowlerReady = true; };
+  bowlerImg.src = './bowler.png';
+
   const sparks = [];
   const callouts = [];
   const trail = [];
@@ -50,7 +55,7 @@ window.CricketRender = (() => {
     }
   }
 
-  function addCallout(text, color, yRatio = 0.34) {
+  function addCallout(text, color, yRatio = 0.3) {
     const w = canvas.clientWidth;
     const h = canvas.clientHeight;
     callouts.push({ text, color, x: w * 0.5, y: h * yRatio, life: 1 });
@@ -71,11 +76,12 @@ window.CricketRender = (() => {
 
     if (phase === 'FLYING' && lastPhase !== 'FLYING') {
       swingProgress = 1;
-      shake = 7;
-      flashAlpha = 0.38;
+      shake = 8;
+      flashAlpha = 0.42;
       trail.length = 0;
       firedMilestones.clear();
-      spawnBurst(w * 0.35, h * 0.72, '#fde047', 18, 3.6);
+      spawnBurst(w * 0.34, h * 0.72, '#fde047', 22, 4.0);
+      addCallout('CRACK!', '#fef08a', 0.52);
     }
 
     if (phase === 'FLYING') {
@@ -100,7 +106,7 @@ window.CricketRender = (() => {
 
     if (phase === 'CRASHED' && lastPhase !== 'CRASHED') {
       shake = 14;
-      flashAlpha = 0.5;
+      flashAlpha = 0.52;
       const last = trail[trail.length - 1] || { x: w * 0.82, y: h * 0.26 };
       spawnBurst(last.x, last.y, '#ef4444', 36, 5.2);
       spawnBurst(last.x, last.y, '#fbbf24', 20, 3.4);
@@ -137,7 +143,6 @@ window.CricketRender = (() => {
     const tilt = -0.05 + swing * 0.34;
 
     ctx.save();
-    // Ground contact shadow
     ctx.fillStyle = 'rgba(0,0,0,0.48)';
     ctx.beginPath();
     ctx.ellipse(x + 8, y - 4, 34, 8, 0, 0, Math.PI * 2);
@@ -146,6 +151,26 @@ window.CricketRender = (() => {
     ctx.translate(x, y + bob);
     ctx.rotate(tilt);
     ctx.drawImage(playerImg, -w * 0.45, -h * 0.9, w, h);
+    ctx.restore();
+  }
+
+  function drawBowlerSprite(x, y, phase, t) {
+    if (!bowlerReady) return;
+    const h = Math.min(134, canvas.clientHeight * 0.55);
+    const w = h * (bowlerImg.width / bowlerImg.height || 1);
+    const runShift =
+      phase === 'WAITING' ? Math.sin(t * 0.008) * 14 :
+      phase === 'FLYING' ? 16 : -8;
+    const strideBob = phase === 'WAITING' ? Math.abs(Math.sin(t * 0.014)) * 5 : 0;
+
+    ctx.save();
+    ctx.fillStyle = 'rgba(0,0,0,0.42)';
+    ctx.beginPath();
+    ctx.ellipse(x + runShift, y - 4, 24, 6, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.translate(x + runShift, y - strideBob);
+    ctx.drawImage(bowlerImg, -w * 0.5, -h * 0.9, w, h);
     ctx.restore();
   }
 
@@ -164,18 +189,13 @@ window.CricketRender = (() => {
     ctx.save();
     ctx.translate(sxOff, syOff);
 
-    // 1. Stadium Background (cover fit)
     if (stadiumReady) {
       const ir = stadiumImg.width / stadiumImg.height;
       const cr = w / h;
       let dw = w, dh = h, dx = 0, dy = 0;
-      if (ir > cr) {
-        dh = h; dw = h * ir; dx = (w - dw) * 0.5;
-      } else {
-        dw = w; dh = w / ir; dy = (h - dh) * 0.5;
-      }
+      if (ir > cr) { dh = h; dw = h * ir; dx = (w - dw) * 0.5; }
+      else { dw = w; dh = w / ir; dy = (h - dh) * 0.5; }
       ctx.drawImage(stadiumImg, dx, dy, dw, dh);
-      // Slight vignette for readability
       const vig = ctx.createRadialGradient(w * 0.5, h * 0.45, h * 0.15, w * 0.5, h * 0.5, w * 0.72);
       vig.addColorStop(0, 'rgba(0,0,0,0.08)');
       vig.addColorStop(1, 'rgba(2,6,23,0.58)');
@@ -190,22 +210,20 @@ window.CricketRender = (() => {
       ctx.fillRect(0, 0, w, h);
     }
 
-    // 2. Dynamic center glow behind multiplier
     const centerGlow = ctx.createRadialGradient(w * 0.5, h * 0.44, 6, w * 0.5, h * 0.44, h * 0.42);
     centerGlow.addColorStop(0, aura + '33');
     centerGlow.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = centerGlow;
     ctx.fillRect(0, 0, w, h);
 
-    // 3. Stumps & Player Sprite
     drawStumps(w * 0.14, h * 0.88, 20);
-    drawStumps(w * 0.84, h * 0.84, 18);
+    drawStumps(w * 0.86, h * 0.84, 18);
+    drawBowlerSprite(w * 0.72, h * 0.92, currentPhase, t);
     drawBatsmanSprite(w * 0.24, h * 0.96, swingProgress, currentPhase, t);
 
-    // 4. Ball position & 3-layer glowing comet trail
-    const prog = currentPhase === 'FLYING'
-      ? Math.min(1, (currentMult - 1) / 5)
-      : currentPhase === 'CRASHED' ? 1 : 0.12;
+    const prog =
+      currentPhase === 'FLYING' ? Math.min(1, (currentMult - 1) / 5) :
+      currentPhase === 'CRASHED' ? 1 : 0.12;
     const startX = w * 0.35;
     const startY = h * 0.72;
     const bx = w * (0.35 + prog * 0.49);
@@ -229,21 +247,20 @@ window.CricketRender = (() => {
     if (currentPhase !== 'WAITING') {
       ctx.save();
       ctx.lineCap = 'round';
-      // Outer neon glow
       ctx.strokeStyle = aura + '44';
       ctx.lineWidth = 14;
       ctx.beginPath();
       ctx.moveTo(startX, startY);
       ctx.quadraticCurveTo(w * 0.56, h * 0.18, bx, by);
       ctx.stroke();
-      // Mid trail
+
       ctx.strokeStyle = aura;
       ctx.lineWidth = 6;
       ctx.beginPath();
       ctx.moveTo(startX, startY);
       ctx.quadraticCurveTo(w * 0.56, h * 0.18, bx, by);
       ctx.stroke();
-      // White hot core
+
       ctx.strokeStyle = 'rgba(255,255,255,0.88)';
       ctx.lineWidth = 2;
       ctx.beginPath();
@@ -253,7 +270,6 @@ window.CricketRender = (() => {
       ctx.restore();
     }
 
-    // 5. Sparks
     for (let i = sparks.length - 1; i >= 0; i--) {
       const p = sparks[i];
       p.x += p.vx;
@@ -268,11 +284,9 @@ window.CricketRender = (() => {
     }
     ctx.globalAlpha = 1;
 
-    // 6. Spinning glowing cricket ball
     ballAngle += currentPhase === 'FLYING' ? 0.3 : 0.05;
     ctx.save();
     ctx.translate(bx, by);
-    // Ball halo
     const bh = ctx.createRadialGradient(0, 0, 6, 0, 0, 26);
     bh.addColorStop(0, aura + 'aa');
     bh.addColorStop(1, 'rgba(0,0,0,0)');
@@ -293,7 +307,6 @@ window.CricketRender = (() => {
     ctx.stroke();
     ctx.restore();
 
-    // 7. Floating Callouts (FOUR! / SIX! / OUT!)
     for (let i = callouts.length - 1; i >= 0; i--) {
       const c = callouts[i];
       c.y -= 0.75;
@@ -310,7 +323,6 @@ window.CricketRender = (() => {
       ctx.restore();
     }
 
-    // 8. Hit / Crash flash
     if (flashAlpha > 0) {
       ctx.fillStyle = currentPhase === 'CRASHED'
         ? `rgba(239,68,68,${flashAlpha})`
