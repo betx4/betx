@@ -1,5 +1,6 @@
 const express = require('express');
 const cors = require('cors');
+const createMineIslandRouter = require('./routes/mineIsland');
 
 const app = express();
 app.use(cors());
@@ -8,6 +9,54 @@ app.use(express.json());
 const PORT = process.env.PORT || 3000;
 const RTDB_BASE = 'https://betx-3bf7e-default-rtdb.asia-southeast1.firebasedatabase.app';
 const ADMIN_SECRET = process.env.BETX_ADMIN_SECRET || '';
+
+// --- Lightweight Firebase REST adapter for createMineIslandRouter(db) ---
+// Lets routes/mineIsland.js call db.ref(...).once/set/update/transaction
+// using your existing RTDB_BASE URL (no firebase-admin SDK needed).
+const db = {
+  ref(path) {
+    const cleanPath = String(path || '').replace(/^\/+|\/+$/g, '');
+    const url = `${RTDB_BASE}/${cleanPath}.json`;
+    return {
+      async once() {
+        const r = await fetch(url);
+        const val = r.ok ? await r.json() : null;
+        return { val: () => val };
+      },
+      async set(data) {
+        const r = await fetch(url, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(data)
+        });
+        if (!r.ok) throw new Error(`RTDB PUT failed: ${r.status}`);
+      },
+      async update(data) {
+        const r = await fetch(url, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(data)
+        });
+        if (!r.ok) throw new Error(`RTDB PATCH failed: ${r.status}`);
+      },
+      async transaction(updater) {
+        const curRes = await fetch(url);
+        const current = curRes.ok ? await curRes.json() : null;
+        const next = updater(current);
+        if (next === undefined) {
+          return { committed: false, snapshot: { val: () => current } };
+        }
+        const putRes = await fetch(url, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(next)
+        });
+        if (!putRes.ok) throw new Error(`RTDB transaction PUT failed: ${putRes.status}`);
+        return { committed: true, snapshot: { val: () => next } };
+      }
+    };
+  }
+};
 
 // --- Automatic Multiplayer Crash Engine (Aviator / CricketX) ---
 const crashState = {
@@ -210,6 +259,9 @@ app.post('/api/aviator/cashout', (req, res) => {
   broadcastCrashState();
   res.json({ ok: true, payout: entry.payout, mult: entry.cashoutMult });
 });
+
+// --- Mine Island Routes ---
+app.use('/api/mine-island', createMineIslandRouter(db));
 
 app.listen(PORT, () => {
   console.log(`BetX server running on port ${PORT}`);
