@@ -20,6 +20,8 @@ const DB_URL =
 const ADMIN_SECRET = process.env.ADMIN_SECRET || 'betx-admin-secret-change-me';
 
 let db = null;
+const memoryBalances = new Map();
+
 if (process.env.FIREBASE_SERVICE_ACCOUNT) {
   try {
     const serviceAccount = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT);
@@ -39,12 +41,12 @@ if (process.env.FIREBASE_SERVICE_ACCOUNT) {
 // Live Game Config (Controlled by Admin Panel)
 let config = {
   autoRun: true,
-  houseEdge: 0.03, // 3% default
-  bettingWindowMs: 5000, // 5 seconds between rounds
-  forcedCrashPoint: null, // Admin override for next round
+  houseEdge: 0.03,
+  bettingWindowMs: 5000,
+  forcedCrashPoint: null,
 };
 
-// Live Crash State
+// Live Crash / Aviator State
 let roundId = 1001;
 let state = {
   phase: 'WAITING', // WAITING | RUNNING | CRASHED | PAUSED
@@ -55,8 +57,7 @@ let state = {
   history: [],
 };
 
-// Active bets for the current round
-const activeBets = new Map(); // uid -> { amount, cashedOut, payout, autoCashout }
+const activeBets = new Map();
 let loopTimer = null;
 
 function generateCrashPoint() {
@@ -71,8 +72,23 @@ function generateCrashPoint() {
   return Math.max(1.0, Math.min(500.0, parseFloat(raw.toFixed(2))));
 }
 
+async function getBalance(uid) {
+  if (!db) {
+    if (!memoryBalances.has(uid)) memoryBalances.set(uid, 1000.0);
+    return memoryBalances.get(uid);
+  }
+  const snap = await db.ref(`users/${uid}/balance`).once('value');
+  return parseFloat((snap.val() || 0).toFixed(2));
+}
+
 async function updateBalance(uid, delta) {
-  if (!db) return null;
+  if (!db) {
+    const curr = await getBalance(uid);
+    const next = parseFloat((curr + delta).toFixed(2));
+    if (next < 0) return null;
+    memoryBalances.set(uid, next);
+    return next;
+  }
   const ref = db.ref(`users/${uid}/balance`);
   const tx = await ref.transaction((curr) => {
     const next = parseFloat(((curr || 0) + delta).toFixed(2));
@@ -153,33 +169,36 @@ app.get('/health', (req, res) => {
   res.json({ ok: true, phase: state.phase, roundId: state.roundId, autoRun: config.autoRun });
 });
 
-// Sync balance endpoint
+// Balance Sync endpoint
 app.get('/api/balance/:uid', async (req, res) => {
-  const { uid } = req.params;
-  if (!db) {
-    return res.json({ ok: true, balance: 100.0 });
-  }
-  const snap = await db.ref(`users/${uid}/balance`).once('value');
-  res.json({ ok: true, balance: parseFloat((snap.val() || 0).toFixed(2)) });
+  const balance = await getBalance(req.params.uid);
+  res.json({ ok: true, balance });
 });
 
 // Place Crash / Aviator bet
 app.post('/api/crash/bet', async (req, res) => {
   const { uid, amount, autoCashout } = req.body;
-  if (!uid || !amount || amount <= 0) return res.status(400).json({ error: 'Invalid bet' });
-  if (state.phase !== 'WAITING') return res.status(400).json({ error: 'Betting closed for this round' });
-  if (activeBets.has(uid)) return res.status(400).json({ error: 'Already bet this round' });
+  const stake = parseFloat(amount);
+  if (!uid || !Number.isFinite(stake) || stake <= 0) {
+    return res.status(400).json({ error: 'Invalid bet' });
+  }
+  if (state.phase !== 'WAITING') {
+    return res.status(400).json({ error: 'Betting closed for this round' });
+  }
+  if (activeBets.has(uid)) {
+    return res.status(400).json({ error: 'Already bet this round' });
+  }
 
-  const newBal = await updateBalance(uid, -parseFloat(amount));
-  if (db && newBal === null) return res.status(400).json({ error: 'Insufficient balance' });
+  const newBal = await updateBalance(uid, -stake);
+  if (newBal === null) return res.status(400).json({ error: 'Insufficient balance' });
 
   activeBets.set(uid, {
-    amount: parseFloat(amount),
+    amount: stake,
     autoCashout: autoCashout ? parseFloat(autoCashout) : null,
     cashedOut: false,
     payout: 0,
   });
-  io.emit('newBet', { uid: uid.slice(0, 6), amount: parseFloat(amount) });
+  io.emit('newBet', { uid: uid.slice(0, 6), amount: stake });
   res.json({ ok: true, balance: newBal });
 });
 
@@ -200,15 +219,18 @@ app.post('/api/crash/cashout', async (req, res) => {
 // Instant Dice Endpoint
 app.post('/api/dice/roll', async (req, res) => {
   const { uid, amount, target = 50, direction = 'over' } = req.body;
-  if (!uid || !amount || amount <= 0) return res.status(400).json({ error: 'Invalid bet' });
-  const newBal = await updateBalance(uid, -parseFloat(amount));
-  if (db && newBal === null) return res.status(400).json({ error: 'Insufficient balance' });
+  const stake = parseFloat(amount);
+  if (!uid || !Number.isFinite(stake) || stake <= 0) {
+    return res.status(400).json({ error: 'Invalid bet' });
+  }
+  const newBal = await updateBalance(uid, -stake);
+  if (newBal === null) return res.status(400).json({ error: 'Insufficient balance' });
 
   const roll = parseFloat(((crypto.randomBytes(4).readUInt32BE(0) / 0xffffffff) * 100).toFixed(2));
   const win = direction === 'over' ? roll > target : roll < target;
   const winChance = direction === 'over' ? 100 - target : target;
   const mult = parseFloat(((100 - config.houseEdge * 100) / Math.max(1, winChance)).toFixed(2));
-  const payout = win ? parseFloat((amount * mult).toFixed(2)) : 0;
+  const payout = win ? parseFloat((stake * mult).toFixed(2)) : 0;
 
   let finalBal = newBal;
   if (win) finalBal = await updateBalance(uid, payout);
@@ -231,7 +253,7 @@ app.post('/api/chicken/start', async (req, res) => {
   }
 
   const newBal = await updateBalance(uid, -stake);
-  if (db && newBal === null) return res.status(400).json({ error: 'Insufficient balance' });
+  if (newBal === null) return res.status(400).json({ error: 'Insufficient balance' });
 
   chickenRounds.set(uid, { bet: stake, lane: 0, multiplier: 1.0 });
   res.json({ ok: true, balance: newBal, lane: 0, multiplier: 1.0 });
@@ -280,7 +302,7 @@ app.post('/api/chicken/cashout', async (req, res) => {
   res.json({ outcome: 'win', lane: round.lane, multiplier: round.multiplier, payout, balance: newBal });
 });
 
-// Admin Middleware
+// Admin Auth Middleware
 function requireAdmin(req, res, next) {
   if (req.headers['x-admin-secret'] !== ADMIN_SECRET) {
     return res.status(403).json({ error: 'Invalid admin secret' });
@@ -316,12 +338,12 @@ app.post('/api/admin/balance', requireAdmin, async (req, res) => {
 app.use('/aviator', express.static(path.join(__dirname, 'games/aviator')));
 app.use('/chicken_road', express.static(path.join(__dirname, 'games/chicken_road')));
 
-// Serve static panels directly from Render too (prevents Cannot GET / or /admin.html)
+// Serve root panels
 app.use(express.static(__dirname));
 app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'index.html')));
 app.get('/admin', (req, res) => res.sendFile(path.join(__dirname, 'admin.html')));
 
-// Friendly 404 JSON fallback for unknown routes
+// Friendly 404 JSON fallback
 app.use((req, res) => {
   res.status(404).json({ error: `Route not found: ${req.method} ${req.originalUrl}` });
 });
