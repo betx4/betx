@@ -128,12 +128,12 @@
     .game-tile small { font-size: 11px; color: var(--muted); }
     .launcher-frame {
       width: 100%;
-      height: 78vh;
-      min-height: 560px;
+      height: 75vh;
+      min-height: 460px;
       max-height: 760px;
       border: 1px solid var(--line);
       border-radius: 12px;
-      background: #1e2330;
+      background: #0e0e14;
       display: block;
     }
 
@@ -231,7 +231,7 @@
       flex: 1 1 auto;
       display: flex;
       flex-direction: column;
-      min-height: 560px;
+      min-height: 460px;
     }
     .modal-bg.bottom .sheet { max-width: none; border-radius: 20px 20px 0 0; }
     .sheet-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
@@ -632,7 +632,7 @@
           <span>Live Casino Wagers</span>
         </div>
         <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-          <span class="live-sync-tag">● Live Sync</span>
+          <span class="live-sync-tag" id="apiSyncBadge">● Live Sync</span>
           <div class="wagers-tabs">
             <button class="wagers-tab active" id="wTabAll" type="button" onclick="setWagerTab('all')">All Bets</button>
             <button class="wagers-tab" id="wTabHigh" type="button" onclick="setWagerTab('high')">High Rollers</button>
@@ -876,6 +876,7 @@
     };
     const RTDB_BASE = FIREBASE_CONFIG.databaseURL.replace(/\/+$/, '');
     const RTDB_GAMES_URL = `${RTDB_BASE}/betx/games.json`;
+    const RENDER_API = 'https://betx-1aoe.onrender.com';
     const CHICKEN_ROAD_VER = '20261229_cr4';
 
     const ACCOUNTS_KEY = 'betx_accounts_v1';
@@ -903,6 +904,28 @@
       { title: 'Tower Rush', category: 'Games For You', players: 118, rtp: 96.0, url: './games/tower_rush/tower_rush.html' },
       { title: 'Plinko', category: 'Trending Games', players: 154, rtp: 97.5, url: './games/plinko/plinko.html' }
     ];
+
+    async function syncBalanceFromServer() {
+      const badge = document.getElementById('apiSyncBadge');
+      try {
+        const healthRes = await fetch(`${RENDER_API}/health`, { cache: 'no-store' });
+        if (healthRes.ok && badge) {
+          const h = await healthRes.json();
+          badge.textContent = `● API Live · R#${h.roundId}`;
+        }
+        if (!currentUser) return;
+        const res = await fetch(`${RENDER_API}/api/balance/${encodeURIComponent(currentUser)}`, {
+          cache: 'no-store'
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (Number.isFinite(Number(data.balance))) {
+          setUIbalance(Number(data.balance));
+        }
+      } catch (_) {
+        if (badge) badge.textContent = '● Local Sync';
+      }
+    }
 
     function slugifyGame(title) {
       return String(title || '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
@@ -1000,7 +1023,7 @@
     let pageMode = 'home';
     let categories = loadCategories();
     let activeCategory = categories[0] || 'All Games';
-    let currentUser = localStorage.getItem(SESSION_KEY) || '';
+    let currentUser = (localStorage.getItem(SESSION_KEY) || '').toLowerCase();
     let uiBalance = 0;
     let vaultBalance = loadVaultBalance();
     let userProfile = loadProfile();
@@ -1102,6 +1125,7 @@
       setUIbalance(0);
       if (msg) msg.textContent = '';
       closeAuthModal();
+      syncBalanceFromServer();
     }
 
     function handleSignIn(e) {
@@ -1123,6 +1147,7 @@
       setUIbalance(Number(acc.balance || 0));
       if (msg) msg.textContent = '';
       closeAuthModal();
+      syncBalanceFromServer();
     }
 
     function startDemoSession() {
@@ -1135,6 +1160,7 @@
       saveProfile();
       setUIbalance(10000);
       closeAuthModal();
+      syncBalanceFromServer();
     }
 
     function signOutUser() {
@@ -1621,7 +1647,7 @@
         renderMainView();
       }
       if (e.key === ACCOUNTS_KEY || e.key === SESSION_KEY || e.key === VAULT_KEY) {
-        currentUser = localStorage.getItem(SESSION_KEY) || '';
+        currentUser = (localStorage.getItem(SESSION_KEY) || '').toLowerCase();
         vaultBalance = loadVaultBalance();
         uiBalance = loadSessionBalance();
         document.getElementById('walletBalance').textContent = formatINR(uiBalance);
@@ -1642,6 +1668,8 @@
     initLiveWagers();
     syncGamesFromRTDB();
     startGamesStream();
+    syncBalanceFromServer();
+    setInterval(syncBalanceFromServer, 20000);
   </script>
 </body>
 </html>
