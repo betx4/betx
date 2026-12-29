@@ -895,7 +895,7 @@
     const RTDB_BASE = FIREBASE_CONFIG.databaseURL.replace(/\/+$/, '');
     const RTDB_GAMES_URL = `${RTDB_BASE}/betx/games.json`;
     const RENDER_API = 'https://betx-1aoe.onrender.com';
-    const CHICKEN_ROAD_VER = '20261229_cr7';
+    const CHICKEN_ROAD_VER = '20261229_cr8';
 
     const ACCOUNTS_KEY = 'betx_accounts_v1';
     const SESSION_KEY = 'betx_session_user_v1';
@@ -910,6 +910,7 @@
     const GAMES_CATALOG_KEY = 'betx_games_catalog_v1';
     const FEATURED_LOBBY_KEY = 'betx_featured_lobby_v1';
     const LAST_BAL_TS_KEY = 'betx_last_bal_ts_v1';
+    const ACTIVE_GAME_KEY = 'betx_active_game_v1';
     const USDT_INR_RATE = 88;
     const PRESETS = [200, 500, 1000, 5000];
     const GIFT_CODES = [{ code: 'NAVNEET CRIMINAL', amount: 50000 }];
@@ -996,6 +997,7 @@
       if (!Number.isFinite(Number(nextBalance))) return;
       const localTs = getLastBalanceTs(currentUser);
       if (remoteTs && localTs && remoteTs < localTs) return;
+      if (!remoteTs && localTs && Number(nextBalance) === 0 && uiBalance > 0) return;
 
       uiBalance = Math.max(0, Number(nextBalance));
       if (remoteTs) setLastBalanceTs(remoteTs, currentUser);
@@ -1479,13 +1481,15 @@
       `).join('') || '<p style="color:var(--muted);padding:20px 0;">No games match your filter.</p>';
     }
 
-    function launchGame(title) {
+    function launchGame(title, skipHistory = false) {
       const game = getUserGamesCatalog().find(g => g.title === title);
       if (!game) return;
       const rawUrl = resolveGameUrl(game);
       const isChicken = slugifyGame(game.title).includes('chicken') || rawUrl.includes('chicken_road');
       const ver = isChicken ? CHICKEN_ROAD_VER : Date.now();
       const launchUrl = rawUrl ? `${rawUrl}${rawUrl.includes('?') ? '&' : '?'}v=${ver}` : '';
+
+      try { sessionStorage.setItem(ACTIVE_GAME_KEY, game.title); } catch (_) {}
 
       document.getElementById('gameModalTitle').textContent = game.title;
       const body = document.getElementById('gameModalBody');
@@ -1508,10 +1512,11 @@
         `;
       }
       document.getElementById('gameModal').classList.add('open');
-      pushModalHistoryState();
+      if (!skipHistory) pushModalHistoryState();
     }
     function closeGameModal() {
       activeGameWindow = null;
+      try { sessionStorage.removeItem(ACTIVE_GAME_KEY); } catch (_) {}
       document.getElementById('gameModal').classList.remove('open');
       document.getElementById('gameModalBody').innerHTML = '';
     }
@@ -1563,14 +1568,14 @@
           const size = 160; const canvas = document.createElement('canvas'); canvas.width = size; canvas.height = size;
           const ctx = canvas.getContext('2d'); const minSide = Math.min(img.width, img.height);
           ctx.drawImage(img, (img.width - minSide) / 2, (img.height - minSide) / 2, minSide, minSide, 0, 0, size, size);
-          userProfile.photo = canvas.toDataURL('image/jpeg', 0.82); saveProfile(); openSheet('Profile');
+          userProfile.photo = canvas.toDataURL('image/jpeg', 0.82); saveProfile(); openSheet('Profile', true);
         };
         img.src = reader.result;
       };
       reader.readAsDataURL(file);
     }
-    function removePhoto() { userProfile.photo = ''; saveProfile(); openSheet('Profile'); }
-    function saveDisplayName() { const next = (document.getElementById('profileNameInput')?.value || '').trim(); if (!next) return; userProfile.name = next; saveProfile(); openSheet('Profile'); }
+    function removePhoto() { userProfile.photo = ''; saveProfile(); openSheet('Profile', true); }
+    function saveDisplayName() { const next = (document.getElementById('profileNameInput')?.value || '').trim(); if (!next) return; userProfile.name = next; saveProfile(); openSheet('Profile', true); }
     function renderProfileSheet(body) {
       const avatarHtml = userProfile.photo ? `<img src="${userProfile.photo}" alt="Profile photo" />` : getInitials(userProfile.name);
       body.innerHTML = `<div class="prof-card"><div class="prof-pic-wrap"><div class="prof-pic">${avatarHtml}</div></div><div class="prof-meta"><div class="prof-name">${escapeHtml(userProfile.name)}</div><div class="prof-email">${escapeHtml(userProfile.email)}</div></div></div><div class="prof-actions"><label class="mini-btn">Change Photo<input type="file" accept="image/*" hidden onchange="onPhotoSelected(this)" /></label>${userProfile.photo ? `<button class="mini-btn" type="button" onclick="removePhoto()">Remove Photo</button>` : ''}</div><label class="wg-label">Display Name</label><input class="field" id="profileNameInput" type="text" maxlength="32" value="${escapeHtml(userProfile.name)}" /><button class="btn btn-blue" type="button" onclick="saveDisplayName()">Save Name</button>`;
@@ -1875,6 +1880,14 @@
     startAccountStream();
     syncBalanceFromServer();
     setInterval(syncBalanceFromServer, 20000);
+
+    const savedGame = (() => {
+      try { return sessionStorage.getItem(ACTIVE_GAME_KEY) || ''; } catch (_) { return ''; }
+    })();
+    if (savedGame) {
+      const match = getUserGamesCatalog().find(g => g.title === savedGame);
+      if (match) launchGame(match.title, true);
+    }
   </script>
 </body>
 </html>
