@@ -64,7 +64,6 @@ const AviatorRender = (() => {
       const ctrlX = startX + (endX - startX) * 0.58;
       const ctrlY = startY - (startY - endY) * 0.18;
 
-      // Red gradient fill under curve
       ctx.beginPath();
       ctx.moveTo(startX, startY);
       ctx.quadraticCurveTo(ctrlX, ctrlY, endX, endY);
@@ -77,7 +76,6 @@ const AviatorRender = (() => {
       ctx.fillStyle = grad;
       ctx.fill();
 
-      // Glowing curve line
       ctx.beginPath();
       ctx.moveTo(startX, startY);
       ctx.quadraticCurveTo(ctrlX, ctrlY, endX, endY);
@@ -85,7 +83,6 @@ const AviatorRender = (() => {
       ctx.lineWidth = 4;
       ctx.stroke();
 
-      // Plane sprite
       const px = currentPhase === 'CRASHED' ? endX + 90 : endX;
       const py = currentPhase === 'CRASHED' ? endY - 70 : endY;
       if (planeImg.complete && planeImg.naturalWidth > 0) {
