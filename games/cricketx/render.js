@@ -2,21 +2,25 @@ window.CricketRender = (() => {
   const canvas = document.getElementById('cricketCanvas');
   const ctx = canvas.getContext('2d');
 
+  const stadiumImg = new Image();
+  let stadiumReady = false;
+  stadiumImg.onload = () => { stadiumReady = true; };
+  stadiumImg.src = './stadium.png';
+
   const playerImg = new Image();
   let playerReady = false;
   playerImg.onload = () => { playerReady = true; };
   playerImg.src = './player.png';
 
   const sparks = [];
-  const crowd = Array.from({ length: 90 }, (_, i) => ({
-    x: (i * 29) % 100,
-    y: 26 + ((i * 17) % 24),
-    hue: i % 3 === 0 ? '#fde047' : i % 2 === 0 ? '#93c5fd' : '#fca5a5',
-    ph: i * 0.6
-  }));
+  const callouts = [];
+  const trail = [];
+  const firedMilestones = new Set();
 
   let ballAngle = 0;
   let swingProgress = 0;
+  let shake = 0;
+  let flashAlpha = 0;
   let lastPhase = 'WAITING';
   let currentPhase = 'WAITING';
   let currentMult = 1.0;
@@ -31,28 +35,81 @@ window.CricketRender = (() => {
   window.addEventListener('resize', resize);
   resize();
 
-  function drawFloodlight(x, y, dir, pulse) {
-    ctx.save();
-    const beam = ctx.createLinearGradient(x, y, x + dir * 130, y + 170);
-    beam.addColorStop(0, `rgba(224,242,254,${0.28 + pulse * 0.1})`);
-    beam.addColorStop(1, 'rgba(224,242,254,0)');
-    ctx.fillStyle = beam;
-    ctx.beginPath();
-    ctx.moveTo(x, y);
-    ctx.lineTo(x + dir * 185, y + 190);
-    ctx.lineTo(x - dir * 20, y + 190);
-    ctx.closePath();
-    ctx.fill();
+  function spawnBurst(x, y, color, count = 26, speed = 4.2) {
+    for (let i = 0; i < count; i++) {
+      const a = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.25;
+      const v = 1.4 + Math.random() * speed;
+      sparks.push({
+        x, y,
+        vx: Math.cos(a) * v,
+        vy: Math.sin(a) * v,
+        size: 2 + Math.random() * 3.5,
+        color,
+        life: 1
+      });
+    }
+  }
 
-    ctx.fillStyle = '#1e293b';
-    ctx.fillRect(x - 16, y - 8, 32, 16);
-    ctx.fillStyle = '#f8fafc';
-    for (let r = 0; r < 2; r++) {
-      for (let c = 0; c < 4; c++) {
-        ctx.fillRect(x - 13 + c * 7, y - 5 + r * 6, 5, 4);
+  function addCallout(text, color, yRatio = 0.34) {
+    const w = canvas.clientWidth;
+    const h = canvas.clientHeight;
+    callouts.push({ text, color, x: w * 0.5, y: h * yRatio, life: 1 });
+  }
+
+  function getAuraColor(mult, phase) {
+    if (phase === 'CRASHED') return '#ef4444';
+    if (mult >= 10) return '#e879f9';
+    if (mult >= 5) return '#fbbf24';
+    if (mult >= 2) return '#4ade80';
+    return '#38bdf8';
+  }
+
+  function update(phase, mult) {
+    const m = Number(mult || 1);
+    const w = canvas.clientWidth;
+    const h = canvas.clientHeight;
+
+    if (phase === 'FLYING' && lastPhase !== 'FLYING') {
+      swingProgress = 1;
+      shake = 7;
+      flashAlpha = 0.38;
+      trail.length = 0;
+      firedMilestones.clear();
+      spawnBurst(w * 0.35, h * 0.72, '#fde047', 18, 3.6);
+    }
+
+    if (phase === 'FLYING') {
+      if (m >= 4 && !firedMilestones.has(4)) {
+        firedMilestones.add(4);
+        shake = Math.max(shake, 5);
+        addCallout('FOUR! 4.00x', '#4ade80', 0.28);
+      }
+      if (m >= 6 && !firedMilestones.has(6)) {
+        firedMilestones.add(6);
+        shake = Math.max(shake, 8);
+        flashAlpha = 0.28;
+        addCallout('SIX! 6.00x', '#fbbf24', 0.25);
+      }
+      if (m >= 10 && !firedMilestones.has(10)) {
+        firedMilestones.add(10);
+        shake = Math.max(shake, 10);
+        flashAlpha = 0.35;
+        addCallout('MEGA 10.00x!', '#e879f9', 0.24);
       }
     }
-    ctx.restore();
+
+    if (phase === 'CRASHED' && lastPhase !== 'CRASHED') {
+      shake = 14;
+      flashAlpha = 0.5;
+      const last = trail[trail.length - 1] || { x: w * 0.82, y: h * 0.26 };
+      spawnBurst(last.x, last.y, '#ef4444', 36, 5.2);
+      spawnBurst(last.x, last.y, '#fbbf24', 20, 3.4);
+      addCallout('OUT!', '#f87171', 0.26);
+    }
+
+    lastPhase = phase;
+    currentPhase = phase;
+    currentMult = m;
   }
 
   function drawStumps(x, y, h) {
@@ -72,186 +129,196 @@ window.CricketRender = (() => {
     ctx.stroke();
   }
 
-  function drawBatsmanFallback(x, y, swing) {
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.strokeStyle = '#f1f5f9';
-    ctx.lineWidth = 5;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(-4, -18);
-    ctx.lineTo(-9, 0);
-    ctx.moveTo(4, -18);
-    ctx.lineTo(8, 0);
-    ctx.stroke();
-    ctx.fillStyle = '#16a34a';
-    ctx.beginPath();
-    ctx.roundRect(-9, -36, 18, 20, 5);
-    ctx.fill();
-    ctx.fillStyle = '#15803d';
-    ctx.beginPath();
-    ctx.arc(0, -44, 7.5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.save();
-    ctx.translate(6, -28);
-    ctx.rotate(-1.25 + swing * 2.1);
-    ctx.fillStyle = '#d97706';
-    ctx.fillRect(-2, -32, 6, 30);
-    ctx.restore();
-    ctx.restore();
-  }
-
   function drawBatsmanSprite(x, y, swing, phase, t) {
-    if (!playerReady) {
-      drawBatsmanFallback(x + 12, y - 6, swing);
-      return;
-    }
-    const h = Math.min(138, canvas.clientHeight * 0.58);
+    if (!playerReady) return;
+    const h = Math.min(148, canvas.clientHeight * 0.62);
     const w = h * (playerImg.width / playerImg.height || 1);
-    const bob = phase === 'FLYING' ? Math.sin(t * 0.014) * 3 : 0;
-    const tilt = -0.06 + swing * 0.28;
+    const bob = phase === 'FLYING' ? Math.sin(t * 0.015) * 3 : Math.sin(t * 0.004) * 1.5;
+    const tilt = -0.05 + swing * 0.34;
 
     ctx.save();
+    // Ground contact shadow
+    ctx.fillStyle = 'rgba(0,0,0,0.48)';
+    ctx.beginPath();
+    ctx.ellipse(x + 8, y - 4, 34, 8, 0, 0, Math.PI * 2);
+    ctx.fill();
+
     ctx.translate(x, y + bob);
     ctx.rotate(tilt);
-    ctx.drawImage(playerImg, -w * 0.45, -h * 0.88, w, h);
+    ctx.drawImage(playerImg, -w * 0.45, -h * 0.9, w, h);
     ctx.restore();
-  }
-
-  function update(phase, mult) {
-    if (phase === 'FLYING' && lastPhase !== 'FLYING') {
-      swingProgress = 1;
-    }
-    if (phase === 'CRASHED' && lastPhase !== 'CRASHED') {
-      const w = canvas.clientWidth;
-      const h = canvas.clientHeight;
-      const bx = w * 0.82;
-      const by = h * 0.28;
-      for (let i = 0; i < 26; i++) {
-        const a = (Math.PI * 2 * i) / 26;
-        sparks.push({
-          x: bx,
-          y: by,
-          vx: Math.cos(a) * (2.2 + Math.random() * 3.4),
-          vy: Math.sin(a) * (2.2 + Math.random() * 3.4),
-          life: 1
-        });
-      }
-    }
-    lastPhase = phase;
-    currentPhase = phase;
-    currentMult = Number(mult || 1);
   }
 
   function draw(t) {
     const w = canvas.clientWidth;
     const h = canvas.clientHeight;
-    swingProgress = Math.max(0, swingProgress - 0.045);
+    const aura = getAuraColor(currentMult, currentPhase);
 
-    const sky = ctx.createLinearGradient(0, 0, 0, h);
-    sky.addColorStop(0, '#050a18');
-    sky.addColorStop(0.58, '#0f1f36');
-    sky.addColorStop(1, '#092416');
-    ctx.fillStyle = sky;
+    swingProgress = Math.max(0, swingProgress - 0.04);
+    shake = Math.max(0, shake * 0.88 - 0.15);
+    flashAlpha = Math.max(0, flashAlpha - 0.03);
+
+    const sxOff = (Math.random() - 0.5) * shake * 2;
+    const syOff = (Math.random() - 0.5) * shake * 2;
+
+    ctx.save();
+    ctx.translate(sxOff, syOff);
+
+    // 1. Stadium Background (cover fit)
+    if (stadiumReady) {
+      const ir = stadiumImg.width / stadiumImg.height;
+      const cr = w / h;
+      let dw = w, dh = h, dx = 0, dy = 0;
+      if (ir > cr) {
+        dh = h; dw = h * ir; dx = (w - dw) * 0.5;
+      } else {
+        dw = w; dh = w / ir; dy = (h - dh) * 0.5;
+      }
+      ctx.drawImage(stadiumImg, dx, dy, dw, dh);
+      // Slight vignette for readability
+      const vig = ctx.createRadialGradient(w * 0.5, h * 0.45, h * 0.15, w * 0.5, h * 0.5, w * 0.72);
+      vig.addColorStop(0, 'rgba(0,0,0,0.08)');
+      vig.addColorStop(1, 'rgba(2,6,23,0.58)');
+      ctx.fillStyle = vig;
+      ctx.fillRect(0, 0, w, h);
+    } else {
+      const sky = ctx.createLinearGradient(0, 0, 0, h);
+      sky.addColorStop(0, '#050a18');
+      sky.addColorStop(0.6, '#0f1f36');
+      sky.addColorStop(1, '#092416');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, w, h);
+    }
+
+    // 2. Dynamic center glow behind multiplier
+    const centerGlow = ctx.createRadialGradient(w * 0.5, h * 0.44, 6, w * 0.5, h * 0.44, h * 0.42);
+    centerGlow.addColorStop(0, aura + '33');
+    centerGlow.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = centerGlow;
     ctx.fillRect(0, 0, w, h);
 
-    // Stadium bowl & crowd
-    ctx.fillStyle = '#111827';
-    ctx.beginPath();
-    ctx.ellipse(w * 0.5, h * 0.62, w * 0.64, h * 0.34, 0, Math.PI, 0);
-    ctx.fill();
+    // 3. Stumps & Player Sprite
+    drawStumps(w * 0.14, h * 0.88, 20);
+    drawStumps(w * 0.84, h * 0.84, 18);
+    drawBatsmanSprite(w * 0.24, h * 0.96, swingProgress, currentPhase, t);
 
-    crowd.forEach(d => {
-      const a = 0.25 + 0.55 * Math.abs(Math.sin(t * 0.004 + d.ph));
-      ctx.globalAlpha = a;
-      ctx.fillStyle = d.hue;
-      ctx.fillRect((d.x / 100) * w, (d.y / 100) * h, 2.5, 2.5);
-    });
-    ctx.globalAlpha = 1;
+    // 4. Ball position & 3-layer glowing comet trail
+    const prog = currentPhase === 'FLYING'
+      ? Math.min(1, (currentMult - 1) / 5)
+      : currentPhase === 'CRASHED' ? 1 : 0.12;
+    const startX = w * 0.35;
+    const startY = h * 0.72;
+    const bx = w * (0.35 + prog * 0.49);
+    const by = h * (0.72 - Math.pow(prog, 0.72) * 0.52) + (currentPhase === 'FLYING' ? Math.sin(t * 0.013) * 5 : 0);
 
-    const pulse = Math.sin(t * 0.004);
-    drawFloodlight(w * 0.14, h * 0.2, 1, pulse);
-    drawFloodlight(w * 0.86, h * 0.2, -1, pulse);
-
-    // Turf & pitch
-    const turf = ctx.createLinearGradient(0, h * 0.58, 0, h);
-    turf.addColorStop(0, '#15803d');
-    turf.addColorStop(1, '#09381c');
-    ctx.fillStyle = turf;
-    ctx.beginPath();
-    ctx.ellipse(w * 0.5, h * 1.06, w * 0.72, h * 0.45, 0, Math.PI, 0);
-    ctx.fill();
-
-    ctx.fillStyle = '#c8aa72';
-    ctx.beginPath();
-    ctx.moveTo(w * 0.42, h * 0.72);
-    ctx.lineTo(w * 0.58, h * 0.72);
-    ctx.lineTo(w * 0.68, h);
-    ctx.lineTo(w * 0.32, h);
-    ctx.closePath();
-    ctx.fill();
-
-    drawStumps(w * 0.16, h * 0.86, 18);
-    drawStumps(w * 0.82, h * 0.82, 16);
-    drawBatsmanSprite(w * 0.24, h * 0.94, swingProgress, currentPhase, t);
-
-    // Ball trajectory
-    const prog =
-      currentPhase === 'FLYING'
-        ? Math.min(1, (currentMult - 1) / 4.5)
-        : currentPhase === 'CRASHED'
-          ? 1
-          : 0.12;
-    const sx = w * 0.36;
-    const sy = h * 0.72;
-    const bx = w * (0.36 + prog * 0.48);
-    const by = h * (0.72 - Math.pow(prog, 0.72) * 0.52) + (currentPhase === 'FLYING' ? Math.sin(t * 0.012) * 5 : 0);
-
-    if (currentPhase !== 'WAITING') {
-      const trailGrad = ctx.createLinearGradient(sx, sy, bx, by);
-      trailGrad.addColorStop(0, 'rgba(249,115,22,0.08)');
-      trailGrad.addColorStop(1, currentPhase === 'CRASHED' ? '#ef4444' : '#fbbf24');
-      ctx.strokeStyle = trailGrad;
-      ctx.lineWidth = 6;
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(sx, sy);
-      ctx.quadraticCurveTo(w * 0.56, h * 0.18, bx, by);
-      ctx.stroke();
-
-      if (currentPhase === 'FLYING' && Math.random() < 0.75) {
-        sparks.push({ x: bx, y: by, vx: -1.8 - Math.random() * 2.2, vy: (Math.random() - 0.5) * 2.4, life: 1 });
+    if (currentPhase === 'FLYING') {
+      trail.push({ x: bx, y: by });
+      if (trail.length > 36) trail.shift();
+      if (Math.random() < 0.85) {
+        sparks.push({
+          x: bx, y: by,
+          vx: -1.8 - Math.random() * 2.4,
+          vy: (Math.random() - 0.5) * 2.2,
+          size: 1.8 + Math.random() * 2.5,
+          color: Math.random() < 0.5 ? '#fde047' : aura,
+          life: 1
+        });
       }
     }
 
+    if (currentPhase !== 'WAITING') {
+      ctx.save();
+      ctx.lineCap = 'round';
+      // Outer neon glow
+      ctx.strokeStyle = aura + '44';
+      ctx.lineWidth = 14;
+      ctx.beginPath();
+      ctx.moveTo(startX, startY);
+      ctx.quadraticCurveTo(w * 0.56, h * 0.18, bx, by);
+      ctx.stroke();
+      // Mid trail
+      ctx.strokeStyle = aura;
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.moveTo(startX, startY);
+      ctx.quadraticCurveTo(w * 0.56, h * 0.18, bx, by);
+      ctx.stroke();
+      // White hot core
+      ctx.strokeStyle = 'rgba(255,255,255,0.88)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(startX, startY);
+      ctx.quadraticCurveTo(w * 0.56, h * 0.18, bx, by);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 5. Sparks
     for (let i = sparks.length - 1; i >= 0; i--) {
       const p = sparks[i];
       p.x += p.vx;
       p.y += p.vy;
-      p.life -= 0.04;
+      p.life -= 0.038;
       if (p.life <= 0) { sparks.splice(i, 1); continue; }
-      ctx.fillStyle = `rgba(251,191,36,${p.life})`;
+      ctx.globalAlpha = p.life;
+      ctx.fillStyle = p.color;
       ctx.beginPath();
-      ctx.arc(p.x, p.y, 3 * p.life + 1, 0, Math.PI * 2);
+      ctx.arc(p.x, p.y, p.size * p.life, 0, Math.PI * 2);
       ctx.fill();
     }
+    ctx.globalAlpha = 1;
 
-    // Spinning cricket ball
-    ballAngle += currentPhase === 'FLYING' ? 0.28 : 0.05;
+    // 6. Spinning glowing cricket ball
+    ballAngle += currentPhase === 'FLYING' ? 0.3 : 0.05;
     ctx.save();
     ctx.translate(bx, by);
+    // Ball halo
+    const bh = ctx.createRadialGradient(0, 0, 6, 0, 0, 26);
+    bh.addColorStop(0, aura + 'aa');
+    bh.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = bh;
+    ctx.beginPath();
+    ctx.arc(0, 0, 26, 0, Math.PI * 2);
+    ctx.fill();
+
     ctx.rotate(ballAngle);
     ctx.fillStyle = '#dc2626';
     ctx.beginPath();
-    ctx.arc(0, 0, 13, 0, Math.PI * 2);
+    ctx.arc(0, 0, 13.5, 0, Math.PI * 2);
     ctx.fill();
     ctx.strokeStyle = '#fef08a';
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.arc(0, 0, 10, -0.7, 0.7);
+    ctx.arc(0, 0, 10, -0.75, 0.75);
     ctx.stroke();
     ctx.restore();
 
+    // 7. Floating Callouts (FOUR! / SIX! / OUT!)
+    for (let i = callouts.length - 1; i >= 0; i--) {
+      const c = callouts[i];
+      c.y -= 0.75;
+      c.life -= 0.018;
+      if (c.life <= 0) { callouts.splice(i, 1); continue; }
+      ctx.save();
+      ctx.globalAlpha = c.life;
+      ctx.font = '900 22px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#000';
+      ctx.fillText(c.text, c.x + 2, c.y + 2);
+      ctx.fillStyle = c.color;
+      ctx.fillText(c.text, c.x, c.y);
+      ctx.restore();
+    }
+
+    // 8. Hit / Crash flash
+    if (flashAlpha > 0) {
+      ctx.fillStyle = currentPhase === 'CRASHED'
+        ? `rgba(239,68,68,${flashAlpha})`
+        : `rgba(255,255,255,${flashAlpha})`;
+      ctx.fillRect(-20, -20, w + 40, h + 40);
+    }
+
+    ctx.restore();
     requestAnimationFrame(draw);
   }
   requestAnimationFrame(draw);
