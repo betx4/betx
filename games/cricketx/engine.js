@@ -1,470 +1,320 @@
-(() => {
-  const STORAGE_KEY = 'betx_cricketx_state_v1';
-  const canvas = document.getElementById('cxCanvas');
-  const balanceEl = document.getElementById('cxBalance');
-  const historyEl = document.getElementById('cxHistory');
-  const multEl = document.getElementById('cxMult');
-  const statusEl = document.getElementById('cxStatus');
-  const dockGrid = document.getElementById('cxDockGrid');
+const API_BASE = 'https://betx-1aoe.onrender.com';
+const STORAGE_KEY = 'betx_cricketx_bal_v1';
 
-  function makeSlot(id, defaultStake, defaultTarget) {
-    return {
-      id,
-      mode: 'manual',
-      stake: defaultStake,
-      autoTarget: defaultTarget,
-      autoCollect: true,
-      queued: false,
-      activeBet: 0,
-      cashedOut: false,
-      payout: 0
-    };
+let balance = Number(localStorage.getItem(STORAGE_KEY) || 9600);
+let currentUser = 'Guest';
+let useLiveStream = false;
+let feedTab = 'all';
+let eventSource = null;
+let lastCountdown = -1;
+
+const state = {
+  roundId: 1001,
+  phase: 'FLYING',
+  multiplier: 1.63,
+  countdown: 5,
+  crashAt: 3.4,
+  history: [1.69, 3.11, 9.83, 1.14, 2.45, 1.02, 4.88, 12.4, 1.55],
+  myBets: [],
+  liveBets: []
+};
+
+const slots = [
+  { id: 0, mode: 'bet', stake: 100, autoCash: false, target: 2.0, queued: false, active: true, cashed: false, winMult: 0 },
+  { id: 1, mode: 'auto', stake: 200, autoCash: true, target: 2.0, queued: false, active: false, cashed: false, winMult: 0 }
+];
+
+const BOT_NAMES = ['virat_45', 'crick_fan', 'rahul_99', 'bet_king', 'rohit_hit', 'sky_360'];
+
+function fmtINR(n) {
+  return '₹' + Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(() => el.classList.remove('show'), 1800);
+}
+
+function syncBalanceUI() {
+  localStorage.setItem(STORAGE_KEY, String(balance.toFixed(2)));
+  document.getElementById('balPill').textContent = fmtINR(balance);
+}
+
+function pushDelta(delta, phase, stake, mult) {
+  balance = Math.max(0, Number((balance + delta).toFixed(2)));
+  syncBalanceUI();
+  window.parent.postMessage({
+    type: 'BETX_WALLET_DELTA',
+    eventId: `cx_${Date.now()}_${Math.random()}`,
+    game: 'CricketX',
+    delta,
+    phase,
+    bet: stake,
+    mult
+  }, '*');
+}
+
+window.addEventListener('message', (e) => {
+  if (e.data?.type === 'BETX_WALLET_SYNC') {
+    balance = Number(e.data.balance ?? balance);
+    currentUser = e.data.user || 'Guest';
+    syncBalanceUI();
   }
+});
+window.parent.postMessage({ type: 'BETX_REQUEST_WALLET_SYNC' }, '*');
 
-  const state = {
-    balance: 0,
-    phase: 'IDLE', // IDLE | IN_PLAY | BUSTED
-    mult: 1.0,
-    crashAt: 1.0,
-    cashoutPoint: null,
-    history: [1.42, 2.85, 1.15, 4.10, 1.64],
-    slots: [
-      makeSlot('A', 100, 1.8),
-      makeSlot('B', 100, 3.0)
-    ]
-  };
+function ctaClass(s) {
+  if (s.active && !s.cashed && state.phase === 'FLYING') return 'cashout';
+  if (s.queued || (s.active && state.phase === 'WAITING')) return 'queued';
+  return '';
+}
 
-  let rafId = null;
-  let startTime = 0;
-  let resetTimer = null;
-
-  function loadSaved() {
-    try {
-      const raw = sessionStorage.getItem(STORAGE_KEY);
-      if (!raw) return;
-      const saved = JSON.parse(raw);
-      if (Array.isArray(saved.history) && saved.history.length) {
-        state.history = saved.history.slice(0, 15);
-      }
-      if (Array.isArray(saved.slots) && saved.slots.length === 2) {
-        saved.slots.forEach((s, idx) => {
-          state.slots[idx].mode = s.mode === 'auto' ? 'auto' : 'manual';
-          state.slots[idx].stake = Math.max(10, Number(s.stake) || 100);
-          state.slots[idx].autoTarget = Math.max(1.1, Number(s.autoTarget) || 2.0);
-          state.slots[idx].autoCollect = Boolean(s.autoCollect);
-        });
-      }
-    } catch (_) {}
+function ctaLabel(s) {
+  if (s.active && !s.cashed && state.phase === 'FLYING') {
+    return `<span>CASH OUT</span><small>${fmtINR(s.stake * state.multiplier)}</small>`;
   }
-
-  function savePrefs() {
-    try {
-      sessionStorage.setItem(STORAGE_KEY, JSON.stringify({
-        history: state.history.slice(0, 15),
-        slots: state.slots.map((s) => ({
-          mode: s.mode,
-          stake: s.stake,
-          autoTarget: s.autoTarget,
-          autoCollect: s.autoCollect
-        }))
-      }));
-    } catch (_) {}
+  if (s.queued || (s.active && state.phase === 'WAITING')) {
+    return `<span>CANCEL</span><small>Queued for ${fmtINR(s.stake)}</small>`;
   }
+  return `<span>BET</span><small>${state.phase === 'FLYING' ? 'Next Round' : fmtINR(s.stake)}</small>`;
+}
 
-  function fmtINR(n) {
-    return '₹' + Number(n || 0).toLocaleString('en-IN', {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2
-    });
-  }
-
-  function sendDelta(delta, phase, slotId, bet, mult) {
-    window.parent?.postMessage({
-      type: 'BETX_WALLET_DELTA',
-      game: 'BetX CricketX',
-      slot: slotId,
-      delta,
-      bet,
-      mult,
-      phase,
-      eventId: `cx_${slotId}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`
-    }, '*');
-  }
-
-  function sampleCrashPoint() {
-    const r = Math.random();
-    if (r < 0.03) return 1.0;
-    return Math.min(25, Number((0.97 / (1 - r * 0.96)).toFixed(2)));
-  }
-
-  function drawCurve() {
-    if (!canvas) return;
-    const rect = canvas.getBoundingClientRect();
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const w = Math.max(1, Math.floor(rect.width * dpr));
-    const h = Math.max(1, Math.floor(rect.height * dpr));
-    if (canvas.width !== w || canvas.height !== h) {
-      canvas.width = w;
-      canvas.height = h;
-    }
-
-    const ctx = canvas.getContext('2d');
-    ctx.clearRect(0, 0, w, h);
-
-    const originX = w * 0.08;
-    const originY = h * 0.86;
-    const spanX = w * 0.82;
-    const spanY = h * 0.68;
-
-    // Subtle baseline grid
-    ctx.strokeStyle = 'rgba(148, 163, 184, 0.12)';
-    ctx.lineWidth = 1 * dpr;
-    for (let i = 1; i <= 4; i++) {
-      const gy = originY - (spanY / 4) * i;
-      ctx.beginPath();
-      ctx.moveTo(originX, gy);
-      ctx.lineTo(w, gy);
-      ctx.stroke();
-    }
-
-    const progress = Math.min(1, Math.max(0, (state.mult - 1) / 5.5));
-    const steps = 40;
-    const pts = [];
-    for (let i = 0; i <= steps; i++) {
-      const t = (i / steps) * progress;
-      pts.push({
-        x: originX + t * spanX,
-        y: originY - Math.pow(t, 0.72) * spanY
-      });
-    }
-
-    const anyWin = state.slots.some((s) => s.cashedOut);
-    const stroke = state.phase === 'BUSTED' ? '#ef4444' : (anyWin ? '#eab308' : '#22c55e');
-    const fill = state.phase === 'BUSTED'
-      ? 'rgba(239, 68, 68, 0.18)'
-      : (anyWin ? 'rgba(234, 179, 8, 0.14)' : 'rgba(34, 197, 94, 0.18)');
-
-    if (pts.length > 1) {
-      ctx.beginPath();
-      ctx.moveTo(pts[0].x, originY);
-      for (const p of pts) ctx.lineTo(p.x, p.y);
-      ctx.lineTo(pts[pts.length - 1].x, originY);
-      ctx.closePath();
-      ctx.fillStyle = fill;
-      ctx.fill();
-
-      ctx.beginPath();
-      ctx.moveTo(pts[0].x, pts[0].y);
-      for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
-      ctx.strokeStyle = stroke;
-      ctx.lineWidth = 4 * dpr;
-      ctx.lineCap = 'round';
-      ctx.stroke();
-    }
-
-    const tip = pts[pts.length - 1] || { x: originX, y: originY };
-    ctx.beginPath();
-    ctx.arc(tip.x, tip.y, 9 * dpr, 0, Math.PI * 2);
-    ctx.fillStyle = state.phase === 'BUSTED' ? '#ef4444' : '#dc2626';
-    ctx.fill();
-    ctx.lineWidth = 2.5 * dpr;
-    ctx.strokeStyle = '#ffffff';
-    ctx.stroke();
-
-    if (state.cashoutPoint) {
-      const tCash = Math.min(1, Math.max(0, (state.cashoutPoint.mult - 1) / 5.5));
-      const cx = originX + tCash * spanX;
-      const cy = originY - Math.pow(tCash, 0.72) * spanY;
-      ctx.fillStyle = '#eab308';
-      ctx.beginPath();
-      ctx.roundRect(cx - 26 * dpr, cy - 26 * dpr, 52 * dpr, 18 * dpr, 6 * dpr);
-      ctx.fill();
-      ctx.fillStyle = '#140f02';
-      ctx.font = `900 ${10 * dpr}px system-ui,sans-serif`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(`${state.cashoutPoint.mult.toFixed(2)}x`, cx, cy - 17 * dpr);
-    }
-  }
-
-  function renderHistory() {
-    historyEl.innerHTML = state.history
-      .slice(0, 12)
-      .map((m) => `<span class="cx-pill ${m >= 2 ? 'hi' : ''}">${Number(m).toFixed(2)}x</span>`)
-      .join('');
-  }
-
-  function buildDock() {
-    dockGrid.innerHTML = state.slots.map((slot, idx) => `
-      <div class="cx-card" data-slot="${idx}">
-        <div class="cx-card-top">
-          <div class="cx-tabs">
-            <button type="button" class="${slot.mode === 'manual' ? 'active' : ''}" data-mode="manual">Manual</button>
-            <button type="button" class="${slot.mode === 'auto' ? 'active' : ''}" data-mode="auto">Auto</button>
-          </div>
-          <label class="cx-auto-collect">
-            <input type="checkbox" class="js-auto-collect" ${slot.autoCollect ? 'checked' : ''} />
-            <span>Auto</span>
-            <input type="number" class="js-target" min="1.1" max="50" step="0.1" value="${slot.autoTarget}" />
-          </label>
-        </div>
-        <div class="cx-bet-row">
-          <div class="cx-stake-col">
-            <div class="cx-stake-box">
-              <button type="button" data-op="half">½</button>
-              <input type="number" class="js-stake" min="10" step="10" value="${slot.stake}" inputmode="numeric" />
-              <button type="button" data-op="dbl">2×</button>
-            </div>
-            <div class="cx-chips">
-              <button type="button" data-amt="100">100</button>
-              <button type="button" data-amt="200">200</button>
-              <button type="button" data-amt="500">500</button>
-              <button type="button" data-amt="1000">1000</button>
-            </div>
-          </div>
-          <button type="button" class="cx-cta bet js-cta">BET ${slot.id}</button>
+function renderPanels() {
+  document.getElementById('panels').innerHTML = slots.map((s) => `
+    <div class="bet-card">
+      <div class="tabs">
+        <button class="tab-btn ${s.mode === 'bet' ? 'active' : ''}" onclick="setMode(${s.id}, 'bet')">BET</button>
+        <button class="tab-btn ${s.mode === 'auto' ? 'active' : ''}" onclick="setMode(${s.id}, 'auto')">AUTO</button>
+      </div>
+      <div class="auto-row ${s.mode === 'auto' ? 'show' : ''}">
+        <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+          <input type="checkbox" ${s.autoCash ? 'checked' : ''} onchange="toggleAutoCash(${s.id}, this.checked)" />
+          <span>Auto Cash Out</span>
+        </label>
+        <div class="auto-ctrl">
+          <input class="auto-num" type="number" step="0.01" min="1.01" value="${(s.target || 2).toFixed(2)}" ${s.autoCash ? '' : 'disabled'} onchange="setTarget(${s.id}, this.value)" />
+          <button class="preset" style="padding:4px 8px;" onclick="toggleAutoCash(${s.id}, false)">Off</button>
         </div>
       </div>
-    `).join('');
+      <div class="bet-grid">
+        <div class="stake-col">
+          <div class="stepper">
+            <button onclick="stepStake(${s.id}, -10)">-</button>
+            <input type="number" min="1" value="${s.stake}" onchange="setStake(${s.id}, this.value)" />
+            <button onclick="stepStake(${s.id}, 10)">+</button>
+          </div>
+          <div class="presets">
+            ${[100, 200, 500, 1000].map(v => `<button class="preset" onclick="setStake(${s.id}, ${v})">${v}</button>`).join('')}
+          </div>
+        </div>
+        <button class="cta ${ctaClass(s)}" onclick="onSlotAction(${s.id})">${ctaLabel(s)}</button>
+      </div>
+    </div>
+  `).join('');
+}
 
-    dockGrid.querySelectorAll('.cx-card').forEach((card) => {
-      const idx = Number(card.dataset.slot);
-      const slot = state.slots[idx];
-      const stakeInput = card.querySelector('.js-stake');
-      const targetInput = card.querySelector('.js-target');
-      const autoCb = card.querySelector('.js-auto-collect');
-      const cta = card.querySelector('.js-cta');
+function setMode(id, mode) { CricketAudio.click(); slots[id].mode = mode; renderPanels(); }
+function stepStake(id, d) { CricketAudio.click(); slots[id].stake = Math.max(1, slots[id].stake + d); renderPanels(); }
+function setStake(id, v) { slots[id].stake = Math.max(1, Number(v) || 100); renderPanels(); }
+function toggleAutoCash(id, on) {
+  CricketAudio.click();
+  slots[id].autoCash = Boolean(on);
+  slots[id].target = on ? Math.max(1.01, slots[id].target || 2.0) : 0;
+  renderPanels();
+}
+function setTarget(id, v) {
+  const n = Number(v);
+  if (!Number.isFinite(n) || n <= 0) { slots[id].autoCash = false; slots[id].target = 0; }
+  else { slots[id].autoCash = true; slots[id].target = Math.max(1.01, Number(n.toFixed(2))); }
+  renderPanels();
+}
 
-      card.querySelectorAll('.cx-tabs button').forEach((btn) => {
-        btn.onclick = () => {
-          slot.mode = btn.dataset.mode;
-          if (slot.mode === 'auto' && state.phase === 'IDLE' && !slot.queued && slot.activeBet === 0) {
-            queueSlot(slot);
-          }
-          savePrefs();
-          renderUI();
-        };
-      });
+function cashOutSlot(id, mult) {
+  const s = slots[id];
+  if (!s.active || s.cashed || state.phase !== 'FLYING') return;
+  const win = Number((s.stake * mult).toFixed(2));
+  s.cashed = true;
+  s.active = false;
+  s.winMult = mult;
+  CricketAudio.cashout();
+  pushDelta(win, 'cash_out', s.stake, mult);
+  state.myBets.unshift({ user: currentUser, bet: s.stake, mult, win });
+  showToast(`Cashed out ${fmtINR(win)} @ ${mult.toFixed(2)}x`);
+  renderFeed();
+  renderPanels();
+}
 
-      stakeInput.onchange = () => {
-        slot.stake = Math.max(10, Number(stakeInput.value) || 100);
-        stakeInput.value = String(slot.stake);
-        savePrefs();
-      };
-
-      targetInput.onchange = () => {
-        slot.autoTarget = Math.min(50, Math.max(1.1, Number(targetInput.value) || 2.0));
-        targetInput.value = String(slot.autoTarget);
-        savePrefs();
-      };
-
-      autoCb.onchange = () => {
-        slot.autoCollect = autoCb.checked;
-        savePrefs();
-      };
-
-      card.querySelector('[data-op="half"]').onclick = () => {
-        slot.stake = Math.max(10, Math.floor(slot.stake / 2));
-        stakeInput.value = String(slot.stake);
-        savePrefs();
-      };
-
-      card.querySelector('[data-op="dbl"]').onclick = () => {
-        slot.stake = Math.max(10, slot.stake * 2);
-        stakeInput.value = String(slot.stake);
-        savePrefs();
-      };
-
-      card.querySelectorAll('.cx-chips button').forEach((chip) => {
-        chip.onclick = () => {
-          slot.stake = Number(chip.dataset.amt) || 100;
-          stakeInput.value = String(slot.stake);
-          savePrefs();
-        };
-      });
-
-      cta.onclick = () => onSlotAction(slot);
-    });
+function onSlotAction(id) {
+  CricketAudio.click();
+  const s = slots[id];
+  if (s.active && !s.cashed && state.phase === 'FLYING') { cashOutSlot(id, state.multiplier); return; }
+  if (s.queued) { s.queued = false; renderPanels(); return; }
+  if (s.active && state.phase === 'WAITING') { s.active = false; pushDelta(s.stake, 'refund', s.stake, 0); renderPanels(); return; }
+  if (balance < s.stake) { showToast('Insufficient balance'); return; }
+  if (state.phase === 'WAITING') {
+    s.active = true;
+    s.cashed = false;
+    s.winMult = 0;
+    pushDelta(-s.stake, 'bet', s.stake, 0);
+    showToast(`Bet placed: ${fmtINR(s.stake)}`);
+  } else {
+    s.queued = true;
+    showToast('Queued for next round');
   }
+  renderPanels();
+}
 
-  function queueSlot(slot) {
-    if (slot.queued || slot.activeBet > 0) return;
-    if (slot.stake > state.balance) {
-      statusEl.textContent = `Insufficient balance for Bet ${slot.id}`;
-      return;
-    }
-    slot.queued = true;
-    state.balance = Number((state.balance - slot.stake).toFixed(2));
-    sendDelta(-slot.stake, 'bet', slot.id, slot.stake, 1.0);
-    if (state.phase === 'IDLE') {
-      launchRound();
-    } else {
-      renderUI();
-    }
-  }
+function seedLiveBets() {
+  const stakes = [500, 200, 1000, 150, 100, 300];
+  state.liveBets = BOT_NAMES.map((user, i) => {
+    const cashedNow = i !== 2 && (state.phase === 'CRASHED' || Math.random() < 0.65);
+    const mult = cashedNow ? Number((1.2 + Math.min(state.multiplier, 1.4 + i * 0.35)).toFixed(2)) : null;
+    return { user, bet: stakes[i], mult, win: mult ? Number((stakes[i] * mult).toFixed(2)) : 0 };
+  });
+}
 
-  function cancelSlot(slot) {
-    if (!slot.queued || state.phase === 'IN_PLAY') return;
-    slot.queued = false;
-    state.balance = Number((state.balance + slot.stake).toFixed(2));
-    sendDelta(slot.stake, 'refund', slot.id, slot.stake, 1.0);
-    renderUI();
-  }
+function renderHistory() {
+  document.getElementById('histBar').innerHTML = state.history.slice(0, 18).map(m => {
+    const cls = m >= 10 ? 'high' : (m >= 2 ? 'mid' : '');
+    return `<span class="h-pill ${cls}">${Number(m).toFixed(2)}x</span>`;
+  }).join('');
+}
 
-  function cashOutSlot(slot) {
-    if (state.phase !== 'IN_PLAY' || slot.activeBet <= 0 || slot.cashedOut) return;
-    slot.cashedOut = true;
-    slot.payout = Number((slot.activeBet * state.mult).toFixed(2));
-    state.balance = Number((state.balance + slot.payout).toFixed(2));
-    state.cashoutPoint = { mult: state.mult };
-    sendDelta(slot.payout, 'cash_out', slot.id, slot.activeBet, state.mult);
-    statusEl.textContent = `Bet ${slot.id} cashed out ${fmtINR(slot.payout)} @ ${state.mult.toFixed(2)}x`;
-    renderUI();
-  }
+function renderFeed() {
+  const rows = feedTab === 'mine' ? state.myBets
+    : feedTab === 'top' ? [...state.liveBets].sort((a, b) => (b.win || 0) - (a.win || 0))
+    : state.liveBets;
+  document.getElementById('feedBody').innerHTML = rows.length
+    ? rows.slice(0, 6).map(r => `
+        <tr>
+          <td>${r.user}</td>
+          <td class="r">${fmtINR(r.bet)}</td>
+          <td class="r">${r.mult ? r.mult.toFixed(2) + 'x' : '<span class="live-tag">IN PLAY</span>'}</td>
+          <td class="r ${r.win > 0 ? 'win' : ''}">${r.win > 0 ? fmtINR(r.win) : '--'}</td>
+        </tr>
+      `).join('')
+    : '<tr><td colspan="4" class="r" style="text-align:center;color:var(--muted);">No records yet</td></tr>';
+}
 
-  function onSlotAction(slot) {
-    if (state.phase === 'IN_PLAY' && slot.activeBet > 0 && !slot.cashedOut) {
-      cashOutSlot(slot);
-      return;
-    }
-    if (slot.queued && state.phase !== 'IN_PLAY') {
-      cancelSlot(slot);
-      return;
-    }
-    if (!slot.queued && slot.activeBet === 0) {
-      queueSlot(slot);
-    }
-  }
+function switchFeed(tab) {
+  feedTab = tab;
+  document.querySelectorAll('.feed-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  renderFeed();
+}
 
-  function launchRound() {
-    if (!state.slots.some((s) => s.queued) || state.phase === 'IN_PLAY') return;
-    clearTimeout(resetTimer);
-    cancelAnimationFrame(rafId);
+function syncHud() {
+  document.getElementById('roundBadge').textContent = `R#${state.roundId}`;
+  const phaseEl = document.getElementById('phaseBadge');
+  const multEl = document.getElementById('multVal');
+  const lblEl = document.getElementById('multLbl');
+  phaseEl.className = 'badge ' + (state.phase === 'FLYING' ? 'live' : state.phase === 'CRASHED' ? 'boom' : '');
+  phaseEl.textContent = state.phase === 'FLYING' ? 'IN PLAY' : state.phase === 'CRASHED' ? 'BOUNDARY HIT' : 'WAITING';
+  multEl.className = 'mult-val' + (state.phase === 'CRASHED' ? ' boom' : '');
+  multEl.textContent = `${Number(state.multiplier).toFixed(2)}x`;
+  lblEl.textContent = state.phase === 'WAITING' ? `NEXT INNINGS IN ${state.countdown}S` : state.phase === 'CRASHED' ? 'WICKET / OUT' : 'CURRENT MULTIPLIER';
+}
 
-    state.slots.forEach((s) => {
-      s.activeBet = s.queued ? s.stake : 0;
-      s.queued = false;
-      s.cashedOut = false;
-      s.payout = 0;
-    });
-
-    state.phase = 'IN_PLAY';
-    state.mult = 1.0;
-    state.crashAt = sampleCrashPoint();
-    state.cashoutPoint = null;
-    startTime = performance.now();
-    renderUI();
-    rafId = requestAnimationFrame(tick);
-  }
-
-  function tick(now) {
-    if (state.phase !== 'IN_PLAY') return;
-    const elapsed = (now - startTime) / 1000;
-    state.mult = Number((1 + Math.pow(elapsed * 0.55, 1.35)).toFixed(2));
-
-    state.slots.forEach((slot) => {
-      if (slot.activeBet > 0 && !slot.cashedOut && slot.autoCollect && state.mult >= slot.autoTarget) {
-        cashOutSlot(slot);
+function startSimLoop() {
+  let phaseStart = performance.now() - 2600;
+  seedLiveBets();
+  setInterval(() => {
+    if (useLiveStream) return;
+    const now = performance.now();
+    if (state.phase === 'WAITING') {
+      const left = Math.max(0, 5 - Math.floor((now - phaseStart) / 1000));
+      state.countdown = left;
+      if (left !== lastCountdown && left > 0) {
+        lastCountdown = left;
+        CricketAudio.countdown(left);
       }
-    });
-
-    if (state.mult >= state.crashAt) {
-      state.phase = 'BUSTED';
-      state.mult = state.crashAt;
-      state.history.unshift(state.crashAt);
-      savePrefs();
-      renderHistory();
-
-      state.slots.forEach((slot) => {
-        if (slot.activeBet > 0 && !slot.cashedOut) {
-          sendDelta(0, 'burned', slot.id, slot.activeBet, 0);
-        }
-      });
-
-      statusEl.textContent = `Ball burst at ${state.crashAt.toFixed(2)}x`;
-      renderUI();
-
-      resetTimer = setTimeout(() => {
-        state.phase = 'IDLE';
-        state.mult = 1.0;
-        state.cashoutPoint = null;
-        state.slots.forEach((slot) => {
-          slot.activeBet = 0;
-          slot.cashedOut = false;
-          slot.payout = 0;
-          if (slot.mode === 'auto' && slot.stake <= state.balance) {
-            slot.queued = true;
-            state.balance = Number((state.balance - slot.stake).toFixed(2));
-            sendDelta(-slot.stake, 'bet', slot.id, slot.stake, 1.0);
+      if (left === 0) {
+        state.phase = 'FLYING';
+        phaseStart = now;
+        state.multiplier = 1.0;
+        state.crashAt = Number((1.35 + Math.pow(Math.random(), 2.2) * 8.5).toFixed(2));
+        CricketAudio.takeoff();
+        seedLiveBets();
+        slots.forEach(s => {
+          s.cashed = false;
+          s.winMult = 0;
+          if (s.queued && balance >= s.stake) {
+            s.queued = false;
+            s.active = true;
+            pushDelta(-s.stake, 'bet', s.stake, 0);
           }
         });
-        statusEl.textContent = 'Ready for next shot';
-        renderUI();
-        if (state.slots.some((s) => s.queued)) {
-          launchRound();
-        }
-      }, 1700);
-      return;
-    }
-
-    statusEl.textContent = 'Ball flying — cash out before burst!';
-    renderUI();
-    rafId = requestAnimationFrame(tick);
-  }
-
-  function renderUI() {
-    balanceEl.textContent = fmtINR(state.balance);
-    multEl.textContent = `${state.mult.toFixed(2)}x`;
-    const anyWin = state.slots.some((s) => s.cashedOut);
-    multEl.className = 'cx-mult' + (state.phase === 'BUSTED' ? ' bust' : (anyWin ? ' win' : ''));
-
-    dockGrid.querySelectorAll('.cx-card').forEach((card) => {
-      const idx = Number(card.dataset.slot);
-      const slot = state.slots[idx];
-      const cta = card.querySelector('.js-cta');
-
-      cta.className = 'cx-cta js-cta';
-      if (state.phase === 'IN_PLAY' && slot.activeBet > 0) {
-        if (slot.cashedOut) {
-          cta.classList.add('done');
-          cta.disabled = true;
-          cta.innerHTML = `<span>WON</span><small>${fmtINR(slot.payout)}</small>`;
-        } else {
-          cta.classList.add('cashout');
-          cta.disabled = state.mult <= 1.02;
-          cta.innerHTML = `<span>CASH OUT</span><small>${fmtINR(slot.activeBet * state.mult)}</small>`;
-        }
-      } else if (slot.queued) {
-        cta.classList.add('queued');
-        cta.disabled = state.phase === 'IN_PLAY';
-        cta.innerHTML = `<span>CANCEL</span><small>${fmtINR(slot.stake)}</small>`;
-      } else {
-        cta.classList.add('bet');
-        cta.disabled = false;
-        cta.innerHTML = `<span>BET ${slot.id}</span><small>${fmtINR(slot.stake)}</small>`;
       }
-    });
-
-    drawCurve();
-  }
-
-  document.getElementById('cxCloseBtn').onclick = () => {
-    if (typeof window.parent?.closeGameModal === 'function') window.parent.closeGameModal();
-  };
-
-  window.addEventListener('message', (e) => {
-    const d = e.data || {};
-    const anyPending = state.slots.some((s) => s.queued || s.activeBet > 0);
-    if (d.type === 'BETX_WALLET_SYNC' && Number.isFinite(Number(d.balance)) && state.phase !== 'IN_PLAY' && !anyPending) {
-      state.balance = Math.max(0, Number(d.balance));
-      renderUI();
+    } else if (state.phase === 'FLYING') {
+      state.multiplier = Number(Math.pow(1.13, ((now - phaseStart) / 1000) * 1.65).toFixed(2));
+      slots.forEach(s => {
+        if (s.active && !s.cashed && s.autoCash && s.target >= 1.01 && state.multiplier >= s.target) {
+          cashOutSlot(s.id, s.target);
+        }
+      });
+      if (state.multiplier >= state.crashAt) {
+        state.multiplier = state.crashAt;
+        state.phase = 'CRASHED';
+        phaseStart = now;
+        CricketAudio.crash();
+        state.history.unshift(state.crashAt);
+        seedLiveBets();
+        slots.forEach(s => {
+          if (s.active && !s.cashed) {
+            state.myBets.unshift({ user: currentUser, bet: s.stake, mult: 0, win: 0 });
+            s.active = false;
+          }
+        });
+        renderHistory();
+      }
+    } else if (now - phaseStart > 2400) {
+      state.phase = 'WAITING';
+      state.roundId += 1;
+      phaseStart = now;
+      state.multiplier = 1.0;
+      lastCountdown = -1;
     }
-  });
+    CricketRender.update(state.phase, state.multiplier);
+    renderFeed();
+    syncHud();
+    renderPanels();
+  }, 120);
+}
 
-  window.addEventListener('resize', renderUI);
-  loadSaved();
-  renderHistory();
-  buildDock();
-  renderUI();
-  window.parent?.postMessage({ type: 'BETX_REQUEST_WALLET_SYNC' }, '*');
-})();
+function toggleSimMode() {
+  useLiveStream = !useLiveStream;
+  document.getElementById('modeBadge').textContent = useLiveStream ? 'LIVE SSE' : 'DEMO LOOP';
+  if (eventSource) { eventSource.close(); eventSource = null; }
+  if (useLiveStream) {
+    eventSource = new EventSource(`${API_BASE}/api/cricketx/stream`);
+    eventSource.onmessage = (ev) => {
+      Object.assign(state, JSON.parse(ev.data));
+      CricketRender.update(state.phase, state.multiplier);
+      slots.forEach(s => {
+        if (state.phase === 'FLYING' && s.active && !s.cashed && s.autoCash && state.multiplier >= s.target) {
+          cashOutSlot(s.id, s.target);
+        }
+      });
+      syncHud();
+      renderHistory();
+      renderFeed();
+      renderPanels();
+    };
+    eventSource.onerror = () => {
+      useLiveStream = false;
+      document.getElementById('modeBadge').textContent = 'DEMO LOOP';
+      showToast('Stream offline — using local demo loop');
+    };
+  }
+}
+
+syncBalanceUI();
+renderHistory();
+seedLiveBets();
+renderFeed();
+renderPanels();
+syncHud();
+CricketRender.update(state.phase, state.multiplier);
+startSimLoop();
