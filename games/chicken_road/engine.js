@@ -35,12 +35,12 @@
 
   function renderUI() {
     balancePill.textContent = fmtINR(state.balance);
-    playBtn.disabled = state.active;
+    playBtn.disabled = false;
     cashoutBtn.disabled = !state.active || state.step === 0;
     cashoutBtn.innerHTML = (state.active && state.step > 0)
       ? `<span>CASH OUT</span><small style="font-size:13px;font-weight:800;">${fmtINR(state.bet * state.mult)}</small>`
       : '<span>CASH OUT</span>';
-    playBtn.innerHTML = state.active ? '<span>IN ROUND</span>' : '<span>GO</span>';
+    playBtn.innerHTML = state.active ? '<span>NEXT</span>' : '<span>GO</span>';
     window.CR_RENDER?.drawRoad(canvas, state);
   }
 
@@ -130,7 +130,7 @@
     };
   });
 
-  playBtn.onclick = startRound;
+  playBtn.onclick = () => (state.active ? advanceLane() : startRound());
   cashoutBtn.onclick = cashOut;
   canvas.onclick = advanceLane;
 
