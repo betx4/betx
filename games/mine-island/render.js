@@ -1,10 +1,11 @@
-/* BetX Mine Island — Canvas Renderer */
+/* BetX Mine Island — Canvas Renderer (Reference Diagonal Curve) */
 window.MineIslandRenderer = (() => {
   let canvas, ctx, width = 0, height = 0;
   let assets = {};
   let time = 0;
   let cameraY = 0;
   let targetCameraY = 0;
+  let stateStep = 0;
 
   let kang = { x: 0, y: 0, fromX: 0, fromY: 0, toX: 0, toY: 0, hopT: 1, falling: false, fallVy: 0 };
   let particles = [];
@@ -12,36 +13,53 @@ window.MineIslandRenderer = (() => {
 
   const MULTIPLIERS = [1.1, 1.2, 1.5, 2, 3, 5, 10, 20, 50, 100];
 
+  function drawImageFit(img, dx, dy, dw, dh) {
+    if (!img) return;
+    const iw = img.naturalWidth || img.width || dw;
+    const ih = img.naturalHeight || img.height || dh;
+    if (!iw || !ih) {
+      ctx.drawImage(img, dx, dy, dw, dh);
+      return;
+    }
+    const scale = Math.min(dw / iw, dh / ih);
+    const w = iw * scale;
+    const h = ih * scale;
+    ctx.drawImage(img, dx + (dw - w) / 2, dy + (dh - h) / 2, w, h);
+  }
+
   function getStonePos(stepIndex) {
-    // 0 = beach start, 1..10 = diagonal climbing stones matching reference screenshot
+    // 0 = beach start, 1..10 = curving right-to-upper-left arc like reference
     if (stepIndex === 0) {
-      return { x: width * 0.28, y: height * 0.72, scale: 1 };
+      return { x: width * 0.34, y: height * 0.77, scale: 1 };
     }
     const i = stepIndex - 1;
-    const progress = i / (MULTIPLIERS.length - 1);
-    const x = width * (0.56 + Math.sin(progress * 1.45) * 0.14 - progress * 0.24);
-    const y = height * 0.62 - i * (height * 0.068);
-    const scale = 1 - progress * 0.42;
-    return { x, y, scale };
+    const t = i / (MULTIPLIERS.length - 1);
+    // Slight outward bulge around 1.1x-1.5x, then curving smoothly up-left to 100x
+    const arcX = 0.64 - Math.pow(t, 1.15) * 0.34 + Math.sin(t * Math.PI) * 0.08;
+    const startY = height * 0.66;
+    const endY = height * 0.24;
+    const y = startY - (startY - endY) * Math.pow(t, 0.88);
+    const scale = 1.02 - t * 0.64;
+    return { x: width * arcX, y, scale };
   }
 
   function resize() {
     if (!canvas) return;
     const rect = canvas.parentElement.getBoundingClientRect();
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    width = rect.width;
-    height = rect.height;
+    width = Math.max(320, rect.width);
+    height = Math.max(460, rect.height);
     canvas.width = Math.max(1, Math.floor(width * dpr));
     canvas.height = Math.max(1, Math.floor(height * dpr));
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const p = getStonePos(stateStep);
     kang.x = p.x;
     kang.y = p.y;
+    targetCameraY = 0;
+    cameraY = 0;
   }
 
-  let stateStep = 0;
-
-  function spawnSplash(x, y, color = "#a8f0ff") {
+  function spawnSplash(x, y, color = '#a8f0ff') {
     for (let i = 0; i < 16; i++) {
       const ang = Math.random() * Math.PI * 2;
       const spd = 1.5 + Math.random() * 4.5;
@@ -64,119 +82,105 @@ window.MineIslandRenderer = (() => {
     ctx.clearRect(0, 0, width, height);
 
     // Sky
-    const skyGrad = ctx.createLinearGradient(0, 0, 0, height * 0.42);
-    skyGrad.addColorStop(0, "#24a9f0");
-    skyGrad.addColorStop(1, "#72defa");
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, height * 0.45);
+    skyGrad.addColorStop(0, '#49b8f5');
+    skyGrad.addColorStop(1, '#bcecff');
     ctx.fillStyle = skyGrad;
-    ctx.fillRect(0, 0, width, height * 0.44);
+    ctx.fillRect(0, 0, width, height * 0.48);
 
-    // Distant tropical mountains
-    ctx.fillStyle = "#5fb7bf";
+    // Distant tropical hills
+    ctx.fillStyle = '#4c8fa6';
     ctx.beginPath();
-    ctx.moveTo(0, height * 0.36);
-    ctx.quadraticCurveTo(width * 0.22, height * 0.19, width * 0.45, height * 0.34);
-    ctx.quadraticCurveTo(width * 0.72, height * 0.22, width, height * 0.35);
-    ctx.lineTo(width, height * 0.42);
-    ctx.lineTo(0, height * 0.42);
+    ctx.moveTo(0, height * 0.40);
+    ctx.quadraticCurveTo(width * 0.22, height * 0.26, width * 0.45, height * 0.39);
+    ctx.quadraticCurveTo(width * 0.72, height * 0.30, width, height * 0.41);
+    ctx.lineTo(width, height * 0.46);
+    ctx.lineTo(0, height * 0.46);
     ctx.closePath();
     ctx.fill();
 
     // Ocean
-    const seaGrad = ctx.createLinearGradient(0, height * 0.35, 0, height * 0.78);
-    seaGrad.addColorStop(0, "#00b4e6");
-    seaGrad.addColorStop(1, "#008cc7");
+    const seaGrad = ctx.createLinearGradient(0, height * 0.39, 0, height * 0.80);
+    seaGrad.addColorStop(0, '#18b6ea');
+    seaGrad.addColorStop(1, '#0c88c4');
     ctx.fillStyle = seaGrad;
-    ctx.fillRect(0, height * 0.35, width, height * 0.46);
+    ctx.fillRect(0, height * 0.39, width, height * 0.42);
 
-    // Gentle ocean wave lines
-    ctx.strokeStyle = "rgba(255,255,255,0.28)";
-    ctx.lineWidth = 2;
-    for (let w = 0; w < 6; w++) {
-      const wy = height * (0.40 + w * 0.06);
-      const offset = Math.sin(time * 1.4 + w) * 14;
-      ctx.beginPath();
-      ctx.moveTo(offset - 20, wy);
-      ctx.quadraticCurveTo(width * 0.5, wy + Math.cos(time + w) * 6, width + offset + 20, wy);
-      ctx.stroke();
-    }
-
-    // Floating TNT barrels
+    // Floating TNT barrels along left/mid sea (not blocking the upper stone arc)
     const barrels = [
-      { x: width * 0.28, y: height * 0.54, s: 0.58, phase: 0 },
-      { x: width * 0.50, y: height * 0.49, s: 0.44, phase: 1.8 },
-      { x: width * 0.17, y: height * 0.44, s: 0.38, phase: 3.1 },
+      { x: width * 0.34, y: height * 0.56, s: 1.05, phase: 0 },
+      { x: width * 0.16, y: height * 0.48, s: 0.72, phase: 1.7 },
+      { x: width * 0.47, y: height * 0.47, s: 0.62, phase: 2.9 },
+      { x: width * 0.33, y: height * 0.41, s: 0.42, phase: 3.8 },
     ];
     for (const b of barrels) {
       const bob = Math.sin(time * 2.1 + b.phase) * 4;
-      if (assets.barrel) {
-        const bw = 72 * b.s;
-        ctx.drawImage(assets.barrel, b.x - bw / 2, b.y + bob - bw / 2 + cameraY * 0.25, bw, bw);
-      }
+      const bw = Math.min(82, width * 0.2) * b.s;
+      drawImageFit(assets.barrel, b.x - bw / 2, b.y + bob - bw / 2, bw, bw);
     }
 
     // Sandy beach foreground
-    ctx.fillStyle = "#f7d574";
+    ctx.fillStyle = '#f4d37a';
     ctx.beginPath();
-    ctx.moveTo(0, height * 0.72);
-    ctx.quadraticCurveTo(width * 0.38, height * 0.68, width, height * 0.76);
+    ctx.moveTo(0, height * 0.73);
+    ctx.quadraticCurveTo(width * 0.45, height * 0.69, width, height * 0.77);
     ctx.lineTo(width, height);
     ctx.lineTo(0, height);
     ctx.closePath();
     ctx.fill();
 
-    // Surfboard + toucan on left beach
-    if (assets.surfboard) {
-      ctx.drawImage(assets.surfboard, width * 0.01, height * 0.48, 66, 148);
-    }
+    // Surfboard on left beach
+    const sbW = Math.min(72, width * 0.17);
+    const sbH = sbW * 2.5;
+    drawImageFit(assets.surfboard, width * 0.01, height * 0.77 - sbH * 0.72, sbW, sbH);
 
-    // Draw floating island stones (back to front)
+    // Draw stones from top (100x) down to bottom (1.1x)
     for (let i = MULTIPLIERS.length - 1; i >= 0; i--) {
       const stepNum = i + 1;
       const p = getStonePos(stepNum);
       const sy = p.y + cameraY;
-      const sw = 128 * p.scale;
-      const sh = 68 * p.scale;
-      const bob = Math.sin(time * 2 + i * 0.8) * 2.5;
+      const sw = Math.min(168, width * 0.39) * p.scale;
+      const sh = sw * 0.56;
+      const bob = Math.sin(time * 2 + i * 0.75) * 2.2;
       const isCracked = stepNum === crackedStep;
       const img = isCracked ? assets.crackedStone : assets.stone;
 
-      if (img) {
-        ctx.drawImage(img, p.x - sw / 2, sy + bob - sh / 2, sw, sh);
-      }
+      drawImageFit(img, p.x - sw / 2, sy + bob - sh / 2, sw, sh);
 
-      // Multiplier label above stone
+      // Multiplier label positioned up-left / beside each stone like reference
+      const fontSize = Math.max(12, Math.round(30 * p.scale + 4));
+      const lx = p.x - sw * 0.12;
+      const ly = sy + bob - sh * 0.52;
       ctx.save();
-      ctx.font = `900 ${Math.round(28 * p.scale + 4)}px system-ui, sans-serif`;
-      ctx.textAlign = "center";
-      ctx.textBaseline = "bottom";
-      ctx.lineWidth = 4;
-      ctx.strokeStyle = stepNum <= currentStep ? "#0b7d3b" : "#0b5e94";
-      ctx.strokeText(`${MULTIPLIERS[i]}x`, p.x, sy + bob - sh * 0.12);
-      ctx.fillStyle = stepNum === currentStep ? "#a8ffcb" : "#ffffff";
-      ctx.fillText(`${MULTIPLIERS[i]}x`, p.x, sy + bob - sh * 0.12);
+      ctx.font = `900 ${fontSize}px system-ui, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'bottom';
+      ctx.lineWidth = Math.max(3, fontSize * 0.18);
+      ctx.strokeStyle = stepNum <= currentStep ? '#0d6b38' : '#0a4f7a';
+      ctx.strokeText(`${MULTIPLIERS[i]}x`, lx, ly);
+      ctx.fillStyle = stepNum === currentStep ? '#b9ffcf' : '#ffffff';
+      ctx.fillText(`${MULTIPLIERS[i]}x`, lx, ly);
       ctx.restore();
     }
 
-    // Update kangaroo physics
+    // Kangaroo physics
     if (kang.falling) {
       kang.fallVy += 0.45;
       kang.y += kang.fallVy;
     } else if (kang.hopT < 1) {
       kang.hopT = Math.min(1, kang.hopT + 0.085);
       const t = kang.hopT;
-      const arc = Math.sin(t * Math.PI) * 58;
+      const arc = Math.sin(t * Math.PI) * 46;
       kang.x = kang.fromX + (kang.toX - kang.fromX) * t;
       kang.y = kang.fromY + (kang.toY - kang.fromY) * t - arc;
     }
 
-    // Draw kangaroo
-    if (assets.kangaroo) {
-      const p = getStonePos(stateStep);
-      const kw = 88 * (p.scale * 0.85 + 0.15);
-      ctx.drawImage(assets.kangaroo, kang.x - kw / 2, kang.y + cameraY - kw * 0.82, kw, kw);
-    }
+    // Kangaroo sprite
+    const p = getStonePos(stateStep);
+    const kw = Math.min(110, width * 0.25) * (stateStep === 0 ? 1 : (p.scale * 0.72 + 0.28));
+    drawImageFit(assets.kangaroo, kang.x - kw / 2, kang.y + cameraY - kw * 0.92, kw, kw);
 
-    // Update & draw particles
+    // Particles
     for (let i = particles.length - 1; i >= 0; i--) {
       const pt = particles[i];
       pt.x += pt.vx;
@@ -201,10 +205,10 @@ window.MineIslandRenderer = (() => {
   return {
     async init(canvasEl) {
       canvas = canvasEl;
-      ctx = canvas.getContext("2d");
+      ctx = canvas.getContext('2d');
       assets = await window.MINE_ISLAND_ASSETS.loadAll();
       resize();
-      window.addEventListener("resize", resize);
+      window.addEventListener('resize', resize);
       requestAnimationFrame(() => drawScene(0, true));
     },
     resetToBeach() {
@@ -227,17 +231,17 @@ window.MineIslandRenderer = (() => {
       kang.toX = to.x;
       kang.toY = to.y;
       kang.hopT = turbo ? 0.65 : 0;
-      targetCameraY = Math.max(0, (stepIndex - 3) * (height * 0.045));
+      targetCameraY = Math.max(0, (stepIndex - 6) * (height * 0.03));
 
       if (!isSafe) {
         crackedStep = stepIndex;
         setTimeout(() => {
           kang.falling = true;
           kang.fallVy = -3;
-          spawnSplash(to.x, to.y, "#9beeff");
+          spawnSplash(to.x, to.y, '#9beeff');
         }, turbo ? 90 : 280);
       } else {
-        setTimeout(() => spawnSplash(to.x, to.y, "#ffe57f"), turbo ? 80 : 240);
+        setTimeout(() => spawnSplash(to.x, to.y, '#ffe57f'), turbo ? 80 : 240);
       }
     },
     MULTIPLIERS,
