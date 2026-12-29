@@ -1,130 +1,145 @@
-export function formatINR(n) {
-  return '₹' + Number(n || 0).toLocaleString('en-IN', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2
-  });
-}
+const DEFAULT_POSES = {
+  idle: './chicken.png',
+  hop: './chicken-hop.png',
+  run: './chicken-run.png',
+  burned: './chicken-burned.png',
+  win: './chicken-win.png'
+};
 
 export class ChickenRenderer {
-  constructor(refs) {
-    this.trackEl = refs.trackEl;
-    this.chickenEl = refs.chickenEl;
-    this.spriteEl = refs.spriteEl || refs.chickenEl?.querySelector('img') || null;
-    this.hudLaneEl = refs.hudLaneEl;
-    this.hudMultEl = refs.hudMultEl;
-    this.hudRiskEl = refs.hudRiskEl;
-    this.hudRtpEl = refs.hudRtpEl;
-    this.balPillEl = refs.balPillEl;
-    this.cashBtnEl = refs.cashBtnEl;
-    this.goBtnEl = refs.goBtnEl;
-    this.stakeInputEl = refs.stakeInputEl;
-    this._renderedCount = 0;
-    this._poseTimer = null;
-    this._poses = {
-      idle: './chicken.png',
-      hop: './chicken-hop.png',
-      run: './chicken-run.png',
-      burned: './chicken-burned.png',
-      win: './chicken-win.png'
-    };
+  constructor(refs, { fmt, poses = DEFAULT_POSES } = {}) {
+    this.refs = refs;
+    this.fmt = fmt || ((n) => `₹${Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
+    this.poses = { ...DEFAULT_POSES, ...poses };
+    this.loadedPoses = new Set(['idle']);
+    this.renderedDiff = '';
+    this._animTimer = null;
+
+    Object.entries(this.poses).forEach(([key, src]) => {
+      const img = new Image();
+      img.onload = () => this.loadedPoses.add(key);
+      img.src = src;
+    });
   }
 
-  setPose(pose, holdMs = 0) {
-    window.clearTimeout(this._poseTimer);
-    if (this.spriteEl && this._poses[pose]) {
-      this.spriteEl.src = this._poses[pose];
-    }
-    if (holdMs > 0) {
-      this._poseTimer = window.setTimeout(() => {
-        if (this.spriteEl) this.spriteEl.src = this._poses.idle;
-      }, holdMs);
-    }
+  setPose(pose) {
+    const { spriteEl } = this.refs;
+    if (!spriteEl) return;
+    spriteEl.src = this.loadedPoses.has(pose) ? this.poses[pose] : this.poses.idle;
   }
 
-  _ensureLanes(engine) {
-    const count = engine.mults.length;
-    if (this._renderedCount === count && this.trackEl.children.length === count) return;
-
-    this.trackEl.innerHTML = '';
-    for (let i = 0; i < count; i++) {
-      const laneEl = document.createElement('div');
-      laneEl.className = 'lane';
-      laneEl.dataset.lane = String(i + 1);
-      laneEl.innerHTML = `
-        <div class="spotlight"></div>
-        <div class="medallion">${engine.mults[i].toFixed(2)}x</div>
-        <div class="grate"></div>
-      `;
-      this.trackEl.appendChild(laneEl);
-    }
-    this._renderedCount = count;
+  animateChicken(name) {
+    const { chickenEl } = this.refs;
+    if (!chickenEl) return;
+    chickenEl.classList.remove('hop', 'win');
+    void chickenEl.offsetWidth;
+    chickenEl.classList.add(name);
+    clearTimeout(this._animTimer);
+    this._animTimer = setTimeout(() => chickenEl.classList.remove(name), 600);
   }
 
-  render(engine) {
-    this._ensureLanes(engine);
+  buildTrack(engine) {
+    const { trackEl } = this.refs;
+    const mults = engine.mults || [];
+    const total = mults.length;
 
-    const total = engine.mults.length;
-    this.hudLaneEl.textContent = `Lane: ${engine.lane} / ${total}`;
-    this.hudMultEl.textContent = `Mult: ${engine.currentMult.toFixed(2)}x`;
-    this.hudRiskEl.textContent = `Risk: ${engine.config.risk}`;
-    this.hudRtpEl.textContent = engine.config.rtp;
-    this.balPillEl.textContent = formatINR(engine.balance);
+    trackEl.innerHTML = `
+      <div class="start-bay"><div class="tunnel-arch"></div></div>
+      ${mults.map((m, i) => `
+        <div class="lane${i === total - 1 ? ' golden' : ''}" data-lane="${i + 1}">
+          <div class="medallion">${Number(m).toFixed(2)}x</div>
+          <div class="grate"></div>
+        </div>
+      `).join('')}
+    `;
+    this.renderedDiff = engine.diff;
+  }
 
-    if (document.activeElement !== this.stakeInputEl) {
-      this.stakeInputEl.value = String(engine.stake);
-    }
-    this.stakeInputEl.disabled = engine.active;
+  render(engine, ui) {
+    const {
+      trackEl, chickenEl, hudLaneEl, hudMultEl, hudRiskEl, balPillEl,
+      stakeInputEl, diffSelectEl, ctaRowEl, resetBtnEl, cashBtnEl, goBtnEl
+    } = this.refs;
 
-    const canCash = engine.active && engine.lane > 0;
-    this.cashBtnEl.disabled = !canCash;
-    this.cashBtnEl.textContent = canCash
-      ? `CASH OUT ${formatINR(engine.currentPayout)}`
-      : 'CASH OUT';
-    this.goBtnEl.textContent = engine.active ? 'HOP' : 'GO';
+    if (this.renderedDiff !== engine.diff) this.buildTrack(engine);
 
-    const laneEls = Array.from(this.trackEl.children);
-    laneEls.forEach((el, idx) => {
-      const laneNum = idx + 1;
-      const state = engine.laneStates[idx];
-      el.classList.toggle('current', engine.active && engine.lane === laneNum);
-      el.classList.toggle('cleared', state === 'safe' && engine.lane !== laneNum);
-      el.classList.toggle('burned', state === 'burned');
-      el.classList.toggle('golden', idx === total - 1);
+    const total = (engine.mults || []).length;
+    const lane = (ui.active || ui.burned) ? ui.lane : Number(engine.lane || 0);
+    const mult = (lane <= 0 || ui.burned) ? 1 : Number(ui.active ? ui.mult : engine.currentMult);
+    const payout = Number(ui.active ? ui.payout : engine.currentPayout);
+    const active = Boolean(ui.active || engine.active);
+
+    const states = (ui.laneStates && ui.laneStates.length) ? ui.laneStates : (engine.laneStates || []);
+    trackEl.querySelectorAll('.lane').forEach((el, i) => {
+      const num = i + 1;
+      const st = states[i];
+      el.classList.toggle('current', active && lane === num);
+      el.classList.toggle('cleared', st === 'safe' && lane !== num);
+      el.classList.toggle('burned', st === 'burned');
     });
 
-    this.positionChicken(engine);
-  }
+    hudLaneEl.textContent = `Lane: ${lane} / ${total}`;
+    hudMultEl.textContent = `Mult: ${mult.toFixed(2)}x`;
+    hudRiskEl.textContent = `Risk: ${engine.config?.risk || '4%'}`;
+    balPillEl.textContent = this.fmt(engine.balance);
 
-  positionChicken(engine) {
-    const laneEls = this.trackEl.children;
-    if (!laneEls.length) return;
+    if (document.activeElement !== stakeInputEl) stakeInputEl.value = String(engine.stake);
+    stakeInputEl.disabled = active;
+    diffSelectEl.disabled = active;
+    diffSelectEl.value = engine.diff;
 
-    let targetX = 16;
-    if (engine.lane > 0) {
-      const idx = Math.min(engine.lane - 1, laneEls.length - 1);
-      const targetLane = laneEls[idx];
-      targetX = targetLane.offsetLeft - this.trackEl.scrollLeft + (targetLane.offsetWidth - 66) / 2;
+    if (active) {
+      ctaRowEl.classList.remove('single');
+      resetBtnEl.style.display = 'none';
+      cashBtnEl.style.display = 'block';
+      cashBtnEl.disabled = lane <= 0;
+      cashBtnEl.textContent = lane > 0 ? `CASH OUT ${this.fmt(payout)}` : 'CASH OUT';
+      goBtnEl.className = 'btn btn-go';
+      goBtnEl.textContent = 'GO';
+    } else if (ui.burned) {
+      ctaRowEl.classList.add('single');
+      resetBtnEl.style.display = 'grid';
+      cashBtnEl.style.display = 'none';
+      goBtnEl.className = 'btn btn-retry';
+      goBtnEl.textContent = 'TRY AGAIN';
+    } else {
+      ctaRowEl.classList.add('single');
+      resetBtnEl.style.display = 'grid';
+      cashBtnEl.style.display = 'none';
+      goBtnEl.className = 'btn btn-go';
+      goBtnEl.textContent = 'Play';
+    }
 
-      const desiredScroll = targetLane.offsetLeft - this.trackEl.clientWidth * 0.45;
-      if (Math.abs(this.trackEl.scrollLeft - desiredScroll) > 24) {
-        this.trackEl.scrollTo({ left: Math.max(0, desiredScroll), behavior: 'smooth' });
+    let targetX = 21;
+    if (lane > 0) {
+      const laneEl = trackEl.querySelector(`.lane[data-lane="${lane}"]`);
+      if (laneEl) {
+        const desiredScroll = Math.max(0, laneEl.offsetLeft - trackEl.clientWidth * 0.35);
+        trackEl.scrollTo({ left: desiredScroll, behavior: 'smooth' });
+        targetX = (laneEl.offsetLeft - desiredScroll) + (laneEl.offsetWidth - 70) / 2;
       }
+    } else {
+      trackEl.scrollTo({ left: 0, behavior: 'smooth' });
     }
 
-    this.chickenEl.style.setProperty('--x', `${Math.max(8, targetX)}px`);
+    chickenEl.style.setProperty('--x', `${Math.max(12, targetX)}px`);
+    chickenEl.classList.toggle('burned-lift', Boolean(ui.burned));
   }
 
-  playAnim(animName) {
-    this.chickenEl.classList.remove('idle', 'hop', 'win', 'shake');
-    void this.chickenEl.offsetWidth;
-    this.chickenEl.classList.add(animName);
-    if (animName !== 'idle') {
-      window.setTimeout(() => {
-        if (!this.chickenEl.classList.contains('win')) {
-          this.chickenEl.classList.remove(animName);
-          this.chickenEl.classList.add('idle');
-        }
-      }, 650);
-    }
+  showWinResult({ title, amt, meta, balance }) {
+    const { overlayEl, artEl, titleEl, amtEl, metaEl, resultBalEl } = this.refs;
+    titleEl.textContent = title;
+    amtEl.textContent = amt;
+    metaEl.textContent = meta;
+    resultBalEl.textContent = `Wallet: ${this.fmt(balance)}`;
+    artEl.classList.remove('visible');
+    artEl.onload = () => artEl.classList.add('visible');
+    artEl.onerror = () => artEl.classList.remove('visible');
+    artEl.src = this.poses.win;
+    overlayEl.classList.add('open');
+  }
+
+  hideWinResult() {
+    this.refs.overlayEl.classList.remove('open');
   }
 }
