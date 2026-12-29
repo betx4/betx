@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Mine Island — BetX</title>
+  <link rel="stylesheet" href="style.css?v=1.0.0" />
+</head>
+<body>
+  <div id="app" class="game-shell">
+    <!-- Top Status Bar -->
+    <header class="top-bar">
+      <div class="online-pill">
+        <span class="dot"></span>
+        <span>Online: <strong id="onlineCount">255</strong></span>
+      </div>
+      <div class="top-right">
+        <span class="prize-pill" id="prizeLevelPill">PRIZE LEVEL</span>
+        <span class="clock" id="liveClock">00:00:00</span>
+      </div>
+    </header>
+
+    <!-- Game Viewport (Canvas + Overlay Logo) -->
+    <main class="viewport" id="viewport">
+      <canvas id="gameCanvas"></canvas>
+
+      <!-- Floating Title Badge -->
+      <div class="game-logo-wrap">
+        <div class="brand-sub">BetX</div>
+        <div class="logo-main">Mine<br><span>Island</span></div>
+        <div class="half-badge hidden" id="halfBadge">50%</div>
+      </div>
+
+      <!-- Status Toast / Win Banner -->
+      <div class="toast hidden" id="toastBanner"></div>
+    </main>
+
+    <!-- Controls Overlay Dock -->
+    <section class="controls-dock">
+      <!-- Idle Controls -->
+      <div id="idleControls" class="controls-state">
+        <div class="bet-bar-wrap">
+          <button class="btn-circle-sm btn-minus" id="betMinus" aria-label="Decrease Bet">−</button>
+          <div class="bet-display">
+            <button class="preset-toggle" id="presetToggle" aria-label="Bet Presets">▲</button>
+            <div class="bet-value" id="betValue">0.10</div>
+            <div class="bet-currency" id="currencyLabel">DMO</div>
+          </div>
+          <button class="btn-circle-sm btn-plus" id="betPlus" aria-label="Increase Bet">+</button>
+        </div>
+
+        <!-- Quick Presets Popup -->
+        <div class="presets-popup hidden" id="presetsPopup">
+          <button data-bet="0.10">0.10</button>
+          <button data-bet="0.50">0.50</button>
+          <button data-bet="1.00">1.00</button>
+          <button data-bet="5.00">5.00</button>
+          <button data-bet="10.00">10.00</button>
+          <button data-bet="50.00">50.00</button>
+        </div>
+
+        <div class="action-row">
+          <button class="btn-icon-gold" id="autoBtn" title="Autoplay">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12a9 9 0 1 1-3-6.7L21 8"></path>
+              <path d="M21 3v5h-5"></path>
+              <polygon points="10 9 15 12 10 15 10 9" fill="currentColor" stroke="none"></polygon>
+            </svg>
+          </button>
+
+          <button class="btn-play-blue" id="playBtn">PLAY</button>
+
+          <button class="btn-icon-gold" id="turboBtn" title="Turbo Mode">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor">
+              <path d="M13 2L4 14h6l-1 8 9-12h-6l1-8z"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Active Round Controls -->
+      <div id="activeControls" class="controls-state hidden">
+        <div class="collect-split">
+          <button class="btn-collect-main" id="collectBtn">
+            <span class="lbl">COLLECT</span>
+            <span class="val" id="collectValue">0.11</span>
+          </button>
+          <button class="btn-collect-half" id="collectHalfBtn">
+            <span class="lbl">50% COLLECT</span>
+            <span class="val" id="collectHalfValue">0.05</span>
+          </button>
+        </div>
+
+        <div class="action-row">
+          <button class="btn-jump-gold" id="jumpBtn">JUMP</button>
+        </div>
+      </div>
+
+      <!-- Bottom Info Bar -->
+      <footer class="bottom-bar">
+        <button class="footer-icon" id="menuBtn" aria-label="Menu">☰</button>
+        <div class="info-pill">
+          <span class="info-label">BALANCE</span>
+          <span class="info-val" id="balanceDisplay">20000.00 DMO</span>
+        </div>
+        <div class="info-pill">
+          <span class="info-label">BET</span>
+          <span class="info-val" id="activeBetDisplay">0.10 DMO</span>
+        </div>
+        <button class="footer-icon" id="soundBtn" aria-label="Toggle Sound">🔊</button>
+      </footer>
+    </section>
+
+    <!-- Rules / Menu Modal -->
+    <div class="modal-backdrop hidden" id="rulesModal">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2>Mine Island Rules</h2>
+          <button id="closeRules" class="modal-close">✕</button>
+        </div>
+        <div class="modal-body">
+          <p>Guide the kangaroo up the 10 floating island stones to climb the multiplier ladder from <strong>1.1x</strong> up to <strong>100x</strong>.</p>
+          <ul>
+            <li><strong>PLAY:</strong> Start a round with your selected bet.</li>
+            <li><strong>JUMP:</strong> Hop onto the next floating stone.</li>
+            <li><strong>COLLECT:</strong> Cash out your full current win and end the round.</li>
+            <li><strong>50% COLLECT:</strong> Bank half your win immediately and keep hopping with the remaining half.</li>
+            <li><strong>HAZARD:</strong> If a stone cracks beneath you, the kangaroo splashes into the water and the active stake is lost.</li>
+          </ul>
+          <p class="mode-note">Connection Mode: <strong id="modeStatus">Demo / Checking Server...</strong></p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="assets-manifest.js?v=1.0.0"></script>
+  <script src="audio.js?v=1.0.0"></script>
+  <script src="render.js?v=1.0.0"></script>
+  <script src="engine.js?v=1.0.0"></script>
+</body>
+</html>
