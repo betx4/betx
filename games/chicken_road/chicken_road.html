@@ -3,108 +3,72 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>BetX Chicken Road</title>
-  <link rel="stylesheet" href="./style.css" />
+  <title>Chicken Road — BetX</title>
+  <link rel="stylesheet" href="./style.css?v=20261229_cr9" />
 </head>
 <body>
-  <!-- Header -->
-  <header class="topbar">
-    <div class="logo">CHICKEN R<span class="egg-o"></span>AD</div>
-    <div class="top-right">
-      <button class="how-btn" type="button" onclick="openHowToPlay()">? How to play?</button>
-      <div class="bal-pill" id="balDisplay">₹0.00</div>
-      <button class="menu-btn" id="menuBtn" type="button" onclick="toggleMenu()">☰</button>
-    </div>
-  </header>
-
-  <!-- Dropdown Menu -->
-  <nav class="cr-menu" id="crMenu">
-    <div class="menu-row" onclick="toggleSetting('sound')">
-      <span>🔊 Sound</span>
-      <span class="toggle on" id="tglSound"></span>
-    </div>
-    <div class="menu-row" onclick="toggleSetting('space')">
-      <span>⌨️ Space to spin &amp; go</span>
-      <span class="toggle on" id="tglSpace"></span>
-    </div>
-    <button class="menu-row" type="button" onclick="openHowToPlay()">
-      <span>❓ How to play?</span>
-    </button>
-    <button class="menu-home" type="button" onclick="goHome()">🏠 Back to Lobby</button>
-  </nav>
-
-  <!-- Full-Width Side-Scrolling Road Stage -->
-  <main class="stage-wrap">
-    <div class="road-viewport" id="roadViewport">
-      <div class="road-track" id="roadTrack"></div>
-    </div>
-    <div class="stage-banner" id="stageBanner"></div>
-  </main>
-
-  <!-- Bottom Control Panel -->
-  <section class="controls">
-    <div class="stake-row">
-      <button class="mm-btn" type="button" onclick="setMinStake()">MIN</button>
-      <input class="stake-input" id="stakeInput" type="number" min="1" value="100" />
-      <button class="mm-btn" type="button" onclick="setMaxStake()">MAX</button>
-    </div>
-
-    <div class="presets">
-      <button class="preset-btn" type="button" onclick="setStake(100)">₹100</button>
-      <button class="preset-btn" type="button" onclick="setStake(200)">₹200</button>
-      <button class="preset-btn" type="button" onclick="setStake(500)">₹500</button>
-      <button class="preset-btn" type="button" onclick="setStake(1000)">₹1000</button>
-    </div>
-
-    <div class="diff-head">
-      <span>Difficulty</span>
-      <span id="diffLinesInfo">24 lines</span>
-    </div>
-    <div class="diff-tabs" id="diffTabs">
-      <button class="diff-tab active" data-diff="easy" type="button" onclick="setDifficulty('easy')">Easy</button>
-      <button class="diff-tab" data-diff="medium" type="button" onclick="setDifficulty('medium')">Medium</button>
-      <button class="diff-tab" data-diff="hard" type="button" onclick="setDifficulty('hard')">Hard</button>
-      <button class="diff-tab" data-diff="hardcore" type="button" onclick="setDifficulty('hardcore')">Hardcore</button>
-    </div>
-
-    <div class="action-row">
-      <button class="cashout-btn" id="cashoutBtn" type="button" onclick="cashOut()" disabled>
-        <span>CASH OUT</span>
-        <small id="cashoutSub">₹0.00</small>
-      </button>
-      <button class="go-btn" id="goBtn" type="button" onclick="handleGoOrPlay()">Play</button>
-    </div>
-  </section>
-
-  <!-- How to Play Modal -->
-  <div class="modal-bg" id="howModal" onclick="if(event.target===this)closeHowToPlay()">
-    <div class="modal-card">
-      <div class="modal-head">
-        <span>How to play?</span>
-        <button class="modal-close" type="button" onclick="closeHowToPlay()">×</button>
+  <div class="cr-app">
+    <header class="cr-header">
+      <div class="cr-title">
+        <img src="./chicken.png?v=20261229_cr9" alt="Chicken Road" class="cr-logo" />
+        <span>CHICKEN ROAD</span>
       </div>
-      <ol class="how-list">
-        <li>Specify the amount of your bet.</li>
-        <li>
-          Choose a difficulty level in a game. The number of lines covers and the chance to be fried hard varies depending on the level of difficulty.<br />
-          <div class="how-sub">The game has 4 difficulty levels:</div>
-          <ul class="how-bullets">
-            <li>Easy – there are 24 lines at this level.</li>
-            <li>Medium – there are 22 lines at this level.</li>
-            <li>Hard – there are 20 lines at this level.</li>
-            <li>Hardcore – at the level of 15 lines.</li>
-          </ul>
-        </li>
-        <li>Press <strong>"Play"</strong> button.</li>
-        <li>Your goal is to get through as many lines covers as possible without getting fried. You can withdraw your winnings at any stage of the game.</li>
-        <li>In the menu, there is an option to enable <strong>"Space to spin &amp; go"</strong>, it will allow you to move forward using the <strong>"Space"</strong> key.</li>
-        <li>Malfunction voids all pays and plays.</li>
-      </ol>
+      <div class="cr-header-actions">
+        <button type="button" class="cr-chip" id="howToPlayBtn">? How to play?</button>
+        <div class="cr-balance" id="balancePill">₹0.00</div>
+        <button type="button" class="cr-menu-btn" id="menuBtn" aria-label="Menu">☰</button>
+      </div>
+    </header>
+
+    <main class="cr-stage" id="stageWrap">
+      <canvas id="roadCanvas"></canvas>
+      <img src="./chicken.png?v=20261229_cr9" alt="Chicken" id="chickenSprite" class="cr-chicken" />
+      <div class="cr-toast" id="toastMsg"></div>
+    </main>
+
+    <section class="cr-controls">
+      <div class="cr-stake-box">
+        <button type="button" class="cr-mini" id="minBtn">MIN</button>
+        <button type="button" class="cr-mini" id="halfBtn">½</button>
+        <input type="number" id="betInput" min="10" step="10" value="100" inputmode="numeric" />
+        <button type="button" class="cr-mini" id="doubleBtn">2×</button>
+        <button type="button" class="cr-mini" id="maxBtn">MAX</button>
+      </div>
+
+      <div class="cr-presets" id="presetRow">
+        <button type="button" data-amt="100">₹100</button>
+        <button type="button" data-amt="200">₹200</button>
+        <button type="button" data-amt="500">₹500</button>
+        <button type="button" data-amt="1000">₹1000</button>
+      </div>
+
+      <div class="cr-diff-label">Difficulty</div>
+      <div class="cr-diffs" id="diffRow">
+        <button type="button" class="active" data-diff="easy">Easy</button>
+        <button type="button" data-diff="medium">Medium</button>
+        <button type="button" class="active-skip" data-diff="hard">Hard</button>
+        <button type="button" data-diff="hardcore">Hardcore</button>
+      </div>
+
+      <div class="cr-actions">
+        <button type="button" class="cr-cashout" id="cashoutBtn" disabled>CASH OUT</button>
+        <button type="button" class="cr-play" id="playBtn">PLAY</button>
+      </div>
+    </section>
+  </div>
+
+  <div class="cr-modal" id="helpModal">
+    <div class="cr-modal-card">
+      <div class="cr-modal-head">
+        <h3>How to Play Chicken Road</h3>
+        <button type="button" id="closeHelpBtn">✕</button>
+      </div>
+      <p>Choose your bet and difficulty, tap <strong>PLAY</strong>, and advance across lanes to grow your multiplier. Tap <strong>CASH OUT</strong> anytime before hitting a burn lane.</p>
     </div>
   </div>
 
-  <script src="./audio.js"></script>
-  <script src="./render.js"></script>
-  <script src="./engine.js"></script>
+  <script src="./audio.js?v=20261229_cr9"></script>
+  <script src="./render.js?v=20261229_cr9"></script>
+  <script src="./engine.js?v=20261229_cr9"></script>
 </body>
 </html>
