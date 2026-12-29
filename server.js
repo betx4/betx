@@ -153,7 +153,17 @@ app.get('/health', (req, res) => {
   res.json({ ok: true, phase: state.phase, roundId: state.roundId, autoRun: config.autoRun });
 });
 
-// Place Crash bet
+// Sync balance endpoint
+app.get('/api/balance/:uid', async (req, res) => {
+  const { uid } = req.params;
+  if (!db) {
+    return res.json({ ok: true, balance: 100.0 });
+  }
+  const snap = await db.ref(`users/${uid}/balance`).once('value');
+  res.json({ ok: true, balance: parseFloat((snap.val() || 0).toFixed(2)) });
+});
+
+// Place Crash / Aviator bet
 app.post('/api/crash/bet', async (req, res) => {
   const { uid, amount, autoCashout } = req.body;
   if (!uid || !amount || amount <= 0) return res.status(400).json({ error: 'Invalid bet' });
@@ -173,7 +183,7 @@ app.post('/api/crash/bet', async (req, res) => {
   res.json({ ok: true, balance: newBal });
 });
 
-// Manual Crash cashout
+// Manual Crash / Aviator cashout
 app.post('/api/crash/cashout', async (req, res) => {
   const { uid } = req.body;
   const bet = activeBets.get(uid);
@@ -203,6 +213,71 @@ app.post('/api/dice/roll', async (req, res) => {
   let finalBal = newBal;
   if (win) finalBal = await updateBalance(uid, payout);
   res.json({ ok: true, roll, win, mult, payout, balance: finalBal });
+});
+
+// Chicken Road Endpoints
+const chickenRounds = new Map();
+const CHICKEN_MULTIPLIERS = [1.2, 1.45, 1.8, 2.3, 3.0, 4.1, 6.0];
+const CHICKEN_BURN_CHANCE = 0.28;
+
+app.post('/api/chicken/start', async (req, res) => {
+  const { uid, amount } = req.body;
+  const stake = parseFloat(amount);
+  if (!uid || !Number.isFinite(stake) || stake <= 0) {
+    return res.status(400).json({ error: 'Invalid bet' });
+  }
+  if (chickenRounds.has(uid)) {
+    return res.status(409).json({ error: 'Round already active' });
+  }
+
+  const newBal = await updateBalance(uid, -stake);
+  if (db && newBal === null) return res.status(400).json({ error: 'Insufficient balance' });
+
+  chickenRounds.set(uid, { bet: stake, lane: 0, multiplier: 1.0 });
+  res.json({ ok: true, balance: newBal, lane: 0, multiplier: 1.0 });
+});
+
+app.post('/api/chicken/step', async (req, res) => {
+  const { uid } = req.body;
+  const round = chickenRounds.get(uid);
+  if (!round) return res.status(400).json({ error: 'No active round' });
+
+  const nextLane = round.lane + 1;
+  const r = crypto.randomBytes(4).readUInt32BE(0) / 0xffffffff;
+  if (r < CHICKEN_BURN_CHANCE) {
+    chickenRounds.delete(uid);
+    return res.json({ outcome: 'burned', lane: nextLane, payout: 0 });
+  }
+
+  round.lane = nextLane;
+  round.multiplier = CHICKEN_MULTIPLIERS[nextLane - 1];
+
+  if (nextLane >= CHICKEN_MULTIPLIERS.length) {
+    const payout = parseFloat((round.bet * round.multiplier).toFixed(2));
+    const newBal = await updateBalance(uid, payout);
+    chickenRounds.delete(uid);
+    return res.json({ outcome: 'win', lane: nextLane, multiplier: round.multiplier, payout, balance: newBal });
+  }
+
+  res.json({
+    outcome: 'safe',
+    lane: nextLane,
+    multiplier: round.multiplier,
+    potentialPayout: parseFloat((round.bet * round.multiplier).toFixed(2)),
+  });
+});
+
+app.post('/api/chicken/cashout', async (req, res) => {
+  const { uid } = req.body;
+  const round = chickenRounds.get(uid);
+  if (!round || round.lane === 0) {
+    return res.status(400).json({ error: 'Nothing to cash out' });
+  }
+
+  const payout = parseFloat((round.bet * round.multiplier).toFixed(2));
+  const newBal = await updateBalance(uid, payout);
+  chickenRounds.delete(uid);
+  res.json({ outcome: 'win', lane: round.lane, multiplier: round.multiplier, payout, balance: newBal });
 });
 
 // Admin Middleware
@@ -236,6 +311,10 @@ app.post('/api/admin/balance', requireAdmin, async (req, res) => {
   const bal = await updateBalance(uid, parseFloat(delta));
   res.json({ ok: true, balance: bal });
 });
+
+// Serve games under /games/
+app.use('/aviator', express.static(path.join(__dirname, 'games/aviator')));
+app.use('/chicken_road', express.static(path.join(__dirname, 'games/chicken_road')));
 
 // Serve static panels directly from Render too (prevents Cannot GET / or /admin.html)
 app.use(express.static(__dirname));
