@@ -1,75 +1,98 @@
-/* BetX Mine Island — Built-in SVG Asset Manifest (v2.0.3) */
+/* BetX Mine Island — Rich SVG Asset Manifest (v2.1.0) */
 window.MINE_ISLAND_ASSETS = (() => {
   function svgToDataUri(svg) {
     return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg.trim());
   }
 
   const kangarooSvg = svgToDataUri(`
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
-      <!-- Tail -->
-      <path d="M24 96 Q10 98 15 82 Q26 85 40 82 Z" fill="#b96d29" stroke="#5e310c" stroke-width="2.5" stroke-linejoin="round"/>
-      <!-- Back Leg & Foot -->
-      <ellipse cx="46" cy="100" rx="14" ry="6.5" fill="#c97a32" stroke="#5e310c" stroke-width="2.5"/>
-      <path d="M42 78 L36 97 L52 99 L54 76 Z" fill="#d9893d" stroke="#5e310c" stroke-width="2.5" stroke-linejoin="round"/>
-      <!-- Body -->
-      <ellipse cx="58" cy="72" rx="19" ry="23" fill="#e09142" stroke="#5e310c" stroke-width="2.5"/>
-      <!-- Tropical Shirt -->
-      <path d="M42 58 Q58 50 74 58 L72 78 Q58 82 44 78 Z" fill="#32d458" stroke="#136b27" stroke-width="2.2" stroke-linejoin="round"/>
-      <circle cx="52" cy="65" r="2.8" fill="#ffeb3b"/>
-      <circle cx="64" cy="63" r="2.8" fill="#ffeb3b"/>
-      <circle cx="58" cy="73" r="2.4" fill="#ffffff"/>
-      <!-- Arm -->
-      <path d="M70 64 Q83 66 81 74" fill="none" stroke="#c97a32" stroke-width="6" stroke-linecap="round"/>
-      <!-- Head -->
-      <ellipse cx="67" cy="38" rx="15.5" ry="12.5" fill="#e09142" stroke="#5e310c" stroke-width="2.5"/>
-      <!-- Ears -->
-      <ellipse cx="56" cy="20" rx="4.8" ry="12.5" transform="rotate(-14 56 20)" fill="#e09142" stroke="#5e310c" stroke-width="2.5"/>
-      <ellipse cx="66" cy="19" rx="4.8" ry="12.5" transform="rotate(8 66 19)" fill="#e09142" stroke="#5e310c" stroke-width="2.5"/>
-      <!-- Snout & Eye -->
-      <ellipse cx="81" cy="40" rx="7.5" ry="5.5" fill="#f2b26e" stroke="#5e310c" stroke-width="2"/>
-      <circle cx="86.5" cy="38" r="2.4" fill="#2e1808"/>
-      <circle cx="72" cy="35" r="3" fill="#1f1207"/>
-      <circle cx="73" cy="34" r="1" fill="#ffffff"/>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 140">
+      <defs>
+        <linearGradient id="fur" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#c97d4b"/>
+          <stop offset="100%" stop-color="#7c4220"/>
+        </linearGradient>
+        <linearGradient id="shirt" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#ffe94d"/>
+          <stop offset="100%" stop-color="#77d624"/>
+        </linearGradient>
+      </defs>
+      <path d="M22 114 Q4 118 10 92 Q28 96 48 92 Z" fill="#8b4b25" stroke="#46220e" stroke-width="3" stroke-linejoin="round"/>
+      <ellipse cx="58" cy="122" rx="18" ry="8" fill="#8f4f28" stroke="#46220e" stroke-width="3"/>
+      <path d="M46 84 L38 118 L60 120 L66 84 Z" fill="url(#fur)" stroke="#46220e" stroke-width="3" stroke-linejoin="round"/>
+      <ellipse cx="68" cy="82" rx="24" ry="30" fill="url(#fur)" stroke="#46220e" stroke-width="3"/>
+      <path d="M48 66 Q68 56 88 68 L84 94 Q68 98 50 92 Z" fill="url(#shirt)" stroke="#2b6e12" stroke-width="2.6" stroke-linejoin="round"/>
+      <path d="M58 74 L63 82 L55 83 Z" fill="#ff5a36"/>
+      <path d="M74 72 L80 79 L72 82 Z" fill="#ff5a36"/>
+      <circle cx="67" cy="86" r="3" fill="#fff"/>
+      <path d="M84 74 Q102 68 106 58" fill="none" stroke="#9e5a30" stroke-width="8" stroke-linecap="round"/>
+      <ellipse cx="78" cy="42" rx="18" ry="15" fill="url(#fur)" stroke="#46220e" stroke-width="3"/>
+      <ellipse cx="63" cy="20" rx="6" ry="16" transform="rotate(-18 63 20)" fill="url(#fur)" stroke="#46220e" stroke-width="3"/>
+      <ellipse cx="76" cy="18" rx="6" ry="16" transform="rotate(10 76 18)" fill="url(#fur)" stroke="#46220e" stroke-width="3"/>
+      <ellipse cx="95" cy="45" rx="10" ry="7" fill="#dba074" stroke="#46220e" stroke-width="2.4"/>
+      <circle cx="102" cy="43" r="2.6" fill="#2b160a"/>
+      <circle cx="84" cy="38" r="3.4" fill="#1b0f08"/>
+      <circle cx="85.2" cy="36.8" r="1.2" fill="#fff"/>
     </svg>
   `);
 
-  // Flatter island platform so stacked stones have more visual separation
   const stoneSvg = svgToDataUri(`
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 62">
-      <path d="M10 26 L28 49 Q70 59 112 49 L130 26 Z" fill="#9c6234" stroke="#5a3417" stroke-width="3" stroke-linejoin="round"/>
-      <ellipse cx="70" cy="24" rx="60" ry="18" fill="#e3b178" stroke="#784821" stroke-width="3"/>
-      <ellipse cx="70" cy="21" rx="48" ry="11" fill="#f4cf9b" opacity="0.8"/>
-      <path d="M32 19 L54 23 L44 29" fill="none" stroke="#b88149" stroke-width="2" stroke-linecap="round"/>
-      <path d="M88 18 L106 25" fill="none" stroke="#b88149" stroke-width="2" stroke-linecap="round"/>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 96">
+      <defs>
+        <linearGradient id="rockTop" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#f2d39c"/>
+          <stop offset="100%" stop-color="#c99356"/>
+        </linearGradient>
+        <linearGradient id="rockSide" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#9e6638"/>
+          <stop offset="100%" stop-color="#5c3518"/>
+        </linearGradient>
+      </defs>
+      <path d="M12 42 L34 80 Q90 94 146 80 L168 42 Z" fill="url(#rockSide)" stroke="#3e220d" stroke-width="3.5" stroke-linejoin="round"/>
+      <ellipse cx="90" cy="38" rx="78" ry="28" fill="url(#rockTop)" stroke="#683d1b" stroke-width="3.5"/>
+      <path d="M36 34 L72 42 L58 50 M102 28 L142 36 M48 48 L96 44" fill="none" stroke="#8f5b2d" stroke-width="2.4" stroke-linecap="round" opacity="0.7"/>
+      <ellipse cx="90" cy="34" rx="56" ry="15" fill="#fff3d1" opacity="0.28"/>
     </svg>
   `);
 
   const crackedStoneSvg = svgToDataUri(`
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 62">
-      <path d="M10 26 L28 49 Q70 59 112 49 L130 26 Z" fill="#7d4a26" stroke="#45250e" stroke-width="3" stroke-linejoin="round"/>
-      <ellipse cx="70" cy="24" rx="60" ry="18" fill="#cf935d" stroke="#5e3617" stroke-width="3"/>
-      <path d="M40 13 L66 25 L54 39 M66 25 L92 17 L104 34" fill="none" stroke="#3b1e0a" stroke-width="3.2" stroke-linecap="round"/>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 96">
+      <path d="M12 42 L34 80 Q90 94 146 80 L168 42 Z" fill="#6b3d1e" stroke="#361b09" stroke-width="3.5" stroke-linejoin="round"/>
+      <ellipse cx="90" cy="38" rx="78" ry="28" fill="#be854d" stroke="#573114" stroke-width="3.5"/>
+      <path d="M52 18 L86 38 L70 58 M86 38 L124 26 L138 52 M86 38 L104 62" fill="none" stroke="#2c1406" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
     </svg>
   `);
 
   const barrelSvg = svgToDataUri(`
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 86">
-      <ellipse cx="40" cy="44" rx="27" ry="33" fill="#a85a26" stroke="#4d250b" stroke-width="3"/>
-      <ellipse cx="40" cy="18" rx="20" ry="7.5" fill="#c9793d" stroke="#4d250b" stroke-width="2.5"/>
-      <path d="M14 34 Q40 42 66 34 M14 54 Q40 62 66 54" fill="none" stroke="#525a63" stroke-width="5"/>
-      <text x="40" y="51" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-size="16" fill="#ff2e2e" stroke="#4d0000" stroke-width="0.6">TNT</text>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 106">
+      <defs>
+        <linearGradient id="wood" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#693413"/>
+          <stop offset="45%" stop-color="#c9783b"/>
+          <stop offset="100%" stop-color="#5c2d10"/>
+        </linearGradient>
+      </defs>
+      <ellipse cx="50" cy="56" rx="34" ry="42" fill="url(#wood)" stroke="#3b1b08" stroke-width="3.5"/>
+      <ellipse cx="50" cy="22" rx="27" ry="10" fill="#d99357" stroke="#3b1b08" stroke-width="3"/>
+      <path d="M18 42 Q50 52 82 42 M18 68 Q50 78 82 68" fill="none" stroke="#485058" stroke-width="6.5"/>
+      <text x="50" y="63" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-size="20" fill="#ff3b30" stroke="#3d0000" stroke-width="1.2">TNT</text>
     </svg>
   `);
 
   const surfboardSvg = svgToDataUri(`
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 180">
-      <path d="M40 28 C64 60 66 136 52 172 L28 172 C14 136 16 60 40 28 Z" fill="#ffd447" stroke="#c9790e" stroke-width="3" stroke-linejoin="round"/>
-      <path d="M26 70 Q54 96 34 148" fill="none" stroke="#2ec4b6" stroke-width="7" stroke-linecap="round"/>
-      <!-- Toucan -->
-      <ellipse cx="40" cy="24" rx="9" ry="12" fill="#1d2228"/>
-      <ellipse cx="43" cy="22" rx="5" ry="7" fill="#ffffff"/>
-      <path d="M47 16 Q66 14 68 24 Q55 24 47 22 Z" fill="#ff8f00" stroke="#9e3d00" stroke-width="1.5"/>
-      <circle cx="44" cy="17" r="1.6" fill="#000000"/>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 110 240">
+      <defs>
+        <linearGradient id="board" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#ffe259"/>
+          <stop offset="100%" stop-color="#f29b1d"/>
+        </linearGradient>
+      </defs>
+      <path d="M52 54 C84 96 86 184 68 230 L36 230 C18 184 20 96 52 54 Z" fill="url(#board)" stroke="#9e5a08" stroke-width="3.5"/>
+      <path d="M36 105 Q70 135 44 198" fill="none" stroke="#18b7c9" stroke-width="9" stroke-linecap="round"/>
+      <ellipse cx="52" cy="42" rx="14" ry="18" fill="#181c22"/>
+      <ellipse cx="57" cy="40" rx="7" ry="10" fill="#fff"/>
+      <path d="M62 28 Q98 22 102 40 Q76 44 62 39 Z" fill="#ff9500" stroke="#7c3300" stroke-width="2"/>
+      <circle cx="97" cy="36" r="3" fill="#181c22"/>
+      <circle cx="58" cy="33" r="2.2" fill="#000"/>
     </svg>
   `);
 
