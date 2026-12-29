@@ -128,11 +128,12 @@
     .game-tile small { font-size: 11px; color: var(--muted); }
     .launcher-frame {
       width: 100%;
-      height: min(76vh, 680px);
-      min-height: 540px;
+      height: 78vh;
+      min-height: 560px;
+      max-height: 760px;
       border: 1px solid var(--line);
       border-radius: 12px;
-      background: #080d14;
+      background: #1e2330;
       display: block;
     }
 
@@ -220,8 +221,17 @@
     }
     .game-sheet {
       max-width: 820px !important;
-      max-height: 95vh !important;
+      max-height: 96vh !important;
       padding: 12px !important;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden !important;
+    }
+    #gameModalBody {
+      flex: 1 1 auto;
+      display: flex;
+      flex-direction: column;
+      min-height: 560px;
     }
     .modal-bg.bottom .sheet { max-width: none; border-radius: 20px 20px 0 0; }
     .sheet-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
@@ -866,6 +876,7 @@
     };
     const RTDB_BASE = FIREBASE_CONFIG.databaseURL.replace(/\/+$/, '');
     const RTDB_GAMES_URL = `${RTDB_BASE}/betx/games.json`;
+    const CHICKEN_ROAD_VER = '20261229_cr3';
 
     const ACCOUNTS_KEY = 'betx_accounts_v1';
     const SESSION_KEY = 'betx_session_user_v1';
@@ -1055,9 +1066,10 @@
       return Math.max(0, Number(accounts[currentUser]?.balance || 0));
     }
 
-    function syncActiveGameWallet() {
-      const frame = document.getElementById('gameIframe');
-      frame?.contentWindow?.postMessage({
+    function syncActiveGameWallet(targetWin) {
+      const win = targetWin || document.getElementById('gameIframe')?.contentWindow;
+      if (!win) return;
+      win.postMessage({
         type: 'BETX_WALLET_SYNC',
         balance: uiBalance,
         currency: 'INR',
@@ -1294,15 +1306,19 @@
       const game = getUserGamesCatalog().find(g => g.title === title);
       if (!game) return;
       const rawUrl = resolveGameUrl(game);
-      const launchUrl = rawUrl ? `${rawUrl}${rawUrl.includes('?') ? '&' : '?'}v=${Date.now()}` : '';
+      const isChicken = slugifyGame(game.title).includes('chicken') || rawUrl.includes('chicken_road');
+      const ver = isChicken ? CHICKEN_ROAD_VER : Date.now();
+      const launchUrl = rawUrl ? `${rawUrl}${rawUrl.includes('?') ? '&' : '?'}v=${ver}` : '';
+
       document.getElementById('gameModalTitle').textContent = game.title;
       const body = document.getElementById('gameModalBody');
       if (launchUrl) {
-        body.innerHTML = `<iframe class="launcher-frame" id="gameIframe" src="${escapeHtml(launchUrl)}"></iframe>`;
+        body.innerHTML = `<iframe class="launcher-frame" id="gameIframe" src="${escapeHtml(launchUrl)}" allow="autoplay"></iframe>`;
         const frame = document.getElementById('gameIframe');
         frame.addEventListener('load', () => {
-          syncActiveGameWallet();
-          setTimeout(syncActiveGameWallet, 250);
+          syncActiveGameWallet(frame.contentWindow);
+          setTimeout(() => syncActiveGameWallet(frame.contentWindow), 250);
+          setTimeout(() => syncActiveGameWallet(frame.contentWindow), 800);
         });
       } else {
         body.innerHTML = `
@@ -1553,7 +1569,7 @@
     window.addEventListener('message', (e) => {
       const d = e.data || {};
       if (d.type === 'GAME_READY' || d.type === 'BETX_REQUEST_WALLET_SYNC') {
-        syncActiveGameWallet();
+        syncActiveGameWallet(e.source);
         return;
       }
       if (d.type === 'BETX_WALLET_DELTA' && Number.isFinite(Number(d.delta))) {
@@ -1562,6 +1578,7 @@
 
         const delta = Number(d.delta);
         setUIbalance(uiBalance + delta);
+        syncActiveGameWallet(e.source);
 
         if (delta < 0) {
           wagerState.wagered += Math.abs(delta);
