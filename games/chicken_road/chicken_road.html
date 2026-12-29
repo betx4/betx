@@ -2,662 +2,108 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Chicken Road — BetX Originals</title>
-  <style>
-    :root {
-      --bg: #1e2330;
-      --panel: #272d3d;
-      --panel-2: #32394c;
-      --line: #3e475e;
-      --text: #f3f7fc;
-      --muted: #9aa6be;
-      --green: #00e701;
-      --amber: #f5b942;
-      --rose: #ef4444;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
-    html, body { height: 100%; width: 100%; }
-    body { background: var(--bg); color: var(--text); display: flex; flex-direction: column; overflow: hidden; }
-
-    .topbar {
-      display: flex; align-items: center; justify-content: space-between; gap: 8px;
-      padding: 8px 12px; background: #141821; border-bottom: 1px solid var(--line); flex-shrink: 0;
-    }
-    .brand { display: flex; align-items: center; gap: 7px; font-weight: 900; font-size: 13px; letter-spacing: 0.4px; white-space: nowrap; }
-    .egg-badge {
-      width: 12px; height: 16px; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
-      background: radial-gradient(circle at 35% 30%, #fffbeb, var(--amber) 62%, #92400e);
-      display: inline-block;
-    }
-    .top-right { display: flex; align-items: center; gap: 5px; overflow-x: auto; }
-    .pill {
-      background: var(--panel); border: 1px solid var(--line); color: var(--text);
-      border-radius: 999px; padding: 5px 9px; font-size: 11px; font-weight: 800; cursor: pointer; white-space: nowrap;
-    }
-    .pill.bal { border-color: var(--green); color: var(--green); }
-
-    .sfx-bar {
-      display: none; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
-      padding: 7px 12px; background: #171c27; border-bottom: 1px solid var(--line);
-      font-size: 11px; font-weight: 800; flex-shrink: 0;
-    }
-    .sfx-bar.open { display: flex; }
-    .sfx-group { display: flex; align-items: center; gap: 6px; }
-    .sfx-select {
-      background: var(--panel-2); color: var(--text); border: 1px solid var(--line);
-      border-radius: 7px; padding: 4px 8px; font-size: 11px; font-weight: 800; outline: none;
-    }
-    .sfx-vol { width: 76px; accent-color: var(--green); }
-    .sfx-test {
-      background: rgba(0,231,1,0.14); border: 1px solid rgba(0,231,1,0.4); color: var(--green);
-      border-radius: 7px; padding: 4px 8px; font-size: 11px; font-weight: 800; cursor: pointer;
-    }
-
-    .hist-drawer {
-      display: none; flex-direction: column; gap: 6px; max-height: 150px; overflow-y: auto;
-      padding: 8px 12px; background: #141923; border-bottom: 1px solid var(--line); font-size: 11px; flex-shrink: 0;
-    }
-    .hist-drawer.open { display: flex; }
-    .hist-row {
-      display: flex; justify-content: space-between; align-items: center; gap: 8px;
-      padding: 5px 8px; border-radius: 7px; background: var(--panel); font-weight: 700;
-    }
-    .hist-win { color: var(--green); }
-    .hist-loss { color: #fb7185; }
-
-    .live-bar {
-      display: flex; align-items: center; justify-content: space-between; gap: 8px;
-      padding: 5px 12px; background: #181c27; border-bottom: 1px solid rgba(255,255,255,0.06);
-      font-size: 11px; color: var(--muted); font-weight: 700; flex-shrink: 0;
-    }
-    .live-left { display: flex; align-items: center; gap: 6px; overflow: hidden; white-space: nowrap; }
-    .live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px var(--green); flex-shrink: 0; }
-    .live-win-amt { color: var(--green); font-weight: 800; }
-
-    .stage {
-      position: relative; flex: 1 1 auto; width: 100%; min-height: 260px;
-      display: flex; flex-direction: column; justify-content: flex-end;
-      background-color: #2c3347;
-      background-image: repeating-linear-gradient(0deg, #272d3f 0 30px, #353d54 30px 32px);
-      overflow: hidden;
-    }
-    .stage::after {
-      content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 20px;
-      background: linear-gradient(180deg, #4b556e 0%, #2b3245 30%, #171c28 100%);
-      border-top: 2px solid #6b7899; z-index: 4; pointer-events: none;
-    }
-
-    .hud-strip {
-      position: absolute; top: 8px; left: 10px; right: 10px; z-index: 6;
-      display: flex; align-items: center; justify-content: space-between; gap: 6px; pointer-events: none;
-    }
-    .hud-box {
-      background: rgba(12, 16, 24, 0.85); border: 1px solid rgba(148,163,184,0.28);
-      border-radius: 8px; padding: 4px 9px; font-size: 11px; font-weight: 800; white-space: nowrap;
-    }
-
-    .track {
-      position: relative; width: 100%; min-height: 244px;
-      display: flex; align-items: flex-end;
-      padding: 12px 16px 20px 0; overflow-x: auto; scroll-behavior: smooth; scrollbar-width: none;
-    }
-    .track::-webkit-scrollbar { display: none; }
-
-    .start-bay {
-      position: relative; flex: 0 0 112px; height: 224px;
-      background: #232838; border-right: 3px solid #48526e;
-      display: flex; align-items: flex-end; justify-content: center;
-    }
-    .tunnel-arch {
-      width: 78px; height: 158px; border-radius: 42px 42px 0 0;
-      background: linear-gradient(180deg, #0d1017 0%, #181e2b 100%);
-      border: 4px solid #3c455d; border-bottom: none;
-      box-shadow: inset 0 12px 24px rgba(0,0,0,0.65);
-    }
-
-    .lane {
-      position: relative; flex: 0 0 104px; height: 224px;
-      border-right: 2px dashed rgba(226,232,240,0.26);
-      display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding-bottom: 4px;
-    }
-    .lane:last-child { border-right: none; flex: 0 0 124px; }
-
-    .medallion {
-      position: relative; z-index: 2; width: 74px; height: 74px; border-radius: 50%;
-      display: grid; place-items: center; font-weight: 900; font-size: 13px;
-      background: radial-gradient(circle at 35% 30%, #59678b 0%, #303954 62%, #1e2538 100%);
-      color: #e2e8f0; border: 5px solid #4a5673; margin-bottom: 46px;
-      transition: transform 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
-    }
-    .lane.current .medallion, .lane.cleared .medallion {
-      background: radial-gradient(circle at 35% 30%, #4ade80 0%, #16a34a 65%, #0f5127 100%);
-      color: #fff; border-color: var(--amber); box-shadow: 0 0 18px rgba(34,197,94,0.65);
-      transform: scale(1.06);
-    }
-    .lane.golden .medallion {
-      background: radial-gradient(circle at 35% 30%, #fef08a, #eab308 65%, #854d0e);
-      color: #1f1300; border-color: #fef08a;
-    }
-    .lane.burned .medallion {
-      background: radial-gradient(circle at 35% 30%, #fca5a5, #e11d48 60%, #4c0519);
-      color: transparent; border-color: #f43f5e;
-      box-shadow: 0 0 26px rgba(244,63,94,0.9);
-    }
-    .lane.burned .medallion::after {
-      content: "🔥";
-      position: absolute; font-size: 28px; color: #fff;
-      animation: badgePulse 0.45s ease-in-out infinite alternate;
-    }
-
-    .grate {
-      position: relative; z-index: 2; width: 80px; height: 38px;
-      border-radius: 42px 42px 4px 4px;
-      background: repeating-linear-gradient(90deg, #131824 0 5px, #262e42 5px 9px);
-      border: 3px solid #353e56; border-bottom: none;
-    }
-    .lane.burned .grate {
-      background: radial-gradient(circle at 50% 80%, #fff7ed 0%, #f97316 42%, #dc2626 78%, #450a0a 100%);
-      box-shadow: 0 0 30px rgba(249,115,22,0.95), inset 0 0 14px rgba(254,240,138,0.95);
-      animation: gratePulse 0.38s ease-in-out infinite alternate;
-    }
-    .lane.burned::before {
-      content: "";
-      position: absolute; bottom: 26px; left: 50%; transform: translateX(-50%);
-      width: 68px; height: 84px; z-index: 3; pointer-events: none;
-      background: radial-gradient(ellipse at 50% 95%, rgba(254,240,138,0.95) 0%, rgba(249,115,22,0.85) 38%, rgba(220,38,38,0.45) 66%, transparent 82%);
-      filter: blur(2px);
-      animation: flameJet 0.28s ease-in-out infinite alternate;
-    }
-    .lane.burned::after {
-      content: "🔥";
-      position: absolute; bottom: 54px; left: 50%; transform: translateX(-50%);
-      font-size: 26px; z-index: 6; pointer-events: none;
-      animation: smokeRise 0.8s ease-out infinite;
-    }
-
-    @keyframes gratePulse { from { filter: brightness(1); } to { filter: brightness(1.38); } }
-    @keyframes flameJet {
-      from { transform: translateX(-50%) scaleY(0.92) scaleX(0.95); opacity: 0.9; }
-      to   { transform: translateX(-50%) scaleY(1.18) scaleX(1.06); opacity: 1; }
-    }
-    @keyframes badgePulse { from { transform: scale(0.95); } to { transform: scale(1.12); } }
-    @keyframes smokeRise {
-      0%   { opacity: 1; transform: translateX(-50%) translateY(0) scale(0.9); }
-      100% { opacity: 0; transform: translateX(-50%) translateY(-48px) scale(1.35); }
-    }
-
-    .chicken {
-      position: absolute; bottom: 20px; left: 0; width: 70px; height: 70px;
-      transform: translateX(var(--x, 21px));
-      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
-      pointer-events: none; z-index: 5; transform-origin: 50% 90%;
-    }
-    .chicken img { width: 100%; height: 100%; object-fit: contain; display: block; }
-    .chicken.hop { animation: hopArc 0.32s ease; }
-    .chicken.win { animation: winBounce 0.52s ease 2; }
-    .chicken.burned-lift {
-      transform: translateX(var(--x, 21px)) translateY(-34px) rotate(-6deg);
-      animation: burnShake 0.42s ease infinite alternate;
-    }
-    @keyframes hopArc {
-      0%   { transform: translateX(var(--x, 21px)) translateY(0); }
-      45%  { transform: translateX(var(--x, 21px)) translateY(-38px); }
-      100% { transform: translateX(var(--x, 21px)) translateY(0); }
-    }
-    @keyframes winBounce {
-      0%, 100% { transform: translateX(var(--x, 21px)) translateY(0); }
-      50%      { transform: translateX(var(--x, 21px)) translateY(-16px); }
-    }
-    @keyframes burnShake {
-      from { transform: translateX(var(--x, 21px)) translateY(-30px) rotate(-8deg); }
-      to   { transform: translateX(var(--x, 21px)) translateY(-42px) rotate(8deg); }
-    }
-
-    .dock {
-      background: var(--panel); border-top: 1px solid var(--line);
-      padding: 10px 12px 12px; display: grid; gap: 8px; flex-shrink: 0;
-    }
-    .bet-row {
-      display: grid; grid-template-columns: 54px 1fr 54px; gap: 6px;
-      background: #1b202e; border: 1px solid var(--line); border-radius: 10px; padding: 4px;
-    }
-    .edge-btn {
-      background: var(--panel-2); color: var(--text); border: none;
-      border-radius: 7px; font-size: 11px; font-weight: 900; cursor: pointer;
-    }
-    .stake-wrap {
-      display: flex; align-items: center; justify-content: center; gap: 4px;
-      font-size: 15px; font-weight: 900;
-    }
-    .stake-wrap input {
-      width: 100%; max-width: 120px; background: none; border: none; color: var(--text);
-      font-size: 15px; font-weight: 900; text-align: center; outline: none;
-    }
-    .chips-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
-    .chip-btn {
-      background: #353c52; border: 1px solid rgba(255,255,255,0.08); color: var(--text);
-      border-radius: 9px; padding: 8px 4px; font-size: 12px; font-weight: 800; cursor: pointer;
-    }
-    .chip-btn.active { border-color: var(--amber); background: rgba(245,185,66,0.18); }
-
-    .diff-select {
-      width: 100%; background: #353c52; color: var(--text);
-      border: 1px solid var(--line); border-radius: 10px;
-      padding: 10px 12px; font-size: 13px; font-weight: 800; outline: none; cursor: pointer;
-    }
-
-    .cta-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .cta-row.single { grid-template-columns: 52px 1fr; }
-    .icon-btn {
-      background: #353c52; border: 1px solid var(--line); color: var(--text);
-      border-radius: 12px; font-size: 18px; font-weight: 900; cursor: pointer;
-      display: grid; place-items: center;
-    }
-    .btn {
-      border: none; border-radius: 12px; padding: 13px 14px;
-      font-size: 15px; font-weight: 900; cursor: pointer;
-    }
-    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
-    .btn-cash { background: var(--amber); color: #241400; }
-    .btn-go { background: #37d65b; color: #052205; }
-    .btn-retry { background: var(--rose); color: #fff; }
-    .status { font-size: 11px; color: var(--muted); font-weight: 700; min-height: 15px; text-align: center; }
-
-    .result-overlay {
-      display: none; position: fixed; inset: 0; z-index: 30;
-      background: rgba(6, 10, 17, 0.84); backdrop-filter: blur(4px);
-      align-items: center; justify-content: center; padding: 16px;
-    }
-    .result-overlay.open { display: flex; }
-    .result-card {
-      width: 100%; max-width: 340px; border-radius: 18px; padding: 18px;
-      text-align: center; background: #101926; border: 1px solid rgba(0,231,1,0.55);
-      background-image: radial-gradient(circle at 50% 18%, rgba(245,185,66,0.22), #101926 70%);
-      box-shadow: 0 22px 50px rgba(0,0,0,0.75); display: grid; gap: 8px;
-    }
-    .result-art { width: 92px; height: 92px; object-fit: contain; margin: 0 auto; display: none; }
-    .result-art.visible { display: block; }
-    .result-title { font-size: 22px; font-weight: 900; letter-spacing: 0.6px; color: var(--amber); }
-    .result-amt { font-size: 28px; font-weight: 900; color: var(--green); }
-    .result-meta { font-size: 12px; color: var(--muted); font-weight: 700; }
-    .result-bal { font-size: 12px; color: var(--green); font-weight: 800; }
-    .result-btn {
-      border: none; border-radius: 11px; padding: 12px 14px; font-size: 14px;
-      font-weight: 900; cursor: pointer; margin-top: 4px; background: var(--green); color: #052205;
-    }
-  </style>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>BetX Chicken Road</title>
+  <link rel="stylesheet" href="./style.css" />
 </head>
 <body>
+  <!-- Header -->
   <header class="topbar">
-    <div class="brand"><span class="egg-badge"></span> CHICKEN ROAD</div>
+    <div class="logo">CHICKEN R<span class="egg-o"></span>AD</div>
     <div class="top-right">
-      <button class="pill bal" id="balPill" type="button">₹0.00</button>
-      <button class="pill" id="histBtn" type="button">History</button>
-      <button class="pill" id="fullBtn" type="button">Full</button>
-      <button class="pill" id="sfxToggleBtn" type="button">SFX</button>
-      <button class="pill" id="soundBtn" type="button">Sound ON</button>
+      <button class="how-btn" type="button" onclick="openHowToPlay()">? How to play?</button>
+      <div class="bal-pill" id="balDisplay">₹0.00</div>
+      <button class="menu-btn" id="menuBtn" type="button" onclick="toggleMenu()">☰</button>
     </div>
   </header>
 
-  <div class="hist-drawer" id="histDrawer"></div>
+  <!-- Dropdown Menu -->
+  <nav class="cr-menu" id="crMenu">
+    <div class="menu-row" onclick="toggleSetting('sound')">
+      <span>🔊 Sound</span>
+      <span class="toggle on" id="tglSound"></span>
+    </div>
+    <div class="menu-row" onclick="toggleSetting('space')">
+      <span>⌨️ Space to spin &amp; go</span>
+      <span class="toggle on" id="tglSpace"></span>
+    </div>
+    <button class="menu-row" type="button" onclick="openHowToPlay()">
+      <span>❓ How to play?</span>
+    </button>
+    <button class="menu-home" type="button" onclick="goHome()">🏠 Back to Lobby</button>
+  </nav>
 
-  <div class="sfx-bar" id="sfxBar">
-    <div class="sfx-group">
-      <span style="color:var(--muted);">Pack</span>
-      <select class="sfx-select" id="sfxPack" aria-label="Sound Pack">
-        <option value="stake">Stake Original</option>
-        <option value="vip">VIP Lounge</option>
-        <option value="highroller">High Roller</option>
-      </select>
+  <!-- Full-Width Side-Scrolling Road Stage -->
+  <main class="stage-wrap">
+    <div class="road-viewport" id="roadViewport">
+      <div class="road-track" id="roadTrack"></div>
     </div>
-    <div class="sfx-group">
-      <input class="sfx-vol" id="sfxVol" type="range" min="0" max="100" value="70" aria-label="SFX Volume" />
-      <button class="sfx-test" id="sfxTestBtn" type="button">Test SFX</button>
-    </div>
-  </div>
-
-  <div class="live-bar">
-    <div class="live-left">
-      <span class="live-dot"></span>
-      <span>Live wins:</span>
-      <span id="liveWinUser">Ankit**</span>
-      <span class="live-win-amt" id="liveWinAmt">+₹1,420.00</span>
-    </div>
-    <span>Online: <strong id="onlineCount" style="color:#fff;">1805</strong></span>
-  </div>
-
-  <main class="stage">
-    <div class="hud-strip">
-      <div class="hud-box" id="hudLane">Lane: 0 / 24</div>
-      <div class="hud-box" id="hudMult">Mult: 1.00x</div>
-      <div class="hud-box" id="hudRisk">Risk: 4%</div>
-    </div>
-    <div class="track" id="track"></div>
-    <div class="chicken" id="chicken">
-      <img id="chickenSprite" src="./chicken.png" alt="" />
-    </div>
+    <div class="stage-banner" id="stageBanner"></div>
   </main>
 
-  <section class="dock">
-    <div class="bet-row">
-      <button class="edge-btn" id="minBtn" type="button">MIN</button>
-      <div class="stake-wrap">
-        <span style="color:var(--muted);">₹</span>
-        <input id="stakeInput" type="number" min="10" step="10" value="100" />
-      </div>
-      <button class="edge-btn" id="maxBtn" type="button">MAX</button>
+  <!-- Bottom Control Panel -->
+  <section class="controls">
+    <div class="stake-row">
+      <button class="mm-btn" type="button" onclick="setMinStake()">MIN</button>
+      <input class="stake-input" id="stakeInput" type="number" min="1" value="100" />
+      <button class="mm-btn" type="button" onclick="setMaxStake()">MAX</button>
     </div>
 
-    <div class="chips-row">
-      <button class="chip-btn" type="button" data-stake="50">₹50</button>
-      <button class="chip-btn active" type="button" data-stake="100">₹100</button>
-      <button class="chip-btn" type="button" data-stake="500">₹500</button>
-      <button class="chip-btn" type="button" data-stake="1000">₹1000</button>
+    <div class="presets">
+      <button class="preset-btn" type="button" onclick="setStake(100)">₹100</button>
+      <button class="preset-btn" type="button" onclick="setStake(200)">₹200</button>
+      <button class="preset-btn" type="button" onclick="setStake(500)">₹500</button>
+      <button class="preset-btn" type="button" onclick="setStake(1000)">₹1000</button>
     </div>
 
-    <select class="diff-select" id="diffSelect" aria-label="Difficulty">
-      <option value="easy">Easy (24 lanes)</option>
-      <option value="medium">Medium (22 lanes)</option>
-      <option value="hard">Hard (20 lanes)</option>
-      <option value="hardcore">Hardcore (15 lanes)</option>
-    </select>
-
-    <div class="cta-row single" id="ctaRow">
-      <button class="icon-btn" id="resetBtn" type="button" title="Reset view">↻</button>
-      <button class="btn btn-cash" id="cashBtn" type="button" style="display:none;" disabled>CASH OUT</button>
-      <button class="btn btn-go" id="goBtn" type="button">Play</button>
+    <div class="diff-head">
+      <span>Difficulty</span>
+      <span id="diffLinesInfo">24 lines</span>
+    </div>
+    <div class="diff-tabs" id="diffTabs">
+      <button class="diff-tab active" data-diff="easy" type="button" onclick="setDifficulty('easy')">Easy</button>
+      <button class="diff-tab" data-diff="medium" type="button" onclick="setDifficulty('medium')">Medium</button>
+      <button class="diff-tab" data-diff="hard" type="button" onclick="setDifficulty('hard')">Hard</button>
+      <button class="diff-tab" data-diff="hardcore" type="button" onclick="setDifficulty('hardcore')">Hardcore</button>
     </div>
 
-    <div class="status" id="statusLine">Syncing wallet with BetX...</div>
+    <div class="action-row">
+      <button class="cashout-btn" id="cashoutBtn" type="button" onclick="cashOut()" disabled>
+        <span>CASH OUT</span>
+        <small id="cashoutSub">₹0.00</small>
+      </button>
+      <button class="go-btn" id="goBtn" type="button" onclick="handleGoOrPlay()">Play</button>
+    </div>
   </section>
 
-  <div class="result-overlay" id="resultOverlay">
-    <div class="result-card" id="resultCard">
-      <img class="result-art" id="resultArt" alt="" />
-      <div class="result-title" id="resultTitle">CASHED OUT!</div>
-      <div class="result-amt" id="resultAmt">+₹0.00</div>
-      <div class="result-meta" id="resultMeta">Multiplier: 1.00x · Stake: ₹100.00</div>
-      <div class="result-bal" id="resultBal">Wallet: ₹0.00</div>
-      <button class="result-btn" id="resultBtn" type="button">PLAY AGAIN</button>
+  <!-- How to Play Modal -->
+  <div class="modal-bg" id="howModal" onclick="if(event.target===this)closeHowToPlay()">
+    <div class="modal-card">
+      <div class="modal-head">
+        <span>How to play?</span>
+        <button class="modal-close" type="button" onclick="closeHowToPlay()">×</button>
+      </div>
+      <ol class="how-list">
+        <li>Specify the amount of your bet.</li>
+        <li>
+          Choose a difficulty level in a game. The number of lines covers and the chance to be fried hard varies depending on the level of difficulty.<br />
+          <div class="how-sub">The game has 4 difficulty levels:</div>
+          <ul class="how-bullets">
+            <li>Easy – there are 24 lines at this level.</li>
+            <li>Medium – there are 22 lines at this level.</li>
+            <li>Hard – there are 20 lines at this level.</li>
+            <li>Hardcore – at the level of 15 lines.</li>
+          </ul>
+        </li>
+        <li>Press <strong>"Play"</strong> button.</li>
+        <li>Your goal is to get through as many lines covers as possible without getting fried. You can withdraw your winnings at any stage of the game.</li>
+        <li>In the menu, there is an option to enable <strong>"Space to spin &amp; go"</strong>, it will allow you to move forward using the <strong>"Space"</strong> key.</li>
+        <li>Malfunction voids all pays and plays.</li>
+      </ol>
     </div>
   </div>
 
-  <script type="module">
-    const v = new URLSearchParams(location.search).get('v') || '20261229_cr4';
-    const [{ ChickenEngine }, { ChickenAudio }, { ChickenRenderer }] = await Promise.all([
-      import(`./engine.js?v=${encodeURIComponent(v)}`),
-      import(`./audio.js?v=${encodeURIComponent(v)}`),
-      import(`./render.js?v=${encodeURIComponent(v)}`)
-    ]);
-
-    const embedded = Boolean(window.parent && window.parent !== window);
-    const CR_HIST_KEY = 'betx_cr_history_v1';
-    const fmt = (n) => '₹' + Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-
-    const trackEl = document.getElementById('track');
-    const chickenEl = document.getElementById('chicken');
-    const spriteEl = document.getElementById('chickenSprite');
-    const hudLaneEl = document.getElementById('hudLane');
-    const hudMultEl = document.getElementById('hudMult');
-    const hudRiskEl = document.getElementById('hudRisk');
-    const balPillEl = document.getElementById('balPill');
-    const histBtn = document.getElementById('histBtn');
-    const histDrawer = document.getElementById('histDrawer');
-    const fullBtn = document.getElementById('fullBtn');
-    const ctaRowEl = document.getElementById('ctaRow');
-    const resetBtnEl = document.getElementById('resetBtn');
-    const cashBtnEl = document.getElementById('cashBtn');
-    const goBtnEl = document.getElementById('goBtn');
-    const stakeInputEl = document.getElementById('stakeInput');
-    const diffSelectEl = document.getElementById('diffSelect');
-    const statusEl = document.getElementById('statusLine');
-    const soundBtn = document.getElementById('soundBtn');
-    const sfxToggleBtn = document.getElementById('sfxToggleBtn');
-    const sfxBar = document.getElementById('sfxBar');
-    const sfxPack = document.getElementById('sfxPack');
-    const sfxVol = document.getElementById('sfxVol');
-    const sfxTestBtn = document.getElementById('sfxTestBtn');
-
-    const overlayEl = document.getElementById('resultOverlay');
-    const artEl = document.getElementById('resultArt');
-    const titleEl = document.getElementById('resultTitle');
-    const amtEl = document.getElementById('resultAmt');
-    const metaEl = document.getElementById('resultMeta');
-    const resultBalEl = document.getElementById('resultBal');
-    const resultBtn = document.getElementById('resultBtn');
-
-    const audio = new ChickenAudio();
-    const renderer = new ChickenRenderer({
-      trackEl, chickenEl, spriteEl, hudLaneEl, hudMultEl, hudRiskEl, balPillEl,
-      stakeInputEl, diffSelectEl, ctaRowEl, resetBtnEl, cashBtnEl, goBtnEl,
-      overlayEl, artEl, titleEl, amtEl, metaEl, resultBalEl
-    }, { fmt });
-
-    let walletSynced = false;
-    let uiActive = false;
-    let uiBurned = false;
-    let uiLane = 0;
-    let uiMult = 1;
-    let uiPayout = 0;
-    let uiLaneStates = [];
-
-    function loadCrHistory() {
-      try {
-        const rows = JSON.parse(localStorage.getItem(CR_HIST_KEY) || '[]');
-        return Array.isArray(rows) ? rows : [];
-      } catch (_) {
-        return [];
-      }
-    }
-
-    function renderCrHistory() {
-      const rows = loadCrHistory();
-      if (!rows.length) {
-        histDrawer.innerHTML = '<div class="hist-row"><span style="color:var(--muted);">No Chicken Road rounds yet.</span></div>';
-        return;
-      }
-      histDrawer.innerHTML = rows.slice(0, 12).map((r) => `
-        <div class="hist-row">
-          <span>Lane ${r.lane} · ${r.mult.toFixed(2)}x (${fmt(r.bet)})</span>
-          <span class="${r.won ? 'hist-win' : 'hist-loss'}">${r.won ? '+' + fmt(r.payout) : 'BURNED'}</span>
-        </div>
-      `).join('');
-    }
-
-    function recordCrHistory(entry) {
-      const rows = loadCrHistory();
-      rows.unshift({ ...entry, time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) });
-      try { localStorage.setItem(CR_HIST_KEY, JSON.stringify(rows.slice(0, 40))); } catch (_) {}
-      renderCrHistory();
-    }
-
-    function emitSyncRequest() {
-      if (!embedded) return;
-      window.parent.postMessage({ type: 'GAME_READY', game: 'Chicken Road' }, '*');
-      window.parent.postMessage({ type: 'BETX_REQUEST_WALLET_SYNC', game: 'Chicken Road' }, '*');
-    }
-
-    const engine = new ChickenEngine({
-      balance: embedded ? 0 : 1000,
-      embedded,
-      onWalletDelta: (payload) => {
-        if (!embedded) return;
-        const eventId = `cr_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-        window.parent.postMessage({ type: 'BETX_WALLET_DELTA', eventId, ...payload }, '*');
-      }
-    });
-
-    function syncRender() {
-      renderer.render(engine, {
-        active: uiActive,
-        burned: uiBurned,
-        lane: uiLane,
-        mult: uiMult,
-        payout: uiPayout,
-        laneStates: uiLaneStates
-      });
-    }
-
-    function resetRoundUI() {
-      renderer.hideWinResult();
-      uiActive = false; uiBurned = false; uiLane = 0; uiMult = 1; uiPayout = 0; uiLaneStates = [];
-      engine.lane = 0; engine.laneStates = [];
-      renderer.setPose('idle');
-      syncRender();
-    }
-
-    resultBtn.addEventListener('click', resetRoundUI);
-    resetBtnEl.addEventListener('click', resetRoundUI);
-
-    function handleGo() {
-      if (overlayEl.classList.contains('open')) return;
-      if (uiBurned) { resetRoundUI(); return; }
-
-      const res = engine.stepOrStart();
-      if (!res.ok) { statusEl.textContent = 'Insufficient BetX balance.'; return; }
-
-      if (res.phase === 'started') {
-        uiActive = true; uiBurned = false; uiLane = 0; uiMult = 1; uiPayout = 0; uiLaneStates = [];
-        audio.start();
-        renderer.setPose('hop'); renderer.animateChicken('hop');
-        setTimeout(() => { if (uiActive) renderer.setPose('run'); }, 150);
-        statusEl.textContent = `Round live (${fmt(engine.stake)}). Tap GO or Space to jump!`;
-      } else if (res.phase === 'hop') {
-        uiActive = true; uiLane = res.lane; uiMult = res.mult; uiPayout = res.payout;
-        uiLaneStates[res.lane - 1] = 'safe';
-        audio.hop(res.lane);
-        renderer.setPose('hop'); renderer.animateChicken('hop');
-        setTimeout(() => { if (uiActive) renderer.setPose('run'); }, 150);
-        statusEl.textContent = `Lane ${res.lane}/${engine.totalLanes} · Cash out: ${fmt(res.payout)}`;
-      } else if (res.phase === 'burned') {
-        uiActive = false; uiBurned = true; uiLane = res.lane;
-        uiLaneStates[res.lane - 1] = 'burned';
-        audio.burn();
-        renderer.setPose('burned');
-        recordCrHistory({ lane: res.lane, bet: res.bet, mult: 0, payout: 0, won: false });
-        statusEl.textContent = `Burned on lane ${res.lane}! Tap TRY AGAIN to play.`;
-      } else if (res.phase === 'cashed_out') {
-        uiActive = false;
-        audio.cashOut();
-        renderer.setPose('win'); renderer.animateChicken('win');
-        recordCrHistory({ lane: res.lane, bet: res.bet, mult: res.mult, payout: res.payout, won: true });
-        renderer.showWinResult({
-          title: 'GOLDEN EGG!',
-          amt: `+${fmt(res.payout)}`,
-          meta: `Multiplier: ${res.mult.toFixed(2)}x · Stake: ${fmt(res.bet)}`,
-          balance: engine.balance
-        });
-      }
-      syncRender();
-    }
-
-    goBtnEl.addEventListener('click', handleGo);
-    cashBtnEl.addEventListener('click', () => {
-      const res = engine.cashOut();
-      if (!res.ok) return;
-      uiActive = false;
-      audio.cashOut();
-      renderer.setPose('win'); renderer.animateChicken('win');
-      recordCrHistory({ lane: res.lane, bet: res.bet, mult: res.mult, payout: res.payout, won: true });
-      renderer.showWinResult({
-        title: 'CASHED OUT!',
-        amt: `+${fmt(res.payout)}`,
-        meta: `Multiplier: ${res.mult.toFixed(2)}x · Stake: ${fmt(res.bet)}`,
-        balance: engine.balance
-      });
-      syncRender();
-    });
-
-    document.getElementById('minBtn').addEventListener('click', () => { if (engine.setStake(10)) syncRender(); });
-    document.getElementById('maxBtn').addEventListener('click', () => { if (engine.setStake(Math.max(10, Math.floor(engine.balance)))) syncRender(); });
-    document.querySelectorAll('.chip-btn').forEach((b) => b.addEventListener('click', () => {
-      const vStake = Number(b.dataset.stake);
-      if (!engine.setStake(vStake)) return;
-      document.querySelectorAll('.chip-btn').forEach((x) => x.classList.toggle('active', x === b));
-      syncRender();
-    }));
-    stakeInputEl.addEventListener('change', () => { if (engine.setStake(Number(stakeInputEl.value || 100))) syncRender(); });
-    diffSelectEl.addEventListener('change', () => { if (engine.setDiff(diffSelectEl.value)) resetRoundUI(); });
-
-    histBtn.addEventListener('click', () => {
-      renderCrHistory();
-      histDrawer.classList.toggle('open');
-    });
-
-    fullBtn.addEventListener('click', async () => {
-      const target = document.documentElement;
-      try {
-        if (!document.fullscreenElement && !document.webkitFullscreenElement) {
-          if (target.requestFullscreen) await target.requestFullscreen();
-          else if (target.webkitRequestFullscreen) target.webkitRequestFullscreen();
-          fullBtn.textContent = 'Exit';
-        } else {
-          if (document.exitFullscreen) await document.exitFullscreen();
-          else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
-          fullBtn.textContent = 'Full';
-        }
-      } catch (_) {
-        statusEl.textContent = 'Fullscreen blocked by browser/frame policy.';
-      }
-    });
-
-    soundBtn.addEventListener('click', () => { soundBtn.textContent = audio.toggle() ? 'Sound ON' : 'Muted'; });
-    sfxToggleBtn.addEventListener('click', () => sfxBar.classList.toggle('open'));
-    sfxPack.addEventListener('change', (e) => audio.setPack(e.target.value));
-    sfxVol.addEventListener('input', (e) => audio.setVolume(Number(e.target.value) / 100));
-    sfxTestBtn.addEventListener('click', () => {
-      if (!audio.enabled) { audio.toggle(); soundBtn.textContent = 'Sound ON'; }
-      audio.hop(3);
-      setTimeout(() => audio.burn(), 260);
-      setTimeout(() => audio.cashOut(), 820);
-    });
-
-    window.addEventListener('keydown', (e) => {
-      if (e.code === 'Space' && !e.repeat && document.activeElement !== stakeInputEl) {
-        e.preventDefault();
-        handleGo();
-      }
-    });
-
-    const LIVE_USERS = ['Rohan**', 'Ankit**', 'Vikram**', 'Karan**', 'Aman**', 'Nikhil**'];
-    setInterval(() => {
-      const u = LIVE_USERS[Math.floor(Math.random() * LIVE_USERS.length)];
-      const a = (Math.floor(Math.random() * 45) + 5) * 100;
-      document.getElementById('liveWinUser').textContent = u;
-      document.getElementById('liveWinAmt').textContent = `+${fmt(a)}`;
-      document.getElementById('onlineCount').textContent = String(1790 + Math.floor(Math.random() * 40));
-    }, 3200);
-
-    window.addEventListener('message', (e) => {
-      const d = e.data || {};
-      const bal = Number(d.balance ?? d.walletBalance);
-      if ((d.type === 'BETX_WALLET_SYNC' || d.type === 'SET_BALANCE' || d.type === 'WALLET_SYNC') && Number.isFinite(bal)) {
-        walletSynced = true;
-        if (!engine.active) {
-          engine.syncBalance(bal);
-          syncRender();
-        } else {
-          balPillEl.textContent = fmt(bal);
-        }
-        if (!uiActive && !uiBurned) statusEl.textContent = `Synced with BetX (${fmt(engine.balance)}). Tap Play to start.`;
-      }
-    });
-
-    window.addEventListener('resize', syncRender);
-    trackEl.addEventListener('scroll', () => {
-      if (!uiActive && !uiBurned && Number(engine.lane || 0) === 0) return;
-      syncRender();
-    });
-
-    renderer.buildTrack(engine);
-    renderCrHistory();
-    syncRender();
-    emitSyncRequest();
-    const retry = setInterval(() => {
-      if (walletSynced || !embedded) return clearInterval(retry);
-      emitSyncRequest();
-    }, 500);
-  </script>
+  <script src="./audio.js"></script>
+  <script src="./engine.js"></script>
 </body>
 </html>
