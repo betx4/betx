@@ -32,6 +32,7 @@ html, body {
   height: 100dvh;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
 }
 
 .cx-header {
@@ -39,7 +40,7 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 8px 12px;
+  padding: 7px 10px;
   background: #101620;
   border-bottom: 1px solid var(--line);
 }
@@ -53,7 +54,7 @@ html, body {
 .cx-header-right {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
 }
 
 .cx-balance {
@@ -71,7 +72,7 @@ html, body {
   background: var(--panel-2);
   border: 1px solid var(--line);
   color: var(--text);
-  padding: 5px 10px;
+  padding: 4px 9px;
   border-radius: 8px;
   font-size: 11px;
   font-weight: 800;
@@ -82,7 +83,7 @@ html, body {
   flex: 0 0 auto;
   display: flex;
   gap: 6px;
-  padding: 6px 10px;
+  padding: 5px 10px;
   overflow-x: auto;
   scrollbar-width: none;
   background: #0f151e;
@@ -95,7 +96,7 @@ html, body {
 
 .cx-pill {
   flex: 0 0 auto;
-  padding: 3px 8px;
+  padding: 2px 8px;
   border-radius: 999px;
   font-size: 11px;
   font-weight: 800;
@@ -111,7 +112,7 @@ html, body {
 .cx-stage {
   position: relative;
   flex: 1 1 auto;
-  min-height: 170px;
+  min-height: 135px;
   background: radial-gradient(circle at 50% 100%, #16324f 0%, #0d1420 70%);
   overflow: hidden;
 }
@@ -130,147 +131,190 @@ html, body {
   align-items: center;
   justify-content: center;
   pointer-events: none;
-  gap: 6px;
+  gap: 5px;
 }
 
 .cx-mult {
-  font-size: 46px;
+  font-size: 42px;
   font-weight: 900;
   letter-spacing: -1px;
   text-shadow: 0 6px 24px rgba(0, 0, 0, 0.65);
 }
 
-.cx-mult.bust {
-  color: var(--red);
-}
-
-.cx-mult.win {
-  color: var(--green);
-}
+.cx-mult.bust { color: var(--red); }
+.cx-mult.win { color: var(--green); }
 
 .cx-status {
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 700;
   color: var(--muted);
-  background: rgba(12, 17, 24, 0.72);
-  padding: 4px 10px;
+  background: rgba(12, 17, 24, 0.78);
+  padding: 3px 10px;
   border-radius: 999px;
 }
 
-.cx-dock {
+.cx-dock-grid {
   flex: 0 0 auto;
-  padding: 8px 10px calc(10px + env(safe-area-inset-bottom));
-  background: var(--panel);
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 6px;
+  padding: 6px 8px calc(8px + env(safe-area-inset-bottom));
+  background: #0e141d;
   border-top: 1px solid var(--line);
+  max-height: 58dvh;
+  overflow-y: auto;
+}
+
+@media (min-width: 768px) {
+  .cx-dock-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.cx-card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 7px 8px;
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 5px;
 }
 
-.cx-stake-row {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  gap: 8px;
+.cx-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.cx-tabs {
+  display: inline-flex;
   background: var(--bg);
   border: 1px solid var(--line);
-  border-radius: 10px;
-  padding: 4px 8px;
-  align-items: center;
+  border-radius: 8px;
+  padding: 2px;
 }
 
-.cx-mini {
+.cx-tabs button {
+  background: transparent;
+  border: none;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 800;
+  padding: 3px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.cx-tabs button.active {
+  background: var(--panel-2);
+  color: var(--text);
+}
+
+.cx-auto-collect {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10px;
+  color: var(--muted);
+}
+
+.cx-auto-collect input[type="number"] {
+  width: 58px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 800;
+  padding: 2px 5px;
+  text-align: center;
+}
+
+.cx-bet-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px;
+  align-items: stretch;
+}
+
+.cx-stake-col {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cx-stake-box {
+  display: flex;
+  align-items: center;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 2px 4px;
+}
+
+.cx-stake-box button {
   background: var(--panel-2);
   border: 1px solid var(--line);
   color: var(--text);
-  border-radius: 7px;
-  padding: 5px 8px;
-  font-size: 11px;
+  border-radius: 6px;
+  padding: 3px 6px;
+  font-size: 10px;
   font-weight: 800;
   cursor: pointer;
 }
 
-#cxBetInput {
-  width: 100%;
+.cx-stake-box input {
+  flex: 1;
+  min-width: 0;
   background: transparent;
   border: none;
   color: var(--text);
-  font-size: 15px;
+  font-size: 13px;
   font-weight: 900;
   text-align: center;
   outline: none;
 }
 
-.cx-presets {
+.cx-chips {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 6px;
+  gap: 4px;
 }
 
-.cx-presets button {
+.cx-chips button {
   background: var(--panel-2);
   border: 1px solid var(--line);
   color: var(--text);
-  border-radius: 8px;
-  padding: 6px 4px;
-  font-size: 12px;
+  border-radius: 7px;
+  padding: 3px 2px;
+  font-size: 10px;
   font-weight: 800;
   cursor: pointer;
 }
 
-.cx-auto-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  font-size: 12px;
-  color: var(--muted);
-}
-
-.cx-auto-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  cursor: pointer;
-}
-
-#cxAutoTarget {
-  width: 82px;
-  background: var(--bg);
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  color: var(--text);
-  padding: 5px 8px;
-  font-weight: 800;
-  text-align: center;
-}
-
-.cx-actions {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-}
-
-.cx-cashout,
-.cx-bet {
-  min-height: 48px;
+.cx-cta {
+  width: 104px;
   border: none;
-  border-radius: 12px;
-  font-size: 13px;
+  border-radius: 10px;
+  font-size: 11px;
   font-weight: 900;
   cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 6px;
 }
 
-.cx-cashout {
-  background: var(--amber);
-  color: #1d1502;
-}
+.cx-cta.bet { background: var(--green); color: #052205; }
+.cx-cta.queued { background: var(--red); color: #fff; }
+.cx-cta.cashout { background: var(--amber); color: #1d1502; }
+.cx-cta.done { background: var(--panel-2); color: var(--muted); border: 1px solid var(--line); }
 
-.cx-bet {
-  background: var(--green);
-  color: #052205;
-}
-
-button:disabled {
+.cx-cta:disabled {
   opacity: 0.45;
   cursor: not-allowed;
 }
