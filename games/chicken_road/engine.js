@@ -38,7 +38,7 @@
     playBtn.disabled = false;
     cashoutBtn.disabled = !state.active || state.step === 0;
     cashoutBtn.innerHTML = (state.active && state.step > 0)
-      ? `<span>CASH OUT</span><small style="font-size:13px;font-weight:800;">${fmtINR(state.bet * state.mult)}</small>`
+      ? `<span>CASH OUT</span><small style="font-size:11px;font-weight:800;">${fmtINR(state.bet * state.mult)}</small>`
       : '<span>CASH OUT</span>';
     playBtn.innerHTML = state.active ? '<span>NEXT</span>' : '<span>GO</span>';
     window.CR_RENDER?.drawRoad(canvas, state);
@@ -60,7 +60,8 @@
 
   function startRound() {
     if (state.active) return;
-    const stake = Math.max(10, Number(betInput.value || 0));
+    const raw = Number(betInput.value || 0);
+    const stake = Number.isFinite(raw) && raw >= 10 ? raw : 10;
     if (stake > state.balance) {
       showToast('Insufficient balance');
       return;
@@ -69,7 +70,7 @@
     state.active = true;
     state.step = 0;
     state.mult = 1.0;
-    state.balance = Math.max(0, state.balance - stake);
+    state.balance = Math.max(0, Number((state.balance - stake).toFixed(2)));
     sendWalletDelta(-stake, 'bet');
     renderUI();
   }
@@ -101,7 +102,7 @@
     if (!state.active || state.step === 0) return;
     const payout = Number((state.bet * state.mult).toFixed(2));
     state.active = false;
-    state.balance += payout;
+    state.balance = Number((state.balance + payout).toFixed(2));
     window.CR_AUDIO?.cashout();
     sendWalletDelta(payout, 'cash_out', { bet: state.bet, mult: state.mult });
     showToast(`Cashed out ${fmtINR(payout)} (${state.mult.toFixed(2)}x)`);
@@ -146,7 +147,7 @@
 
   window.addEventListener('message', (e) => {
     const d = e.data || {};
-    if (d.type === 'BETX_WALLET_SYNC' && Number.isFinite(Number(d.balance))) {
+    if (d.type === 'BETX_WALLET_SYNC' && Number.isFinite(Number(d.balance)) && !state.active) {
       state.balance = Math.max(0, Number(d.balance));
       renderUI();
     }
