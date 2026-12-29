@@ -1013,6 +1013,7 @@
     let historyTab = 'transactions';
     let settingsTab = 'user';
     const processedBetxEvents = new Set();
+    let activeGameWindow = null;
 
     let wgState = {
       mode: 'deposit',
@@ -1067,7 +1068,7 @@
     }
 
     function syncActiveGameWallet(targetWin) {
-      const win = targetWin || document.getElementById('gameIframe')?.contentWindow;
+      const win = targetWin || activeGameWindow || document.getElementById('gameIframe')?.contentWindow;
       if (!win) return;
       win.postMessage({
         type: 'BETX_WALLET_SYNC',
@@ -1315,10 +1316,12 @@
       if (launchUrl) {
         body.innerHTML = `<iframe class="launcher-frame" id="gameIframe" src="${escapeHtml(launchUrl)}" allow="autoplay"></iframe>`;
         const frame = document.getElementById('gameIframe');
+        activeGameWindow = frame.contentWindow;
         frame.addEventListener('load', () => {
-          syncActiveGameWallet(frame.contentWindow);
-          setTimeout(() => syncActiveGameWallet(frame.contentWindow), 250);
-          setTimeout(() => syncActiveGameWallet(frame.contentWindow), 800);
+          activeGameWindow = frame.contentWindow;
+          syncActiveGameWallet(activeGameWindow);
+          setTimeout(() => syncActiveGameWallet(activeGameWindow), 250);
+          setTimeout(() => syncActiveGameWallet(activeGameWindow), 800);
         });
       } else {
         body.innerHTML = `
@@ -1331,6 +1334,7 @@
       document.getElementById('gameModal').classList.add('open');
     }
     function closeGameModal() {
+      activeGameWindow = null;
       document.getElementById('gameModal').classList.remove('open');
       document.getElementById('gameModalBody').innerHTML = '';
     }
@@ -1532,13 +1536,13 @@
       if (st) { st.style.color = 'var(--green)'; st.textContent = `Redeemed ${formatINR(match.amount)}!`; }
     }
 
-    function setUIbalance(n) {
+    function setUIbalance(n, targetWin) {
       uiBalance = Math.max(0, Number(n || 0));
       persistCurrentAccountBalance();
       document.getElementById('walletBalance').textContent = formatINR(uiBalance);
       const balLabel = document.getElementById('sheetBalLabel');
       if (balLabel && balLabel.textContent) balLabel.textContent = `Balance: ${formatINR(uiBalance)}`;
-      syncActiveGameWallet();
+      syncActiveGameWallet(targetWin);
     }
     function toggleMenu() { document.getElementById('profileMenu').classList.toggle('open'); }
     function closeMenu() { document.getElementById('profileMenu').classList.remove('open'); }
@@ -1569,7 +1573,8 @@
     window.addEventListener('message', (e) => {
       const d = e.data || {};
       if (d.type === 'GAME_READY' || d.type === 'BETX_REQUEST_WALLET_SYNC') {
-        syncActiveGameWallet(e.source);
+        activeGameWindow = e.source || activeGameWindow;
+        syncActiveGameWallet(activeGameWindow);
         return;
       }
       if (d.type === 'BETX_WALLET_DELTA' && Number.isFinite(Number(d.delta))) {
@@ -1577,8 +1582,7 @@
         if (d.eventId) processedBetxEvents.add(d.eventId);
 
         const delta = Number(d.delta);
-        setUIbalance(uiBalance + delta);
-        syncActiveGameWallet(e.source);
+        setUIbalance(uiBalance + delta, e.source);
 
         if (delta < 0) {
           wagerState.wagered += Math.abs(delta);
@@ -1586,14 +1590,16 @@
           playerStats.totalBets += 1;
         }
 
-        if (d.phase === 'cash_out' || d.phase === 'golden_egg' || delta < 0) {
+        if (d.phase === 'cash_out' || d.phase === 'golden_egg' || d.phase === 'burned') {
+          const stake = Number(d.bet || Math.abs(delta));
+          const payout = d.phase === 'burned' ? 0 : Number(delta.toFixed(2));
           const entry = {
             game: d.game || 'Chicken Road',
             user: currentUser || 'Guest',
-            bet: Number(d.bet || Math.abs(delta)),
-            mult: Number(d.mult || 0),
-            payout: delta > 0 ? delta : 0,
-            won: delta > 0
+            bet: stake,
+            mult: Number(d.mult || (stake ? payout / stake : 0)),
+            payout,
+            won: payout > 0
           };
           if (entry.payout > playerStats.biggestWin) playerStats.biggestWin = entry.payout;
           myWagers.unshift(entry);
