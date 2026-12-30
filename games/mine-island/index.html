@@ -24,6 +24,11 @@
     <!-- Main Playfield Canvas -->
     <main class="stage-wrap">
       <canvas id="game-canvas"></canvas>
+      <div id="prize-level" class="prize-pill hidden">
+        <span>PRIZE LEVEL</span>
+        <strong id="prize-value">0.00</strong>
+        <small>DMO</small>
+      </div>
       <div id="toast-banner" class="toast hidden"></div>
     </main>
 
@@ -44,9 +49,17 @@
         <button id="btn-play" class="primary-btn play-btn">PLAY</button>
 
         <div id="active-actions" class="active-actions hidden">
-          <button id="btn-collect-half" class="secondary-btn">50% COLLECT</button>
-          <button id="btn-jump" class="primary-btn jump-btn">JUMP</button>
-          <button id="btn-collect" class="collect-btn">COLLECT</button>
+          <div class="collect-pill">
+            <button id="btn-collect" class="collect-split-btn">
+              <strong id="collect-amount">0.00 DMO</strong>
+              <span>COLLECT</span>
+            </button>
+            <button id="btn-collect-half" class="half-split-btn">
+              <span>50%</span>
+              <span>COLLECT</span>
+            </button>
+          </div>
+          <button id="btn-jump" class="jump-btn">JUMP</button>
         </div>
       </div>
 
