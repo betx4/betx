@@ -1,15 +1,40 @@
+require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
+const admin = require('firebase-admin');
 const createMineIslandRouter = require('./routes/mineIsland');
 
 const app = express();
-app.use(cors());
+const PORT = process.env.PORT || 3000;
+
+const ALLOWED_ORIGINS = (process.env.CORS_ORIGINS || '')
+  .split(',')
+  .map((s) => s.trim())
+  .filter(Boolean);
+
+app.use(
+  cors({
+    origin(origin, cb) {
+      if (!origin || !ALLOWED_ORIGINS.length || ALLOWED_ORIGINS.includes(origin)) {
+        return cb(null, true);
+      }
+      return cb(new Error('Origin not allowed by CORS'));
+    },
+  })
+);
 app.use(express.json());
 
-const PORT = process.env.PORT || 3000;
-const RTDB_BASE = 'https://betx-3bf7e-default-rtdb.asia-southeast1.firebasedatabase.app';
+const RTDB_BASE = (
+  process.env.FIREBASE_DATABASE_URL ||
+  'https://betx-3bf7e-default-rtdb.asia-southeast1.firebasedatabase.app'
+).replace(/\/+$/, '');
 const RTDB_SECRET = process.env.FIREBASE_DB_SECRET || '';
 const ADMIN_SECRET = process.env.BETX_ADMIN_SECRET || '';
+const ADMIN_EMAIL = (process.env.BETX_ADMIN_EMAIL || 'shadowmonster636@gmail.com').toLowerCase();
+
+if (!process.env.MINE_ISLAND_HMAC_SECRET) {
+  console.warn('[WARN] MINE_ISLAND_HMAC_SECRET is not set; Mine Island RNG will fail in production.');
+}
 
 function normalizeAccountKey(raw) {
   return String(raw || '')
@@ -28,8 +53,34 @@ function withRtdbAuth(url) {
   return `${url}${separator}auth=${encodeURIComponent(RTDB_SECRET)}`;
 }
 
-// --- Firebase RTDB REST adapter for createMineIslandRouter(db) ---
-const db = {
+// --- Firebase Admin SDK (preferred for atomic real-money transactions) ---
+let adminReady = false;
+function initFirebaseAdmin() {
+  if (admin.apps.length) {
+    adminReady = true;
+    return admin.database();
+  }
+  const rawSvc = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
+  if (!rawSvc) return null;
+
+  try {
+    const serviceAccount = JSON.parse(rawSvc);
+    admin.initializeApp({
+      credential: admin.credential.cert(serviceAccount),
+      databaseURL: RTDB_BASE,
+    });
+    adminReady = true;
+    return admin.database();
+  } catch (err) {
+    console.error('Failed to initialize Firebase Admin SDK:', err.message);
+    return null;
+  }
+}
+
+const adminDb = initFirebaseAdmin();
+
+// --- REST fallback adapter (demo/dev only when Admin SDK is not configured) ---
+const restDb = {
   ref(path) {
     const cleanPath = String(path || '').replace(/^\/+|\/+$/g, '');
     const baseUrl = `${RTDB_BASE}/${cleanPath}.json`;
@@ -37,9 +88,7 @@ const db = {
     return {
       async once() {
         const res = await fetch(withRtdbAuth(baseUrl));
-        if (!res.ok) {
-          throw new Error(`RTDB GET ${cleanPath} failed with ${res.status}`);
-        }
+        if (!res.ok) throw new Error(`RTDB GET ${cleanPath} failed with ${res.status}`);
         const val = await res.json();
         return { val: () => val };
       },
@@ -49,9 +98,7 @@ const db = {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(data),
         });
-        if (!res.ok) {
-          throw new Error(`RTDB PUT ${cleanPath} failed with ${res.status}`);
-        }
+        if (!res.ok) throw new Error(`RTDB PUT ${cleanPath} failed with ${res.status}`);
       },
       async update(data) {
         const res = await fetch(withRtdbAuth(baseUrl), {
@@ -59,15 +106,11 @@ const db = {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(data),
         });
-        if (!res.ok) {
-          throw new Error(`RTDB PATCH ${cleanPath} failed with ${res.status}`);
-        }
+        if (!res.ok) throw new Error(`RTDB PATCH ${cleanPath} failed with ${res.status}`);
       },
       async transaction(updater) {
         const curRes = await fetch(withRtdbAuth(baseUrl));
-        if (!curRes.ok) {
-          throw new Error(`RTDB TX GET ${cleanPath} failed with ${curRes.status}`);
-        }
+        if (!curRes.ok) throw new Error(`RTDB TX GET ${cleanPath} failed with ${curRes.status}`);
         const current = await curRes.json();
         const next = updater(current);
         if (next === undefined) {
@@ -78,34 +121,71 @@ const db = {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(next),
         });
-        if (!putRes.ok) {
-          throw new Error(`RTDB TX PUT ${cleanPath} failed with ${putRes.status}`);
-        }
+        if (!putRes.ok) throw new Error(`RTDB TX PUT ${cleanPath} failed with ${putRes.status}`);
         return { committed: true, snapshot: { val: () => next } };
       },
     };
   },
 };
 
-async function adjustAccountBalance(userKey, delta) {
-  const balRef = db.ref(`betx/accounts/${userKey}/balance`);
-  const tx = await balRef.transaction((current) => {
-    if (current === null || current === undefined) return undefined;
-    const bal = Number(current);
+const db = adminDb || restDb;
+
+// --- Auth & Admin Helpers ---
+async function verifyBearerUser(req) {
+  const header = req.headers.authorization || '';
+  const match = header.match(/^Bearer\s+(.+)$/i);
+  if (!match || !adminReady) return null;
+  try {
+    return await admin.auth().verifyIdToken(match[1]);
+  } catch (_) {
+    return null;
+  }
+}
+
+async function isAuthorizedAdmin(req) {
+  if (ADMIN_SECRET && req.headers['x-admin-secret'] === ADMIN_SECRET) {
+    return true;
+  }
+  const decoded = await verifyBearerUser(req);
+  if (!decoded) return false;
+  if ((decoded.email || '').toLowerCase() === ADMIN_EMAIL) return true;
+  try {
+    const snap = await db.ref(`betx/admins/${decoded.uid}`).once('value');
+    return snap.val() === true;
+  } catch (_) {
+    return false;
+  }
+}
+
+async function adjustAccountBalance(userKey, delta, wagerDelta = 0) {
+  const acctRef = db.ref(`betx/accounts/${userKey}`);
+  const tx = await acctRef.transaction((current) => {
+    if (!current || typeof current !== 'object') return undefined;
+    const bal = Number(current.balance);
     if (!Number.isFinite(bal)) return undefined;
-    const next = roundMoney(bal + delta);
-    if (next < 0) return undefined;
-    return next;
+    const nextBal = roundMoney(bal + delta);
+    if (nextBal < 0) return undefined;
+    return {
+      ...current,
+      balance: nextBal,
+      wagered: roundMoney(Number(current.wagered || 0) + Math.max(0, Number(wagerDelta || 0))),
+      updatedAt: Date.now(),
+    };
   });
-  return tx;
+
+  const finalVal = tx?.snapshot?.val?.();
+  return {
+    committed: Boolean(tx?.committed),
+    snapshot: { val: () => (finalVal && typeof finalVal === 'object' ? finalVal.balance : finalVal) },
+  };
 }
 
 // --- Automatic Multiplayer Crash Engine (Aviator / CricketX) ---
 const crashState = {
   roundId: 1001,
   phase: 'WAITING', // 'WAITING' | 'FLYING' | 'CRASHED'
-  multiplier: 1.00,
-  crashPoint: 2.00,
+  multiplier: 1.0,
+  crashPoint: 2.0,
   countdown: 6,
   history: [],
   bets: new Map(),
@@ -114,10 +194,11 @@ const crashState = {
 const sseClients = new Set();
 let waitTimer = null;
 let flyTimer = null;
+let roundRestartTimer = null;
 
 function generateCrashPoint() {
   const r = Math.random();
-  if (r < 0.03) return 1.00;
+  if (r < 0.03) return 1.0;
   return Math.max(1.01, Number((0.97 / (1 - r)).toFixed(2)));
 }
 
@@ -143,10 +224,11 @@ function broadcastCrashState() {
 function startWaitingPhase() {
   clearInterval(waitTimer);
   clearInterval(flyTimer);
+  clearTimeout(roundRestartTimer);
 
   crashState.roundId += 1;
   crashState.phase = 'WAITING';
-  crashState.multiplier = 1.00;
+  crashState.multiplier = 1.0;
   crashState.crashPoint = generateCrashPoint();
   crashState.countdown = 6;
   crashState.bets.clear();
@@ -179,7 +261,7 @@ function startFlyingPhase() {
       if (crashState.history.length > 20) crashState.history.pop();
       broadcastCrashState();
 
-      setTimeout(startWaitingPhase, 3000);
+      roundRestartTimer = setTimeout(startWaitingPhase, 3000);
       return;
     }
 
@@ -199,7 +281,9 @@ app.get('/health', (req, res) => {
     ok: true,
     roundId: crashState.roundId,
     phase: crashState.phase,
+    firebaseAdminReady: adminReady,
     rtdbAuthConfigured: Boolean(RTDB_SECRET),
+    hmacConfigured: Boolean(process.env.MINE_ISLAND_HMAC_SECRET),
   });
 });
 
@@ -207,6 +291,17 @@ app.get('/api/balance/:user', async (req, res) => {
   try {
     const userKey = normalizeAccountKey(req.params.user);
     if (!userKey) return res.status(400).json({ error: 'Invalid user' });
+
+    if (adminReady) {
+      const decoded = await verifyBearerUser(req);
+      if (!decoded) return res.status(401).json({ error: 'Unauthorized' });
+      const isAdmin =
+        (decoded.email || '').toLowerCase() === ADMIN_EMAIL ||
+        (await db.ref(`betx/admins/${decoded.uid}`).once('value')).val() === true;
+      if (!isAdmin && decoded.uid !== req.params.user && normalizeAccountKey(decoded.uid) !== userKey) {
+        return res.status(403).json({ error: 'Forbidden' });
+      }
+    }
 
     const rtdbRes = await fetch(withRtdbAuth(`${RTDB_BASE}/betx/accounts/${userKey}.json`));
     if (!rtdbRes.ok) {
@@ -233,7 +328,7 @@ app.get('/api/balance/:user', async (req, res) => {
 
 app.post('/api/balance/sync', async (req, res) => {
   try {
-    if (ADMIN_SECRET && req.headers['x-admin-secret'] !== ADMIN_SECRET) {
+    if (!(await isAuthorizedAdmin(req))) {
       return res.status(401).json({ error: 'Unauthorized' });
     }
 
@@ -251,16 +346,7 @@ app.post('/api/balance/sync', async (req, res) => {
       updatedAt: Number(updatedAt) || Date.now(),
     };
 
-    const rtdbRes = await fetch(withRtdbAuth(`${RTDB_BASE}/betx/accounts/${userKey}.json`), {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-    });
-
-    if (!rtdbRes.ok) {
-      return res.status(rtdbRes.status).json({ error: 'RTDB account write failed' });
-    }
-
+    await db.ref(`betx/accounts/${userKey}`).update(payload);
     res.json({ ok: true, user: userKey, ...payload });
   } catch (err) {
     console.error('POST /api/balance/sync error:', err);
@@ -277,16 +363,31 @@ app.get('/api/aviator/stream', (req, res) => {
   sseClients.add(res);
   broadcastCrashState();
 
+  const heartbeat = setInterval(() => {
+    try {
+      res.write(': keepalive\n\n');
+    } catch (_) {
+      clearInterval(heartbeat);
+      sseClients.delete(res);
+    }
+  }, 25000);
+
   req.on('close', () => {
+    clearInterval(heartbeat);
     sseClients.delete(res);
   });
 });
 
 app.post('/api/aviator/bet', async (req, res) => {
   try {
-    const { user, bet } = req.body || {};
-    const userKey = normalizeAccountKey(user);
-    const stake = roundMoney(bet);
+    const decoded = adminReady ? await verifyBearerUser(req) : null;
+    if (adminReady && !decoded) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+
+    const rawUser = decoded ? decoded.uid : req.body?.user;
+    const userKey = normalizeAccountKey(rawUser);
+    const stake = roundMoney(req.body?.bet);
 
     if (crashState.phase !== 'WAITING') {
       return res.status(400).json({ error: 'Wait for next round to place bet.' });
@@ -298,7 +399,7 @@ app.post('/api/aviator/bet', async (req, res) => {
       return res.status(409).json({ error: 'Bet already placed for this round.' });
     }
 
-    const debitTx = await adjustAccountBalance(userKey, -stake);
+    const debitTx = await adjustAccountBalance(userKey, -stake, stake);
     if (!debitTx.committed) {
       return res.status(400).json({ error: 'Insufficient balance or account not found.' });
     }
@@ -325,8 +426,13 @@ app.post('/api/aviator/bet', async (req, res) => {
 
 app.post('/api/aviator/cashout', async (req, res) => {
   try {
-    const { user } = req.body || {};
-    const userKey = normalizeAccountKey(user);
+    const decoded = adminReady ? await verifyBearerUser(req) : null;
+    if (adminReady && !decoded) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+
+    const rawUser = decoded ? decoded.uid : req.body?.user;
+    const userKey = normalizeAccountKey(rawUser);
     const entry = crashState.bets.get(userKey);
 
     if (crashState.phase !== 'FLYING' || !entry || entry.cashedOut || entry.locking) {
@@ -337,7 +443,7 @@ app.post('/api/aviator/cashout', async (req, res) => {
     const mult = crashState.multiplier;
     const payout = roundMoney(entry.bet * mult);
 
-    const creditTx = await adjustAccountBalance(userKey, payout);
+    const creditTx = await adjustAccountBalance(userKey, payout, 0);
     entry.locking = false;
 
     if (!creditTx.committed) {
@@ -364,11 +470,15 @@ app.post('/api/aviator/cashout', async (req, res) => {
 // --- Mine Island Routes ---
 app.use('/api/mine-island', createMineIslandRouter(db));
 
+app.use((req, res) => {
+  res.status(404).json({ error: 'Not found' });
+});
+
 app.use((err, req, res, next) => {
   console.error('Unhandled server error:', err);
-  res.status(500).json({ error: 'Internal server error' });
+  res.status(500).json({ error: err.message || 'Internal server error' });
 });
 
 app.listen(PORT, () => {
-  console.log(`BetX server running on port ${PORT}`);
+  console.log(`BetX server running on port ${PORT} (adminReady=${adminReady})`);
 });
