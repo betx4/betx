@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Mine Island — BetX</title>
+  <style>
+    html, body { margin: 0; padding: 0; width: 100%; height: 100dvh; overflow: hidden; background: #08131f; color: #f3f7fc; font-family: system-ui, sans-serif; }
+    #stage { width: 100%; height: 100%; position: relative; }
+    .hud { position: fixed; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 12px; background: rgba(8,13,20,0.88); border-top: 1px solid #233349; }
+    button { padding: 12px; border-radius: 12px; border: none; font-weight: 800; cursor: pointer; }
+    .primary { grid-column: span 2; background: #00e701; color: #052205; }
+    .secondary { background: #f5b942; color: #241800; }
+    .ghost { background: #162233; color: #f3f7fc; border: 1px solid #233349; }
+  </style>
+</head>
+<body>
+  <div id="stage"></div>
+  <div class="hud">
+    <button class="ghost" id="btnHalf" type="button">50% COLLECT</button>
+    <button class="secondary" id="btnCollect" type="button">COLLECT</button>
+    <button class="primary" id="btnAction" type="button">PLAY</button>
+  </div>
+  <script>
+    window.parent?.postMessage({ type: "GAME_READY", game: "Mine Island" }, "*");
+    window.addEventListener("message", (e) => {
+      const d = e.data || {};
+      if (d.type === "BETX_WALLET_SYNC") {
+        window.__BETX_WALLET__ = { balance: Number(d.balance || 0), currency: d.currency || "INR", user: d.user || "Guest" };
+      }
+    });
+  </script>
+</body>
+</html>
