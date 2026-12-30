@@ -50,7 +50,7 @@ html, body {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  padding: calc(8px + var(--safe-top)) 12px 0;
+  padding: calc(6px + var(--safe-top)) 10px 0;
   pointer-events: none;
 }
 
@@ -80,6 +80,7 @@ html, body {
   background: rgba(12, 47, 76, 0.72);
   border: 1px solid rgba(255, 255, 255, 0.28);
   color: #fff;
+  -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
 }
 
@@ -112,7 +113,7 @@ html, body {
   z-index: 3;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 5px;
   padding: 0 10px calc(6px + var(--safe-bottom));
 }
 
@@ -134,9 +135,9 @@ html, body {
 
 .mi-bet-bar {
   width: min(94vw, 390px);
-  height: 48px;
+  height: 44px;
   padding: 0 8px;
-  border-radius: 24px;
+  border-radius: 22px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -146,13 +147,13 @@ html, body {
 }
 
 .mi-step-btn {
-  width: 36px;
-  height: 36px;
+  width: 34px;
+  height: 34px;
   border-radius: 50%;
   border: 2px solid #ffffff;
   color: #ffffff;
   font-family: var(--font-display);
-  font-size: 22px;
+  font-size: 20px;
   line-height: 1;
   cursor: pointer;
 }
@@ -161,12 +162,12 @@ html, body {
 .mi-step-plus  { background: linear-gradient(180deg, #74e84c, #2f9e1f); }
 
 .mi-bet-readout { display: flex; flex-direction: column; align-items: center; color: #3a2304; }
-.mi-bet-readout span { font-size: 18px; font-weight: 700; line-height: 1.05; }
+.mi-bet-readout span { font-size: 17px; font-weight: 700; line-height: 1.05; }
 .mi-bet-readout small { font-size: 10px; font-weight: 700; opacity: 0.85; }
 
 .mi-preset-popover {
   position: absolute;
-  bottom: 56px;
+  bottom: 52px;
   display: flex;
   gap: 6px;
   padding: 6px 8px;
@@ -191,9 +192,9 @@ html, body {
 .mi-action-row { display: flex; align-items: center; justify-content: center; gap: 10px; }
 
 .mi-circle-btn {
-  width: 44px;
-  height: 44px;
-  flex: 0 0 44px;
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
   border-radius: 50%;
   border: 2px solid #fff6d1;
   background: radial-gradient(circle at 35% 28%, #ffe785, #e69d18 75%);
@@ -211,12 +212,12 @@ html, body {
 .mi-pill-btn {
   position: relative;
   width: 100%;
-  height: 48px;
-  border-radius: 24px;
+  height: 44px;
+  border-radius: 22px;
   border: 3px solid #ffffff;
   color: #ffffff;
   font-family: var(--font-display);
-  font-size: 19px;
+  font-size: 18px;
   font-weight: 700;
   cursor: pointer;
   overflow: hidden;
@@ -246,7 +247,7 @@ html, body {
 }
 
 .mi-info-pill {
-  min-height: 40px;
+  min-height: 36px;
   padding: 3px 8px;
   border-radius: 12px;
   display: flex;
@@ -262,7 +263,7 @@ html, body {
 .mi-info-pill strong { font-size: 12px; color: #ffffff; white-space: nowrap; }
 
 .mi-leaves-overlay {
-  position: fixed;
+  position: absolute;
   left: -14px;
   bottom: -14px;
   width: min(34vw, 145px);
@@ -273,17 +274,16 @@ html, body {
 }
 
 .mi-sheet {
-  position: fixed;
+  position: absolute;
   inset: 0;
   z-index: 30;
   display: flex;
   align-items: flex-end;
   justify-content: center;
   background: rgba(6, 20, 34, 0.62);
+  -webkit-backdrop-filter: blur(4px);
   backdrop-filter: blur(4px);
 }
-
-.mi-sheet[hidden] { display: none !important; }
 
 .mi-sheet-card {
   width: min(100%, 480px);
