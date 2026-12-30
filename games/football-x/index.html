@@ -4,11 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Football X — BetX</title>
-  <link rel="stylesheet" href="style.css?v=20261230a" />
+  <link rel="stylesheet" href="style.css?v=20261230_fx1" />
 </head>
 <body>
   <div id="game-shell">
-    <!-- Top bar -->
     <header class="top-bar">
       <div class="online-pill">
         <span class="dot"></span>
@@ -16,7 +15,6 @@
       </div>
     </header>
 
-    <!-- Collapsible Left Utility Drawer -->
     <aside id="side-drawer" class="side-drawer hidden">
       <button class="drawer-btn" id="btn-exit" title="Exit">↪</button>
       <button class="drawer-btn" id="btn-fullscreen" title="Fullscreen">⛶</button>
@@ -26,21 +24,15 @@
       <button class="drawer-btn close-x" id="btn-close-drawer" title="Close">✕</button>
     </aside>
 
-    <!-- Main Pitch Stage -->
     <main class="stage-wrap">
       <h1 class="fx-logo">FOOTBALL<span>X</span></h1>
-
       <div id="live-mult-badge" class="mult-badge hidden">1.00x</div>
       <div id="toast-banner" class="toast hidden"></div>
-
-      <!-- Canvas (player + juggling ball) -->
       <canvas id="game-canvas"></canvas>
 
-      <!-- Left/Right Player Switcher -->
       <button id="btn-prev-player" class="arrow-btn arrow-left" aria-label="Previous Player">◀</button>
       <button id="btn-next-player" class="arrow-btn arrow-right" aria-label="Next Player">▶</button>
 
-      <!-- Vertical MAX 100X Meter -->
       <div class="meter-wrap">
         <div class="meter-cap">MAX<br />100X</div>
         <div class="meter-track">
@@ -51,9 +43,7 @@
       </div>
     </main>
 
-    <!-- Controls Panel -->
     <section class="controls-panel">
-      <!-- Bet Selector Row -->
       <div class="bet-row">
         <button id="btn-bet-minus" class="circle-btn minus" aria-label="Decrease Bet">−</button>
         <div class="bet-center">
@@ -64,7 +54,6 @@
         <button id="btn-bet-plus" class="circle-btn plus" aria-label="Increase Bet">+</button>
       </div>
 
-      <!-- Main Hold Button Row -->
       <div class="action-row">
         <button id="btn-auto" class="round-icon-btn" title="Auto Play">↻</button>
         <button id="btn-hold" class="hold-btn" aria-label="Press and hold to juggle">
@@ -77,7 +66,6 @@
       </div>
     </section>
 
-    <!-- Footer Bar -->
     <footer class="footer-bar">
       <button id="btn-menu" class="footer-icon" aria-label="Menu">☰</button>
       <div class="stat">
@@ -92,7 +80,6 @@
       <button id="btn-mute" class="footer-icon" aria-label="Mute">🔊</button>
     </footer>
 
-    <!-- History Modal -->
     <div id="history-modal" class="modal hidden">
       <div class="modal-card">
         <div class="modal-head">
@@ -106,8 +93,8 @@
     </div>
   </div>
 
-  <script src="audio.js?v=20261230a"></script>
-  <script src="render.js?v=20261230a"></script>
-  <script src="engine.js?v=20261230a"></script>
+  <script src="audio.js?v=20261230_fx1"></script>
+  <script src="render.js?v=20261230_fx1"></script>
+  <script src="engine.js?v=20261230_fx1"></script>
 </body>
 </html>
