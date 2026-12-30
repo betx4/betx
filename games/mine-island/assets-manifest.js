@@ -1,4 +1,4 @@
-export const ASSET_VERSION = '20261230_mi1';
+export const ASSET_VERSION = '20261230_mi7';
 
 export const MULTIPLIERS = [1.1, 1.2, 1.5, 2, 3, 5, 10, 20, 50, 100];
 
@@ -16,9 +16,11 @@ export const MINE_ISLAND_MANIFEST = {
   leaves: './assets/leaves.png',
 };
 
-export function assetUrl(key, version = ASSET_VERSION) {
+export function assetCandidates(key, version = ASSET_VERSION) {
   const base = MINE_ISLAND_MANIFEST[key];
-  if (!base) return '';
-  const sep = base.includes('?') ? '&' : '?';
-  return `${base}${sep}v=${encodeURIComponent(version)}`;
+  if (!base) return [];
+  const q = `v=${encodeURIComponent(version)}`;
+  const pngUrl = `${base}?${q}`;
+  const webpUrl = `${base.replace(/\.png$/i, '.webp')}?${q}`;
+  return [pngUrl, webpUrl];
 }
