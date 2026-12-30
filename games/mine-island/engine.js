@@ -15,7 +15,10 @@
     activeActions: document.getElementById("active-actions"),
     btnJump: document.getElementById("btn-jump"),
     btnCollect: document.getElementById("btn-collect"),
+    collectAmount: document.getElementById("collect-amount"),
     btnCollectHalf: document.getElementById("btn-collect-half"),
+    prizeLevel: document.getElementById("prize-level"),
+    prizeValue: document.getElementById("prize-value"),
     btnMute: document.getElementById("btn-mute"),
     btnHistory: document.getElementById("btn-history"),
     btnCloseHistory: document.getElementById("btn-close-history"),
@@ -65,10 +68,17 @@
     if (state.playing) {
       const canCollect = state.step >= 0 && !state.animating;
       const mult = state.step >= 0 ? manifest.multipliers[state.step] : 1;
-      el.btnCollect.textContent = canCollect ? `COLLECT ${(state.activeBet * mult).toFixed(2)}` : "COLLECT";
+      const prize = state.step >= 0 ? state.activeBet * mult : 0;
+
+      el.prizeLevel.classList.toggle("hidden", state.step < 0);
+      el.prizeValue.textContent = prize.toFixed(2);
+      el.collectAmount.textContent = canCollect ? `${prize.toFixed(2)} DMO` : "0.00 DMO";
+
       el.btnCollect.disabled = !canCollect;
       el.btnCollectHalf.disabled = !canCollect || state.halfUsed;
       el.btnJump.disabled = state.animating || state.step >= manifest.multipliers.length - 1;
+    } else {
+      el.prizeLevel.classList.add("hidden");
     }
   }
 
@@ -111,6 +121,9 @@
     state.step = -1;
     state.crackedStep = -1;
     state.halfUsed = false;
+    if (typeof renderer.resetCamera === "function") {
+      renderer.resetCamera();
+    }
     updateUI();
     jumpNext();
   }
