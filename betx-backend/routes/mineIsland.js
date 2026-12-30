@@ -1,149 +1,79 @@
-const express = require('express');
-const crypto = require('crypto');
-const { MULTIPLIERS, createServerSeed, hashSeed, rollStepOutcome } = require('../games/mineIslandRng');
+import express from 'express';
+import crypto from 'crypto';
+import { MULTIPLIERS } from '../games/mine-island/assets-manifest.js';
 
-function roundMoney(v) {
-  return Number(Number(v || 0).toFixed(2));
+const router = express.Router();
+const rounds = new Map();
+const idempotencyCache = new Map();
+
+function getIdem(req, res, next) {
+  const key = req.header('X-Idempotency-Key');
+  if (!key) return next();
+  if (idempotencyCache.has(key)) {
+    return res.json(idempotencyCache.get(key));
+  }
+  const origJson = res.json.bind(res);
+  res.json = (payload) => {
+    idempotencyCache.set(key, payload);
+    return origJson(payload);
+  };
+  next();
 }
 
-function createMineIslandRouter(db) {
-  const router = express.Router();
-  const rounds = new Map();
-
-  router.post('/start', async (req, res) => {
-    try {
-      const uid = String(req.body?.user || '').trim().toLowerCase();
-      const stake = roundMoney(req.body?.bet || 10);
-      const clientSeed = String(req.body?.clientSeed || 'client');
-      if (!uid || stake <= 0) return res.status(400).json({ error: 'Invalid user or stake' });
-
-      const roundId = crypto.randomUUID();
-      const serverSeed = createServerSeed();
-      const commitHash = hashSeed(serverSeed);
-
-      const acctRef = db.ref(`betx/accounts/${uid}`);
-      const tx = await acctRef.transaction((cur) => {
-        if (!cur || typeof cur !== 'object') return undefined;
-        const bal = Number(cur.balance || 0);
-        if (!Number.isFinite(bal) || bal < stake) return undefined;
-        return {
-          ...cur,
-          balance: roundMoney(bal - stake),
-          wagered: roundMoney(Number(cur.wagered || 0) + stake),
-          updatedAt: Date.now()
-        };
-      });
-
-      if (!tx.committed) return res.status(400).json({ error: 'Insufficient balance' });
-
-      rounds.set(roundId, {
-        roundId,
-        uid,
-        stake,
-        remainingStake: stake,
-        collectedSoFar: 0,
-        usedHalfCollect: false,
-        stepIndex: 0,
-        status: 'ACTIVE',
-        serverSeed,
-        clientSeed,
-        nonce: Date.now()
-      });
-
-      res.json({ roundId, commitHash, multipliers: MULTIPLIERS, balance: tx.snapshot.val()?.balance });
-    } catch (err) {
-      res.status(500).json({ error: err.message || 'Start failed' });
-    }
+router.post('/start', getIdem, async (req, res) => {
+  const bet = Number(req.body?.bet);
+  if (!Number.isFinite(bet) || bet <= 0) {
+    return res.status(400).json({ error: 'INVALID_BET' });
+  }
+  const roundId = crypto.randomUUID();
+  rounds.set(roundId, {
+    stake: bet,
+    step: 0,
+    halfUsed: false,
+    status: 'playing',
   });
+  return res.json({ roundId, stake: bet });
+});
 
-  router.post('/jump', (req, res) => {
-    const r = rounds.get(req.body?.roundId);
-    if (!r || r.status !== 'ACTIVE') return res.status(400).json({ error: 'Round not active' });
+router.post('/jump', getIdem, async (req, res) => {
+  const round = rounds.get(req.body?.roundId);
+  if (!round || round.status !== 'playing') {
+    return res.status(400).json({ error: 'ROUND_NOT_ACTIVE' });
+  }
+  const nextIdx = round.step;
+  const prevMult = nextIdx === 0 ? 1 : MULTIPLIERS[nextIdx - 1];
+  const nextMult = MULTIPLIERS[Math.min(MULTIPLIERS.length - 1, nextIdx)];
+  const survived = Math.random() < Math.min(0.98, 0.96 * (prevMult / nextMult));
 
-    const outcome = rollStepOutcome({
-      serverSeed: r.serverSeed,
-      clientSeed: r.clientSeed,
-      nonce: r.nonce,
-      stepIndex: r.stepIndex
-    });
+  if (survived) {
+    round.step += 1;
+    return res.json({ survived: true, step: round.step, mult: MULTIPLIERS[round.step - 1] });
+  }
+  round.status = 'busted';
+  return res.json({ survived: false, step: round.step });
+});
 
-    if (outcome.busted) {
-      r.status = 'BUSTED';
-      return res.json({ busted: true, serverSeed: r.serverSeed, collectedSoFar: r.collectedSoFar });
-    }
+router.post('/collect', getIdem, async (req, res) => {
+  const round = rounds.get(req.body?.roundId);
+  const ratio = Number(req.body?.ratio) === 0.5 ? 0.5 : 1;
+  if (!round || round.status !== 'playing' || round.step === 0) {
+    return res.status(400).json({ error: 'NOTHING_TO_COLLECT' });
+  }
+  if (ratio === 0.5 && round.halfUsed) {
+    return res.status(409).json({ error: 'HALF_ALREADY_USED' });
+  }
 
-    r.stepIndex += 1;
-    const currentPrize = roundMoney(r.remainingStake * outcome.multiplier);
-    res.json({
-      busted: false,
-      stepIndex: r.stepIndex,
-      multiplier: outcome.multiplier,
-      currentPrize,
-      canHalfCollect: !r.usedHalfCollect && r.stepIndex >= 1
-    });
-  });
+  const mult = MULTIPLIERS[round.step - 1];
+  const gross = round.stake * mult;
+  const credited = Number((gross * ratio).toFixed(2));
 
-  router.post('/collect-half', async (req, res) => {
-    const r = rounds.get(req.body?.roundId);
-    if (!r || r.status !== 'ACTIVE' || r.usedHalfCollect || r.stepIndex < 1) {
-      return res.status(400).json({ error: 'Half collect unavailable' });
-    }
+  if (ratio === 0.5) {
+    round.halfUsed = true;
+    round.stake = Number((round.stake * 0.5).toFixed(2));
+  } else {
+    round.status = 'collected';
+  }
+  return res.json({ credited, ratio, remainingStake: round.stake });
+});
 
-    const mult = MULTIPLIERS[Math.min(r.stepIndex - 1, MULTIPLIERS.length - 1)];
-    const totalPrize = roundMoney(r.remainingStake * mult);
-    const halfCredit = roundMoney(totalPrize * 0.5);
-
-    const acctRef = db.ref(`betx/accounts/${r.uid}`);
-    const tx = await acctRef.transaction((cur) => {
-      if (!cur || typeof cur !== 'object') return undefined;
-      return {
-        ...cur,
-        balance: roundMoney(Number(cur.balance || 0) + halfCredit),
-        updatedAt: Date.now()
-      };
-    });
-
-    r.usedHalfCollect = true;
-    r.collectedSoFar = roundMoney(r.collectedSoFar + halfCredit);
-    r.remainingStake = roundMoney(r.remainingStake * 0.5);
-
-    res.json({
-      ok: true,
-      credited: halfCredit,
-      collectedSoFar: r.collectedSoFar,
-      remainingStake: r.remainingStake,
-      balance: tx.snapshot.val()?.balance
-    });
-  });
-
-  router.post('/collect', async (req, res) => {
-    const r = rounds.get(req.body?.roundId);
-    if (!r || r.status !== 'ACTIVE') return res.status(400).json({ error: 'Round not active' });
-
-    const mult = r.stepIndex > 0 ? MULTIPLIERS[Math.min(r.stepIndex - 1, MULTIPLIERS.length - 1)] : 1;
-    const payout = roundMoney(r.remainingStake * mult);
-
-    const acctRef = db.ref(`betx/accounts/${r.uid}`);
-    const tx = await acctRef.transaction((cur) => {
-      if (!cur || typeof cur !== 'object') return undefined;
-      return {
-        ...cur,
-        balance: roundMoney(Number(cur.balance || 0) + payout),
-        updatedAt: Date.now()
-      };
-    });
-
-    r.status = 'COLLECTED';
-    res.json({
-      ok: true,
-      payout,
-      totalCollected: roundMoney(r.collectedSoFar + payout),
-      serverSeed: r.serverSeed,
-      balance: tx.snapshot.val()?.balance
-    });
-  });
-
-  return router;
-}
-
-module.exports = createMineIslandRouter;
+export default router;
