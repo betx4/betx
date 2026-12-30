@@ -3,11 +3,12 @@ import { ASSET_VERSION, MULTIPLIERS, assetCandidates } from './assets-manifest.j
 export class GameRenderer {
   constructor(canvas, version = ASSET_VERSION) {
     this.canvas = canvas;
-    this.ctx = canvas ? canvas.getContext('2d') : null;
+    this.ctx = canvas ? canvas.getContext('2d', { alpha: false }) : null;
     this.version = version;
     this.images = {};
     this.loaded = {};
     this.cameraStep = 0;
+    this.shakeTime = 0;
     this.w = 360;
     this.h = 640;
     this.dpr = 1;
@@ -18,13 +19,16 @@ export class GameRenderer {
 
   resize() {
     if (!this.canvas) return;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, 3);
     const rect = this.canvas.getBoundingClientRect();
-    const w = Math.max(1, Math.floor(rect.width));
-    const h = Math.max(1, Math.floor(rect.height));
-    if (this.canvas.width !== w * dpr || this.canvas.height !== h * dpr) {
-      this.canvas.width = w * dpr;
-      this.canvas.height = h * dpr;
+    const w = Math.max(1, Math.round(rect.width));
+    const h = Math.max(1, Math.round(rect.height));
+    const targetW = Math.round(w * dpr);
+    const targetH = Math.round(h * dpr);
+
+    if (this.canvas.width !== targetW || this.canvas.height !== targetH) {
+      this.canvas.width = targetW;
+      this.canvas.height = targetH;
     }
     this.w = w;
     this.h = h;
@@ -74,6 +78,30 @@ export class GameRenderer {
     });
   }
 
+  drawBadge(ctx, text, x, y, active = false) {
+    ctx.save();
+    ctx.font = '700 13px Fredoka, system-ui, sans-serif';
+    const padX = 8;
+    const tw = ctx.measureText(text).width;
+    const bw = tw + padX * 2;
+    const bh = 22;
+
+    ctx.fillStyle = active ? 'rgba(255, 214, 58, 0.96)' : 'rgba(7, 37, 58, 0.78)';
+    ctx.strokeStyle = active ? '#fff8cc' : 'rgba(255, 255, 255, 0.45)';
+    ctx.lineWidth = 1.5;
+
+    ctx.beginPath();
+    ctx.roundRect(x - bw / 2, y - bh / 2, bw, bh, 999);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = active ? '#132636' : '#ffffff';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, x, y + 0.5);
+    ctx.restore();
+  }
+
   draw(state, t = 0) {
     const ctx = this.ctx;
     if (!ctx) return;
@@ -81,65 +109,108 @@ export class GameRenderer {
 
     const w = this.w;
     const h = this.h;
-    const targetCam = state.phase === 'idle' ? 0 : Math.max(0, state.step - 1);
-    this.cameraStep += (targetCam - this.cameraStep) * 0.12;
 
-    const spacingY = Math.max(54, h * 0.082);
-    const baseY = h * 0.68;
+    // Camera tracks current step + jump apex so the kangaroo stays framed
+    const jumpLead = state.jumpAnim > 0 ? Math.sin(state.jumpAnim * Math.PI) * 0.65 : 0;
+    const targetCam =
+      state.phase === 'idle'
+        ? 0
+        : Math.max(0, Math.min(MULTIPLIERS.length - 2.2, state.step - 0.6 + jumpLead));
+
+    const lerpSpeed = state.phase === 'idle' ? 0.09 : 0.16;
+    this.cameraStep += (targetCam - this.cameraStep) * lerpSpeed;
+
+    if (state.phase === 'falling' && state.splashAlpha > 0.85) {
+      this.shakeTime = 0.28;
+    }
+    if (this.shakeTime > 0) {
+      this.shakeTime = Math.max(0, this.shakeTime - 1 / 60);
+    }
+
+    const shakeX = this.shakeTime > 0 ? Math.sin(t * 65) * 6 * (this.shakeTime / 0.28) : 0;
+    const shakeY = this.shakeTime > 0 ? Math.cos(t * 58) * 5 * (this.shakeTime / 0.28) : 0;
+
+    const spacingY = Math.max(58, h * 0.088);
+    const baseY = h * 0.66;
 
     ctx.save();
     ctx.scale(this.dpr, this.dpr);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.translate(shakeX, shakeY);
 
-    // 1. Parallax background
+    // 1. High-res background with subtle vertical camera parallax
     if (this.loaded.bg && this.images.bg) {
       const img = this.images.bg;
-      const scale = Math.max(w / img.naturalWidth, h / img.naturalHeight);
+      const scale = Math.max(w / img.naturalWidth, h / img.naturalHeight) * 1.08;
       const dw = img.naturalWidth * scale;
       const dh = img.naturalHeight * scale;
-      const parallaxY = Math.min(28, this.cameraStep * 3.5);
-      ctx.drawImage(img, (w - dw) / 2, (h - dh) / 2 + parallaxY, dw, dh);
+      const parallaxY = Math.min(48, this.cameraStep * 9);
+      ctx.drawImage(img, (w - dw) / 2, (h - dh) / 2 - 24 + parallaxY, dw, dh);
     } else {
-      ctx.fillStyle = '#1496d6';
+      const grad = ctx.createLinearGradient(0, 0, 0, h);
+      grad.addColorStop(0, '#5ec4f2');
+      grad.addColorStop(0.55, '#1496d6');
+      grad.addColorStop(0.76, '#0b7bb8');
+      grad.addColorStop(0.77, '#f4d28a');
+      grad.addColorStop(1, '#e5b762');
+      ctx.fillStyle = grad;
       ctx.fillRect(0, 0, w, h);
     }
 
-    // 2. Surfboard + floating TNT barrels
-    const surfY = h * 0.48 + this.cameraStep * 14;
+    // 2. Beach props & floating TNT barrels (parallaxed with camera)
+    const camShiftPx = this.cameraStep * spacingY * 0.55;
+    const surfY = h * 0.49 + camShiftPx;
     if (this.loaded.surfboard && this.images.surfboard && surfY < h + 140) {
-      ctx.drawImage(this.images.surfboard, w * 0.03, surfY, 58, 124);
+      ctx.drawImage(this.images.surfboard, w * 0.03, surfY, 64, 134);
     }
 
     if (this.loaded.barrel && this.images.barrel) {
       const barrels = [
-        { x: w * 0.16, y: h * 0.56 + Math.sin(t * 2.1) * 5, s: 48 },
-        { x: w * 0.46, y: h * 0.46 + Math.sin(t * 2.4 + 1.1) * 4, s: 42 },
-        { x: w * 0.11, y: h * 0.34 + Math.sin(t * 1.9 + 2.2) * 4, s: 38 },
+        { x: w * 0.16, y: h * 0.56 + Math.sin(t * 2.1) * 5, s: 52 },
+        { x: w * 0.46, y: h * 0.46 + Math.sin(t * 2.4 + 1.1) * 4, s: 46 },
+        { x: w * 0.11, y: h * 0.34 + Math.sin(t * 1.9 + 2.2) * 4, s: 40 },
       ];
       barrels.forEach((b) => {
-        const by = b.y + this.cameraStep * 12;
-        if (by > -60 && by < h + 60) ctx.drawImage(this.images.barrel, b.x, by, b.s, b.s);
+        const by = b.y + camShiftPx * 0.8;
+        if (by > -70 && by < h + 70) {
+          ctx.drawImage(this.images.barrel, b.x, by, b.s, b.s);
+        }
       });
     }
 
-    // 3. Stepping stones (index 0 = 1.1x .. last = 100x)
+    // 3. Stepping stones
     const stones = [];
     for (let i = 0; i < MULTIPLIERS.length; i++) {
       const depth = i - this.cameraStep;
       const y = baseY - depth * spacingY;
       const curve = Math.sin(i * 0.55) * (w * 0.14) - Math.min(i, 6) * (w * 0.028);
       const x = w * 0.56 + curve;
-      const sw = Math.max(66, 112 - i * 4.5);
-      const sh = Math.max(26, 44 - i * 1.6);
+      const sw = Math.max(70, 114 - i * 4.2);
+      const sh = Math.max(28, 45 - i * 1.5);
       stones.push({ x, y, sw, sh });
 
-      if (y < -60 || y > h + 80) continue;
+      if (y < -70 || y > h + 90) continue;
 
-      const isBroken = state.brokenSteps?.includes(i);
-      const isPassed = i < state.step && state.phase === 'playing';
-      const key = (isBroken || isPassed) && this.loaded.crackedStone ? 'crackedStone' : 'stone';
+      const isBroken = state.phase !== 'idle' && state.brokenSteps?.includes(i);
+      const isCurrent = state.phase === 'playing' && i === state.step;
+      const key = isBroken && this.loaded.crackedStone ? 'crackedStone' : 'stone';
 
+      // Soft contact shadow
       ctx.save();
-      if (isPassed) ctx.globalAlpha = 0.55;
+      ctx.fillStyle = 'rgba(3, 24, 41, 0.28)';
+      ctx.beginPath();
+      ctx.ellipse(x, y + sh * 0.36, sw * 0.44, sh * 0.22, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (isCurrent) {
+        ctx.strokeStyle = 'rgba(255, 233, 110, 0.85)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.ellipse(x, y, sw * 0.55, sh * 0.62, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
       if (this.loaded[key] && this.images[key]) {
         ctx.drawImage(this.images[key], x - sw / 2, y - sh / 2, sw, sh);
       } else {
@@ -150,20 +221,13 @@ export class GameRenderer {
       }
       ctx.restore();
 
-      ctx.fillStyle = '#ffffff';
-      ctx.font = `700 ${Math.max(13, 20 - i * 0.6)}px Fredoka, system-ui, sans-serif`;
-      ctx.textAlign = 'center';
-      ctx.strokeStyle = 'rgba(0,0,0,0.6)';
-      ctx.lineWidth = 3;
-      const label = `${MULTIPLIERS[i]}x`;
-      ctx.strokeText(label, x, y - sh * 0.65);
-      ctx.fillText(label, x, y - sh * 0.65);
+      this.drawBadge(ctx, `${MULTIPLIERS[i]}x`, x, y - sh * 0.92, isCurrent);
     }
 
-    // 4. Kangaroo + jump arc + fall drop
+    // 4. Kangaroo with jump arc & fall drop
     const idx = Math.max(0, Math.min(stones.length - 1, state.step));
     const target = stones[idx] || { x: w * 0.5, y: baseY };
-    const jumpArc = state.jumpAnim > 0 ? Math.sin(state.jumpAnim * Math.PI) * 52 : 0;
+    const jumpArc = state.jumpAnim > 0 ? Math.sin(state.jumpAnim * Math.PI) * 58 : 0;
     const fallDrop = state.phase === 'falling' ? state.fallOffset : 0;
     const kx = target.x;
     const ky = target.y - jumpArc + fallDrop;
@@ -176,20 +240,21 @@ export class GameRenderer {
           : 'kangarooIdle';
 
     if (this.loaded[kKey] && this.images[kKey]) {
-      const kw = 92;
-      const kh = 106;
+      const kw = 96;
+      const kh = 110;
       ctx.drawImage(this.images[kKey], kx - kw / 2, ky - kh + 14, kw, kh);
     } else {
-      ctx.font = '44px serif';
+      ctx.font = '46px serif';
       ctx.textAlign = 'center';
       ctx.fillText('🦘', kx, ky - 8);
     }
 
-    // 5. Splash on bust
+    // 5. Splash anchored to the stone on collapse
     if (state.splashAlpha > 0 && this.loaded.splash && this.images.splash) {
+      ctx.save();
       ctx.globalAlpha = state.splashAlpha;
-      ctx.drawImage(this.images.splash, kx - 58, ky - 34, 116, 72);
-      ctx.globalAlpha = 1;
+      ctx.drawImage(this.images.splash, target.x - 62, target.y - 44, 124, 76);
+      ctx.restore();
     }
 
     ctx.restore();
