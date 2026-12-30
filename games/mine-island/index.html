@@ -6,27 +6,143 @@
   <title>Mine Island — BetX</title>
   <style>
     html, body { margin: 0; padding: 0; width: 100%; height: 100dvh; overflow: hidden; background: #08131f; color: #f3f7fc; font-family: system-ui, sans-serif; }
-    #stage { width: 100%; height: 100%; position: relative; }
-    .hud { position: fixed; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 12px; background: rgba(8,13,20,0.88); border-top: 1px solid #233349; }
+    #stage { width: 100%; height: calc(100% - 118px); position: relative; }
+    .hud { position: fixed; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 12px; background: rgba(8,13,20,0.92); border-top: 1px solid #233349; }
     button { padding: 12px; border-radius: 12px; border: none; font-weight: 800; cursor: pointer; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
     .primary { grid-column: span 2; background: #00e701; color: #052205; }
     .secondary { background: #f5b942; color: #241800; }
     .ghost { background: #162233; color: #f3f7fc; border: 1px solid #233349; }
   </style>
+  <script src="https://cdn.jsdelivr.net/npm/pixi.js@8/dist/pixi.min.js"></script>
 </head>
 <body>
   <div id="stage"></div>
   <div class="hud">
-    <button class="ghost" id="btnHalf" type="button">50% COLLECT</button>
-    <button class="secondary" id="btnCollect" type="button">COLLECT</button>
-    <button class="primary" id="btnAction" type="button">PLAY</button>
+    <button class="ghost" id="btnHalf" type="button" disabled>50% COLLECT</button>
+    <button class="secondary" id="btnCollect" type="button" disabled>COLLECT</button>
+    <button class="primary" id="btnAction" type="button">PLAY (₹100)</button>
   </div>
   <script>
-    window.parent?.postMessage({ type: "GAME_READY", game: "Mine Island" }, "*");
-    window.addEventListener("message", (e) => {
+    const MULTS = [1.1, 1.2, 1.5, 2, 3, 5, 10, 20, 50, 100];
+    let wallet = { balance: 0, currency: 'INR', user: 'Guest' };
+    let round = null; // { stake, step, halfUsed, prize }
+    let app, hero, tiles = [], t = 0;
+
+    const btnAction = document.getElementById('btnAction');
+    const btnHalf = document.getElementById('btnHalf');
+    const btnCollect = document.getElementById('btnCollect');
+
+    function syncHud() {
+      if (!round) {
+        btnAction.textContent = 'PLAY (₹100)';
+        btnHalf.disabled = true;
+        btnCollect.disabled = true;
+        return;
+      }
+      const mult = MULTS[Math.min(round.step, MULTS.length - 1)];
+      round.prize = Number((round.stake * mult).toFixed(2));
+      btnAction.textContent = `JUMP (${mult}x · ₹${round.prize})`;
+      btnHalf.disabled = round.halfUsed || round.step === 0;
+      btnCollect.disabled = round.step === 0;
+    }
+
+    function emitDelta(delta, phase, bet, mult) {
+      window.parent?.postMessage({
+        type: 'BETX_WALLET_DELTA',
+        eventId: crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random()),
+        game: 'Mine Island',
+        mode: 'demo',
+        phase,
+        bet,
+        mult,
+        delta
+      }, '*');
+    }
+
+    btnAction.addEventListener('click', () => {
+      if (!round) {
+        const stake = 100;
+        if (wallet.balance < stake) return;
+        round = { stake, step: 0, halfUsed: false, prize: stake };
+        emitDelta(-stake, 'start', stake, 1);
+        syncHud();
+        return;
+      }
+      const busted = Math.random() < 0.16;
+      if (busted) {
+        const lostStake = round.stake;
+        round = null;
+        emitDelta(0, 'burned', lostStake, 0);
+        syncHud();
+        return;
+      }
+      round.step = Math.min(round.step + 1, MULTS.length - 1);
+      hero.y -= 36;
+      syncHud();
+    });
+
+    btnHalf.addEventListener('click', () => {
+      if (!round || round.halfUsed || round.step === 0) return;
+      const half = Number((round.prize * 0.5).toFixed(2));
+      round.halfUsed = true;
+      round.stake = Number((round.stake * 0.5).toFixed(2));
+      emitDelta(half, 'cash_out', round.stake, MULTS[round.step]);
+      syncHud();
+    });
+
+    btnCollect.addEventListener('click', () => {
+      if (!round || round.step === 0) return;
+      const payout = round.prize;
+      const mult = MULTS[round.step];
+      const stake = round.stake;
+      round = null;
+      hero.y = app.screen.height * 0.72;
+      emitDelta(payout, 'cash_out', stake, mult);
+      syncHud();
+    });
+
+    (async () => {
+      const stage = document.getElementById('stage');
+      app = new PIXI.Application();
+      await app.init({
+        resizeTo: stage,
+        background: '#0b253a',
+        antialias: true,
+        resolution: Math.min(window.devicePixelRatio || 1, 2)
+      });
+      stage.appendChild(app.canvas);
+
+      for (let i = 0; i < 6; i++) {
+        const tile = new PIXI.Graphics()
+          .roundRect(-56, -16, 112, 32, 10)
+          .fill(i % 2 === 0 ? 0x1e3a5f : 0x264b73);
+        tile.x = app.screen.width * 0.5;
+        tile.y = app.screen.height * 0.78 - i * 64;
+        app.stage.addChild(tile);
+        tiles.push(tile);
+      }
+
+      hero = new PIXI.Graphics().circle(0, 0, 20).fill(0x00e701);
+      hero.x = app.screen.width * 0.5;
+      hero.y = tiles[0].y - 26;
+      app.stage.addChild(hero);
+
+      app.ticker.add((ticker) => {
+        t += ticker.deltaTime * 0.05;
+        tiles.forEach((tile, idx) => {
+          tile.x = app.screen.width * 0.5 + Math.sin(t + idx) * 14;
+        });
+      });
+
+      syncHud();
+      window.parent?.postMessage({ type: 'GAME_READY', game: 'Mine Island' }, '*');
+    })();
+
+    window.addEventListener('message', (e) => {
       const d = e.data || {};
-      if (d.type === "BETX_WALLET_SYNC") {
-        window.__BETX_WALLET__ = { balance: Number(d.balance || 0), currency: d.currency || "INR", user: d.user || "Guest" };
+      if (d.type === 'BETX_WALLET_SYNC') {
+        wallet = { balance: Number(d.balance || 0), currency: d.currency || 'INR', user: d.user || 'Guest' };
       }
     });
   </script>
