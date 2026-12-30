@@ -6,7 +6,7 @@ export const MINE_ISLAND_MANIFEST = {
   bg: './assets/bg.png',
   kangarooIdle: './assets/kangaroo-idle.png',
   kangarooJump: './assets/kangaroo-jump.png',
-  kangarooFall: './assets/kangaroo-fall.png',
+  kangarooFall: './assets/kangaroo-idle.png',
   stone: './assets/stone.png',
   crackedStone: './assets/cracked-stone.png',
   barrel: './assets/barrel.png',
