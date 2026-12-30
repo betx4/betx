@@ -93,9 +93,47 @@ html, body {
   height: 100%;
 }
 
+.prize-pill {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 15;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.1;
+  padding: 6px 18px;
+  border-radius: 14px;
+  background: rgba(15, 42, 62, 0.72);
+  border: 2px solid rgba(255, 255, 255, 0.45);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
+  pointer-events: none;
+}
+
+.prize-pill span {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.7px;
+  color: #d8f3ff;
+}
+
+.prize-pill strong {
+  font-size: 17px;
+  font-weight: 900;
+  color: #ffe866;
+}
+
+.prize-pill small {
+  font-size: 9px;
+  font-weight: 800;
+  color: #fff;
+  opacity: 0.85;
+}
+
 .toast {
   position: absolute;
-  top: 14px;
+  top: 66px;
   left: 50%;
   transform: translateX(-50%);
   padding: 7px 16px;
@@ -216,35 +254,83 @@ html, body {
 
 .active-actions {
   width: 100%;
-  display: grid;
-  grid-template-columns: 1fr 1.25fr 1fr;
+  display: flex;
+  flex-direction: column;
   gap: 8px;
 }
 
-.secondary-btn,
-.collect-btn {
-  height: 50px;
-  border-radius: 16px;
-  border: 2px solid rgba(255, 255, 255, 0.75);
-  font-size: 12px;
-  font-weight: 900;
+.collect-pill {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  height: 54px;
+  border-radius: 999px;
+  padding: 3px;
+  background: linear-gradient(180deg, #dff6ff 0%, #89c4e6 100%);
+  box-shadow: 0 5px 14px rgba(0, 0, 0, 0.3);
+  overflow: hidden;
+}
+
+.collect-split-btn,
+.half-split-btn {
+  border: none;
   color: #fff;
   cursor: pointer;
-  padding: 0 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.05;
+  font-weight: 900;
 }
 
-.secondary-btn {
-  background: linear-gradient(180deg, #ffb74d 0%, #e65100 100%);
+.collect-split-btn {
+  border-radius: 999px 0 0 999px;
+  background: linear-gradient(180deg, #56f04c 0%, #169c25 100%);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
 }
 
-.collect-btn {
-  background: linear-gradient(180deg, #42e685 0%, #168f48 100%);
+.collect-split-btn strong {
+  font-size: 13px;
 }
 
-.secondary-btn:disabled,
-.collect-btn:disabled,
+.collect-split-btn span {
+  font-size: 11px;
+  letter-spacing: 0.5px;
+}
+
+.half-split-btn {
+  border-radius: 0 999px 999px 0;
+  background: linear-gradient(180deg, #ffe270 0%, #d4a62a 100%);
+  color: #3d2704;
+  font-size: 11px;
+  letter-spacing: 0.4px;
+}
+
+.jump-btn {
+  width: 100%;
+  height: 52px;
+  border-radius: 999px;
+  border: 3px solid #fff7c2;
+  background: linear-gradient(180deg, #ffe859 0%, #f59f00 100%);
+  color: #4a2600;
+  font-size: 20px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  cursor: pointer;
+  box-shadow: 0 6px 14px rgba(120, 62, 0, 0.42);
+}
+
+.jump-btn:active,
+.collect-split-btn:active,
+.half-split-btn:active {
+  transform: scale(0.98);
+}
+
+.collect-split-btn:disabled,
+.half-split-btn:disabled,
+.jump-btn:disabled,
 .primary-btn:disabled {
-  opacity: 0.5;
+  opacity: 0.55;
   cursor: not-allowed;
 }
 
