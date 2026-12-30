@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Mine Island — BetX</title>
+  <link rel="stylesheet" href="./style.css?v=20261230_pixi1" />
+  <script src="https://cdn.jsdelivr.net/npm/pixi.js@8/dist/pixi.min.js"></script>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="badge"><span class="dot"></span><span>Online</span></div>
+      <div class="prize-box"><small>PRIZE LEVEL</small><strong id="prizeVal">1.0x</strong></div>
+      <div class="icon-row">
+        <button class="icon-btn on" id="btnMute" type="button" title="Sound">🔊</button>
+        <button class="icon-btn" id="btnTurbo" type="button" title="Turbo">⚡</button>
+        <button class="icon-btn" id="btnAuto" type="button" title="Auto">🔁</button>
+      </div>
+    </header>
+    <div class="stage-wrap">
+      <div id="stage"></div>
+      <div class="toast" id="toast"></div>
+      <div class="ladder" id="ladder"></div>
+    </div>
+    <footer class="hud">
+      <div class="wallet-row">
+        <div class="pill"><span>BALANCE</span><strong id="balVal">₹0.00</strong></div>
+        <div class="pill"><span>BET</span><strong id="stakeVal">₹100</strong></div>
+        <div class="stake-ctl">
+          <button id="stakeMinus" type="button">−</button>
+          <button id="stakePlus" type="button">+</button>
+        </div>
+      </div>
+      <div class="actions-row">
+        <button class="btn btn-half" id="btnHalf" type="button" disabled>50% COLLECT</button>
+        <button class="btn btn-collect" id="btnCollect" type="button" disabled>COLLECT</button>
+        <button class="btn btn-play" id="btnAction" type="button">PLAY (₹100)</button>
+      </div>
+    </footer>
+  </div>
+  <script type="module">
+    import { MineIslandEngine } from './engine.js?v=20261230_pixi1';
+    const engine = new MineIslandEngine();
+    engine.boot();
+  </script>
+</body>
+</html>
