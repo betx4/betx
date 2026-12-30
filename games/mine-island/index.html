@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Hop Island - BetX</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="game-shell">
+    <!-- Top Bar -->
+    <header class="top-bar">
+      <div class="online-pill">
+        <span class="dot"></span>
+        <span>Online: <strong id="online-count">255</strong></span>
+      </div>
+      <div class="brand-badge">HOP ISLAND</div>
+      <div class="top-actions">
+        <button id="btn-mute" class="icon-btn" title="Sound" aria-label="Toggle Sound">🔊</button>
+        <button id="btn-history" class="icon-btn" title="History" aria-label="Round History">↺</button>
+      </div>
+    </header>
+
+    <!-- Main Playfield Canvas -->
+    <main class="stage-wrap">
+      <canvas id="game-canvas"></canvas>
+      <div id="toast-banner" class="toast hidden"></div>
+    </main>
+
+    <!-- Bottom Controls -->
+    <footer class="controls-panel">
+      <!-- Bet Selector Row (Visible when idle) -->
+      <div id="bet-bar" class="bet-bar">
+        <button id="btn-bet-minus" class="round-btn minus" aria-label="Decrease Bet">−</button>
+        <div class="bet-display">
+          <span id="bet-amount">0.10</span>
+          <small>DMO</small>
+        </div>
+        <button id="btn-bet-plus" class="round-btn plus" aria-label="Increase Bet">+</button>
+      </div>
+
+      <!-- Primary Action Buttons -->
+      <div class="action-row">
+        <button id="btn-play" class="primary-btn play-btn">PLAY</button>
+
+        <div id="active-actions" class="active-actions hidden">
+          <button id="btn-collect-half" class="secondary-btn">50% COLLECT</button>
+          <button id="btn-jump" class="primary-btn jump-btn">JUMP</button>
+          <button id="btn-collect" class="collect-btn">COLLECT</button>
+        </div>
+      </div>
+
+      <!-- Balance & Bet Footer -->
+      <div class="stats-bar">
+        <div class="stat-pill">
+          <span class="stat-label">BALANCE</span>
+          <span class="stat-value"><strong id="balance-value">20000.00</strong> DMO</span>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-label">BET</span>
+          <span class="stat-value"><strong id="active-bet-value">0.10</strong> DMO</span>
+        </div>
+      </div>
+    </footer>
+
+    <!-- History Modal -->
+    <div id="history-modal" class="modal hidden">
+      <div class="modal-card">
+        <div class="modal-head">
+          <h3>Recent Rounds</h3>
+          <button id="btn-close-history" class="icon-btn">✕</button>
+        </div>
+        <ul id="history-list" class="history-list">
+          <li class="empty">No rounds played yet.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <script src="assets-manifest.js"></script>
+  <script src="audio.js"></script>
+  <script src="render.js"></script>
+  <script src="engine.js"></script>
+</body>
+</html>
