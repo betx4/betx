@@ -7,7 +7,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./style.css?v=20261230_mi1" />
+  <link rel="stylesheet" href="./style.css?v=20261230_mi3" />
+  <style>
+    [hidden] { display: none !important; }
+    html, body, .mi-shell { height: 100%; max-height: 100dvh; overflow: hidden; }
+  </style>
 </head>
 <body>
   <div id="mi-app" class="mi-shell">
@@ -101,7 +105,7 @@
         </p>
         <div class="mi-sheet-meta">
           <div><span>Mode</span><strong id="mi-mode-label">Demo (Offline Fallback)</strong></div>
-          <div><span>Asset Ver</span><strong id="mi-ver-label">20261230_mi1</strong></div>
+          <div><span>Asset Ver</span><strong id="mi-ver-label">20261230_mi3</strong></div>
         </div>
         <div class="mi-sheet-actions">
           <button id="mi-reset-demo-btn" class="mi-sheet-btn" type="button">Reset Demo Balance</button>
@@ -110,6 +114,10 @@
     </div>
   </div>
 
-  <script type="module" src="./engine.js?v=20261230_mi1"></script>
+  <script type="module">
+    const sheet = document.getElementById('mi-sheet');
+    if (sheet) sheet.hidden = true;
+  </script>
+  <script type="module" src="./engine.js?v=20261230_mi3"></script>
 </body>
 </html>
