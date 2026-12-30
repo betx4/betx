@@ -1,0 +1,364 @@
+:root {
+  --font-display: 'Fredoka', system-ui, -apple-system, sans-serif;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #0d4b75;
+  font-family: var(--font-display);
+  user-select: none;
+}
+
+.mi-shell {
+  position: relative;
+  width: 100%;
+  height: 100dvh;
+  max-height: 100%;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+#mi-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  z-index: 0;
+}
+
+/* Top HUD */
+.mi-top-hud {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: calc(10px + var(--safe-top)) 12px 0;
+  pointer-events: none;
+}
+
+.mi-online {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #ffffff;
+  font-size: 13px;
+  text-shadow: 0 1px 4px rgba(8, 42, 74, 0.65);
+}
+
+.mi-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #38f28b;
+  box-shadow: 0 0 8px #38f28b;
+}
+
+.mi-prize-pill {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 5px 14px;
+  border-radius: 16px;
+  background: rgba(12, 47, 76, 0.68);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  color: #fff;
+  backdrop-filter: blur(6px);
+}
+
+.mi-prize-label {
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  opacity: 0.85;
+}
+
+.mi-prize-pill strong {
+  font-size: 14px;
+  color: #ffe26a;
+}
+
+.mi-logo {
+  width: clamp(86px, 23vw, 118px);
+  height: auto;
+  object-fit: contain;
+  filter: drop-shadow(0 4px 8px rgba(8, 42, 74, 0.35));
+}
+
+.mi-toast {
+  position: relative;
+  z-index: 4;
+  align-self: center;
+  margin-top: 8px;
+  padding: 6px 16px;
+  border-radius: 999px;
+  background: rgba(14, 52, 82, 0.88);
+  border: 2px solid #ffe066;
+  color: #fff;
+  font-size: 14px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+  pointer-events: none;
+}
+
+/* Bottom HUD — compact so BALANCE & BET never clip inside modals */
+.mi-bottom-hud {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 10px calc(8px + var(--safe-bottom));
+}
+
+.mi-bet-row {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.mi-preset-tab {
+  position: absolute;
+  top: -13px;
+  z-index: 2;
+  width: 28px;
+  height: 16px;
+  border: 0;
+  border-radius: 8px 8px 0 0;
+  background: linear-gradient(180deg, #fff5bf, #f2c44c);
+  color: #21599b;
+  font-size: 9px;
+  cursor: pointer;
+}
+
+.mi-bet-bar {
+  width: min(94vw, 390px);
+  height: 54px;
+  padding: 0 8px;
+  border-radius: 27px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: linear-gradient(180deg, #fff5c8 0%, #f6ce63 55%, #e1a82e 100%);
+  border: 2px solid #fff8dc;
+  box-shadow: 0 5px 0 #b87e14, 0 10px 20px rgba(32, 20, 4, 0.35);
+}
+
+.mi-step-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 2px solid #ffffff;
+  color: #ffffff;
+  font-family: var(--font-display);
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: inset 0 3px 4px rgba(255, 255, 255, 0.55), 0 3px 0 rgba(0, 0, 0, 0.2);
+}
+
+.mi-step-btn:active { transform: translateY(2px); }
+.mi-step-minus { background: linear-gradient(180deg, #ffd447, #e49c12); }
+.mi-step-plus  { background: linear-gradient(180deg, #74e84c, #2f9e1f); }
+
+.mi-bet-readout {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: #3a2304;
+}
+
+.mi-bet-readout span { font-size: 19px; font-weight: 700; line-height: 1.05; }
+.mi-bet-readout small { font-size: 11px; font-weight: 700; letter-spacing: 0.04em; opacity: 0.85; }
+
+.mi-preset-popover {
+  position: absolute;
+  bottom: 62px;
+  display: flex;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: 16px;
+  background: rgba(16, 48, 76, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  z-index: 10;
+}
+
+.mi-preset-popover button {
+  border: 0;
+  border-radius: 10px;
+  padding: 6px 9px;
+  background: #ffd95a;
+  color: #261804;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.mi-action-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.mi-circle-btn {
+  width: 48px;
+  height: 48px;
+  flex: 0 0 48px;
+  border-radius: 50%;
+  border: 2px solid #fff6d1;
+  background: radial-gradient(circle at 35% 28%, #ffe785, #e69d18 75%);
+  color: #ffffff;
+  font-size: 20px;
+  cursor: pointer;
+  box-shadow: 0 4px 0 #a86c0c, 0 8px 14px rgba(0, 0, 0, 0.25);
+}
+
+.mi-circle-btn.is-active {
+  outline: 3px solid #38f28b;
+}
+
+.mi-primary-group {
+  flex: 1 1 auto;
+  max-width: 280px;
+  display: flex;
+  justify-content: center;
+}
+
+.mi-split-actions {
+  gap: 6px;
+}
+
+.mi-pill-btn {
+  position: relative;
+  width: 100%;
+  height: 54px;
+  border-radius: 27px;
+  border: 3px solid #ffffff;
+  color: #ffffff;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  text-shadow: 0 2px 0 rgba(8, 36, 66, 0.5);
+  overflow: hidden;
+}
+
+.mi-pill-btn::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 10%;
+  width: 80%;
+  height: 42%;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.65), rgba(255, 255, 255, 0));
+  pointer-events: none;
+}
+
+.mi-pill-btn:active { transform: translateY(2px); }
+
+.mi-btn-blue  { background: linear-gradient(180deg, #4eb8ff, #1574e8); box-shadow: 0 5px 0 #0c4b9e, 0 10px 18px rgba(0, 0, 0, 0.3); }
+.mi-btn-gold  { background: linear-gradient(180deg, #ffe359, #e59a0e); box-shadow: 0 5px 0 #9f6305; font-size: 16px; }
+.mi-btn-mint  { background: linear-gradient(180deg, #52e39a, #169c5d); box-shadow: 0 5px 0 #0c653b; font-size: 13px; }
+.mi-btn-green { background: linear-gradient(180deg, #74eb4c, #279c1d); box-shadow: 0 5px 0 #166110; font-size: 15px; }
+
+.mi-meta-row {
+  display: grid;
+  grid-template-columns: 38px 1fr 1fr 38px;
+  gap: 6px;
+  align-items: center;
+}
+
+.mi-corner-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  background: rgba(54, 42, 18, 0.52);
+  color: #ffffff;
+  font-size: 17px;
+  cursor: pointer;
+  backdrop-filter: blur(4px);
+}
+
+.mi-info-pill {
+  min-height: 44px;
+  padding: 4px 8px;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: rgba(96, 74, 34, 0.56);
+  border: 1px solid rgba(255, 236, 179, 0.45);
+  color: #fff6d6;
+  backdrop-filter: blur(4px);
+}
+
+.mi-info-pill span { font-size: 9px; letter-spacing: 0.06em; opacity: 0.9; }
+.mi-info-pill strong { font-size: 12px; color: #ffffff; white-space: nowrap; }
+
+.mi-leaves-overlay {
+  position: fixed;
+  left: -14px;
+  bottom: -14px;
+  width: min(36vw, 155px);
+  height: auto;
+  pointer-events: none;
+  z-index: 2;
+  opacity: 0.92;
+}
+
+/* Rules Sheet */
+.mi-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(6, 20, 34, 0.62);
+  backdrop-filter: blur(4px);
+}
+
+.mi-sheet-card {
+  width: min(100%, 480px);
+  padding: 18px;
+  border-radius: 22px 22px 0 0;
+  background: #103552;
+  color: #eef8ff;
+  border-top: 2px solid rgba(255, 255, 255, 0.2);
+}
+
+.mi-sheet-head { display: flex; justify-content: space-between; align-items: center; }
+.mi-sheet-head h2 { margin: 0; font-size: 20px; }
+.mi-sheet-head button { border: 0; background: transparent; color: #fff; font-size: 20px; cursor: pointer; }
+.mi-sheet-copy { font-size: 14px; line-height: 1.45; opacity: 0.92; }
+.mi-sheet-meta { display: flex; justify-content: space-between; padding: 10px 0; font-size: 13px; }
+.mi-sheet-btn {
+  width: 100%;
+  padding: 11px;
+  border-radius: 12px;
+  border: 0;
+  background: #28a745;
+  color: #fff;
+  font-family: var(--font-display);
+  font-size: 15px;
+  cursor: pointer;
+}
