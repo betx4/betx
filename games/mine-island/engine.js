@@ -45,7 +45,19 @@ const el = {
   autoBtn: document.getElementById('mi-auto-btn'),
   turboBtn: document.getElementById('mi-turbo-btn'),
   soundBtn: document.getElementById('mi-sound-btn'),
+  logoImg: document.getElementById('mi-logo-img'),
+  leavesImg: document.getElementById('mi-leaves-img'),
 };
+
+function hydrateOverlayAssets() {
+  const v = encodeURIComponent(ASSET_VERSION);
+  if (el.logoImg && !el.logoImg.getAttribute('src')) {
+    el.logoImg.src = `./assets/logo.png?v=${v}`;
+  }
+  if (el.leavesImg && !el.leavesImg.getAttribute('src')) {
+    el.leavesImg.src = `./assets/leaves.png?v=${v}`;
+  }
+}
 
 function setSheetOpen(open) {
   if (!el.sheet) return;
@@ -84,6 +96,12 @@ function syncHud() {
   }
 }
 
+function notifyParent(event, payload = {}) {
+  if (window.parent && window.parent !== window) {
+    window.parent.postMessage({ source: 'betx-mine-island', event, ...payload }, '*');
+  }
+}
+
 async function apiPost(path, body, keyPrefix) {
   const res = await fetch(`${API_BASE}${path}`, {
     method: 'POST',
@@ -104,7 +122,7 @@ async function startRound() {
     return;
   }
   state.inFlight = true;
-  sound.unlock();
+  try { sound.unlock?.(); } catch {}
   if (el.presetPop) el.presetPop.hidden = true;
 
   try {
@@ -125,13 +143,14 @@ async function startRound() {
   state.fallOffset = 0;
   state.splashAlpha = 0;
   state.inFlight = false;
+  notifyParent('round_start', { bet: state.bet, balance: state.balance });
   syncHud();
 }
 
 async function stepJump() {
   if (state.phase !== 'playing' || state.inFlight) return;
   state.inFlight = true;
-  sound.playJump();
+  try { sound.playJump?.(); } catch {}
   state.jumpAnim = 1;
 
   const nextIdx = state.step;
@@ -154,7 +173,7 @@ async function stepJump() {
     if (survived) {
       state.step += 1;
       state.currentMult = MULTIPLIERS[Math.min(MULTIPLIERS.length - 1, state.step - 1)];
-      sound.playLand(state.step);
+      try { sound.playLand?.(state.step); } catch {}
       syncHud();
 
       if (state.step >= MULTIPLIERS.length) {
@@ -168,8 +187,9 @@ async function stepJump() {
       state.fallOffset = 0;
       state.splashAlpha = 1;
       if (serverBalance !== null) state.balance = serverBalance;
-      sound.playCrash();
+      try { sound.playCrash?.(); } catch {}
       showToast('Stone collapsed!');
+      notifyParent('round_loss', { bet: state.bet, balance: state.balance });
       syncHud();
 
       setTimeout(() => {
@@ -205,8 +225,9 @@ async function collectPayout(ratio = 1) {
     state.balance += credited;
   }
 
-  sound.playCollect(ratio < 1);
+  try { sound.playCollect?.(ratio < 1); } catch {}
   showToast(`Collected ${credited.toFixed(2)} ${state.currency}!`);
+  notifyParent(ratio < 1 ? 'half_collect' : 'round_win', { credited, balance: state.balance });
 
   if (ratio < 1) {
     state.bet = Math.max(0.1, Number((state.bet * 0.5).toFixed(2)));
@@ -262,7 +283,7 @@ function bindEvents() {
 
   el.soundBtn?.addEventListener('click', () => {
     state.muted = !state.muted;
-    sound.setMuted(state.muted);
+    try { sound.setMuted?.(state.muted); } catch {}
     el.soundBtn.textContent = state.muted ? '🔇' : '🔊';
   });
 
@@ -280,6 +301,16 @@ function bindEvents() {
     setSheetOpen(false);
     syncHud();
   });
+
+  window.addEventListener('message', (event) => {
+    const d = event.data;
+    if (!d || typeof d !== 'object') return;
+    const bal = typeof d.balance === 'number' ? d.balance : d.wallet?.balance;
+    const cur = typeof d.currency === 'string' ? d.currency : d.wallet?.currency;
+    if (typeof bal === 'number' && Number.isFinite(bal)) state.balance = bal;
+    if (cur) state.currency = cur;
+    syncHud();
+  });
 }
 
 let lastMs = performance.now();
@@ -295,11 +326,12 @@ function loop(nowMs) {
     state.splashAlpha = Math.max(0, state.splashAlpha - dt * 0.9);
   }
 
-  renderer.draw(state, nowMs / 1000);
+  try { renderer.draw(state, nowMs / 1000); } catch (err) { console.error('MI draw:', err); }
   requestAnimationFrame(loop);
 }
 
 setSheetOpen(false);
+hydrateOverlayAssets();
 try { bindEvents(); } catch (err) { console.error('MI bindEvents:', err); }
 try { syncHud(); } catch (err) { console.error('MI syncHud:', err); }
 requestAnimationFrame(loop);
