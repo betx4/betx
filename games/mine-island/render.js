@@ -18,7 +18,8 @@ export class GameRenderer {
     ];
 
     keys.forEach((key) => {
-      const urls = assetCandidates(key, this.version);
+      this.loaded[key] = false;
+      const urls = assetCandidates(key, this.version) || [];
       const img = new Image();
       img.decoding = 'async';
       let attempt = 0;
@@ -57,3 +58,4 @@ export class GameRenderer {
       this.images[key] = img;
     });
   }
+}
