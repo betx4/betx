@@ -4,6 +4,7 @@ class GameRenderer {
     this.ctx = canvas.getContext("2d");
     this.manifest = manifest;
     this.images = {};
+    this.failed = {};
     this.cameraOffset = 0;
     this.loadImages();
     this.resize();
@@ -12,11 +13,19 @@ class GameRenderer {
   loadImages() {
     Object.entries(this.manifest.sprites).forEach(([key, src]) => {
       const img = new Image();
-      img.src = src;
       img.onload = () => {
         this.images[key] = img;
+        delete this.failed[key];
       };
+      img.onerror = () => {
+        this.failed[key] = true;
+      };
+      img.src = src;
     });
+  }
+
+  resetCamera() {
+    this.cameraOffset = 0;
   }
 
   resize() {
@@ -29,30 +38,63 @@ class GameRenderer {
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
 
+  drawSpriteFitted(key, maxW, maxH, fallbackFn) {
+    const img = this.images[key];
+    if (!img || !img.naturalWidth || this.failed[key]) {
+      fallbackFn();
+      return;
+    }
+    const ratio = img.naturalWidth / img.naturalHeight;
+    let drawW = maxW;
+    let drawH = maxW / ratio;
+    if (drawH > maxH) {
+      drawH = maxH;
+      drawW = maxH * ratio;
+    }
+    this.ctx.drawImage(img, -drawW / 2, -drawH / 2, drawW, drawH);
+  }
+
+  drawRoundedRect(x, y, w, h, r) {
+    const ctx = this.ctx;
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+  }
+
   getStonePosition(index) {
     const total = this.manifest.multipliers.length;
     const progress = index / (total - 1);
-    const startX = this.width * 0.58;
-    const endX = this.width * 0.36;
-    const sway = Math.sin(progress * Math.PI * 1.6) * (this.width * 0.16);
-    const x = startX + (endX - startX) * progress + sway * (1 - progress * 0.4);
 
-    const startY = this.height * 0.78;
-    const totalClimb = this.height * 1.35;
+    const startX = this.width * 0.56;
+    const endX = this.width * 0.34;
+    const curve = Math.sin(progress * Math.PI) * (this.width * 0.11);
+    const x = startX + (endX - startX) * progress + curve;
+
+    const startY = this.height * 0.76;
+    const totalClimb = this.height * 0.88;
     const worldY = startY - progress * totalClimb;
-    const scale = Math.max(0.68, 1 - progress * 0.25);
+
+    const scale = Math.max(0.42, 1 - progress * 0.56);
     return { x, worldY, scale };
   }
 
   updateCamera(state) {
     const targetStep = state.animating ? state.pendingStep : Math.max(0, state.step);
     if (state.step < 0 && !state.animating) {
-      this.cameraOffset += (0 - this.cameraOffset) * 0.14;
+      this.cameraOffset += (0 - this.cameraOffset) * 0.16;
       return;
     }
     const pos = this.getStonePosition(targetStep);
-    const desiredOffset = Math.max(0, this.height * 0.62 - pos.worldY);
-    this.cameraOffset += (desiredOffset - this.cameraOffset) * 0.12;
+    const desiredOffset = Math.max(0, this.height * 0.66 - pos.worldY);
+    this.cameraOffset += (desiredOffset - this.cameraOffset) * 0.14;
   }
 
   drawScene(state) {
@@ -140,7 +182,7 @@ class GameRenderer {
       const isCurrent = i === state.step;
       const isCracked = state.crackedStep === i;
       const isPassed = i < state.step;
-      this.drawStone(pos.x, screenY, pos.scale, `${mults[i]}x`, isCurrent, isCracked, isPassed);
+      this.drawStone(pos.x, screenY, pos.scale, `${mults[i]}x`, isCurrent, isCracked, isPassed, t);
     }
 
     const kPos = this.getKangarooPosition(state);
@@ -178,30 +220,40 @@ class GameRenderer {
     };
   }
 
-  drawStone(x, y, scale, label, isCurrent, isCracked, isPassed) {
+  drawStone(x, y, scale, label, isCurrent, isCracked, isPassed, time = 0) {
     const ctx = this.ctx;
     ctx.save();
     ctx.translate(x, y);
     ctx.scale(scale, scale);
 
-    if (isCracked && this.images.crackedStone) {
-      ctx.drawImage(this.images.crackedStone, -58, -28, 116, 56);
-    } else if (this.images.stone) {
-      ctx.drawImage(this.images.stone, -58, -28, 116, 56);
-    } else {
+    if (isCurrent && !isCracked) {
+      const pulse = 1 + Math.sin(time * 5) * 0.06;
+      ctx.save();
+      ctx.scale(pulse, pulse);
+      ctx.strokeStyle = "rgba(255, 240, 130, 0.85)";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.ellipse(0, 4, 56, 22, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    const spriteKey = isCracked ? "crackedStone" : "stone";
+    this.drawSpriteFitted(spriteKey, 112, 76, () => {
       ctx.fillStyle = isCracked ? "#7b4338" : isCurrent ? "#ffe082" : isPassed ? "#b0e8c2" : "#d8bc8c";
       ctx.strokeStyle = isCracked ? "#ff5c5c" : isCurrent ? "#ffffff" : "#7d5b2d";
       ctx.lineWidth = isCurrent ? 4 : 2.5;
       ctx.beginPath();
-      ctx.ellipse(0, 4, 52, 20, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 4, 48, 18, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
-    }
+    });
 
-    ctx.font = "900 22px system-ui, sans-serif";
+    const fontSize = Math.max(13, Math.round(22 * Math.min(1, scale + 0.18)));
+    ctx.font = `900 ${fontSize}px system-ui, sans-serif`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.lineWidth = 5;
+    ctx.lineWidth = 4;
     ctx.strokeStyle = "#083e63";
     ctx.strokeText(label, 0, -2);
     ctx.fillStyle = isCracked ? "#ff7a7a" : "#ffffff";
@@ -214,21 +266,18 @@ class GameRenderer {
     ctx.save();
     ctx.translate(x, y);
     ctx.scale(scale, scale);
-    if (this.images.barrel) {
-      ctx.drawImage(this.images.barrel, -24, -28, 48, 56);
-    } else {
+    this.drawSpriteFitted("barrel", 52, 56, () => {
       ctx.fillStyle = "#8d4925";
       ctx.strokeStyle = "#3c1c0b";
       ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.roundRect(-20, -24, 40, 48, 10);
+      this.drawRoundedRect(-20, -24, 40, 48, 10);
       ctx.fill();
       ctx.stroke();
       ctx.fillStyle = "#d93829";
       ctx.font = "900 11px sans-serif";
       ctx.textAlign = "center";
       ctx.fillText("TNT", 0, 4);
-    }
+    });
     ctx.restore();
   }
 
@@ -236,9 +285,7 @@ class GameRenderer {
     const ctx = this.ctx;
     ctx.save();
     ctx.translate(x, y);
-    if (this.images.surfboard) {
-      ctx.drawImage(this.images.surfboard, -24, -68, 48, 110);
-    } else {
+    this.drawSpriteFitted("surfboard", 64, 118, () => {
       ctx.fillStyle = "#f9d448";
       ctx.strokeStyle = "#118596";
       ctx.lineWidth = 4;
@@ -246,7 +293,7 @@ class GameRenderer {
       ctx.ellipse(0, -14, 18, 56, -0.08, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
-    }
+    });
     ctx.restore();
   }
 
@@ -255,10 +302,10 @@ class GameRenderer {
     ctx.save();
     ctx.translate(x, y);
     ctx.scale(scale, scale);
-
-    if (this.images.kangaroo) {
-      ctx.drawImage(this.images.kangaroo, -34, -64, 68, 72);
-    } else {
+    if (jumping) {
+      ctx.rotate(-0.12);
+    }
+    this.drawSpriteFitted("kangaroo", 76, 80, () => {
       ctx.fillStyle = "#d27d2d";
       ctx.beginPath();
       ctx.ellipse(0, -22, 18, 22, 0, 0, Math.PI * 2);
@@ -280,7 +327,7 @@ class GameRenderer {
       ctx.moveTo(-14, -10);
       ctx.quadraticCurveTo(-34, jumping ? -2 : 4, -40, jumping ? 10 : 6);
       ctx.stroke();
-    }
+    });
     ctx.restore();
   }
 }
