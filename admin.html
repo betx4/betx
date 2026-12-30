@@ -294,7 +294,7 @@
         <h2 id="editGameTitle">Edit Game</h2>
         <button class="btn btn-ghost" type="button" onclick="closeEditGameModal()">Close</button>
       </div>
-      <div><label class="label">Game URL (relative or full)</label><input class="input" id="editGameUrl" type="text" placeholder="./games/chicken_road/chicken_road.html" style="width:100%;" /></div>
+      <div><label class="label">Game URL (relative or full)</label><input class="input" id="editGameUrl" type="text" placeholder="./games/mine-island/index.html" style="width:100%;" /></div>
       <div><label class="label">Poster / Thumbnail URL (optional — SVG fallback if blank)</label><input class="input" id="editGameThumb" type="text" placeholder="https://.../poster.png or ./assets/aviator.png" style="width:100%;" /></div>
       <div><label class="label">Upload Poster Image (auto-compressed)</label><input class="input" id="editGameThumbFile" type="file" accept="image/*" style="width:100%;" /></div>
       <div><label class="label">RTP (%)</label><input class="input" id="editRtp" type="number" step="0.1" min="50" max="99.9" style="width:100%;" /></div>
@@ -348,13 +348,9 @@
         const res = await fetch(`${RENDER_API}/health`, { cache: 'no-store' });
         if (!res.ok) throw new Error('offline');
         const data = await res.json();
-        if (pill) {
-          pill.innerHTML = `<span class="conn-dot"></span>API Live · R#${data.roundId}`;
-        }
+        if (pill) pill.innerHTML = `<span class="conn-dot"></span>API Live · R#${data.roundId}`;
       } catch {
-        if (pill) {
-          pill.textContent = 'API Waking...';
-        }
+        if (pill) pill.textContent = 'API Waking...';
       }
     }
 
@@ -377,9 +373,10 @@
     };
 
     const DEFAULTS = {
-      cats: ['All Games', 'Cricket', 'Games For You', 'Trending Games'],
+      cats: ['All Games', 'Originals', 'Cricket', 'Games For You', 'Trending Games'],
       gifts: [{ code: 'NAVNEET CRIMINAL', amount: 50000 }],
       games: [
+        { title: 'Mine Island', category: 'Originals', players: 192, rtp: 96.5, runs: 0, bets: 0, wagered: 0, active: true, url: './games/mine-island/index.html', thumbnail: '' },
         { title: 'Aviator', category: 'Trending Games', players: 137, rtp: 97.0, runs: 1420, bets: 3890, wagered: 412500, active: true, url: './games/aviator/aviator.html', thumbnail: '' },
         { title: 'Chicken Road', category: 'Games For You', players: 265, rtp: 96.5, runs: 2110, bets: 5420, wagered: 298000, active: true, url: './games/chicken_road/chicken_road.html', thumbnail: '' },
         { title: 'BetX CricketX', category: 'Cricket', players: 461, rtp: 97.2, runs: 980, bets: 2610, wagered: 685000, active: true, url: './games/cricketx/cricketx.html', thumbnail: '' },
@@ -409,13 +406,8 @@
     function readJSON(k, fb) { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v ?? fb; } catch (_) { return fb; } }
     function readArray(k, fb) { const v = readJSON(k, fb); return Array.isArray(v) ? v : [...fb]; }
     function writeJSON(k, v) {
-      try {
-        localStorage.setItem(k, JSON.stringify(v));
-        return true;
-      } catch (err) {
-        toast('Storage blocked: ' + err.message);
-        return false;
-      }
+      try { localStorage.setItem(k, JSON.stringify(v)); return true; }
+      catch (err) { toast('Storage blocked: ' + err.message); return false; }
     }
     function esc(s) { return String(s ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m])); }
     function fmtINR(n) { return '₹' + Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
@@ -423,11 +415,7 @@
 
     function logAudit(action, detail) {
       const logs = readArray(KEYS.audit, []);
-      logs.unshift({
-        action,
-        detail,
-        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
-      });
+      logs.unshift({ action, detail, time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }) });
       writeJSON(KEYS.audit, logs.slice(0, 50));
     }
 
@@ -486,6 +474,7 @@
     function resolveGameUrl(game) {
       if (game && game.url) return game.url;
       const slug = slugifyGame(game?.title);
+      if (slug === 'mine_island' || slug === 'mine-island') return './games/mine-island/index.html';
       if (slug === 'chicken_cross' || slug === 'chicken_road') return './games/chicken_road/chicken_road.html';
       return slug ? `./games/${slug}/${slug}.html` : '';
     }
@@ -495,7 +484,7 @@
       let palette = ['#1d4ed8', '#0f172a', '🎮'];
       if (key.includes('aviator')) palette = ['#e11d48', '#7f1d1d', '✈️'];
       else if (key.includes('chicken')) palette = ['#f59e0b', '#78350f', '🐔'];
-      else if (key.includes('mine')) palette = ['#16a34a', '#14532d', '💣'];
+      else if (key.includes('mine')) palette = ['#16a34a', '#14532d', '🏝️'];
       else if (key.includes('plinko')) palette = ['#eab308', '#713f12', '🟡'];
       else if (key.includes('cricket')) palette = ['#0284c7', '#0c4a6e', '🏏'];
       else if (key.includes('tower')) palette = ['#7c3aed', '#3b0764', '🏯'];
@@ -549,7 +538,7 @@
           body: JSON.stringify(games)
         });
         if (res.ok) toast('Synced games to Firebase RTDB.');
-      } catch (err) {
+      } catch {
         toast('RTDB sync skipped (offline or rules blocked).');
       }
     }
@@ -591,10 +580,7 @@
       if (!remoteRaw) return;
       const list = Array.isArray(remoteRaw)
         ? remoteRaw.filter(Boolean)
-        : Object.entries(remoteRaw).map(([id, val]) => ({
-            id,
-            ...(val && typeof val === 'object' ? val : {})
-          }));
+        : Object.entries(remoteRaw).map(([id, val]) => ({ id, ...(val && typeof val === 'object' ? val : {}) }));
       list.sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
       writeJSON(KEYS.tx, list);
       renderSec();
@@ -637,18 +623,18 @@
     async function pushAccountToRTDB(username, accountObj) {
       if (!username) return;
       try {
-        await putRTDBPath(`accounts/${encodeURIComponent(username)}`, accountObj);
+        await putRTDBPath(`accounts/${encodeURIComponent(String(username).toLowerCase())}`, {
+          ...accountObj,
+          updatedAt: Date.now()
+        });
       } catch (err) {
         toast(`Account RTDB sync failed: ${err.message}`);
       }
     }
 
     async function pushTransactionsToRTDB(txList) {
-      try {
-        await putRTDBPath('transactions', txList);
-      } catch (err) {
-        toast(`Transactions RTDB sync failed: ${err.message}`);
-      }
+      try { await putRTDBPath('transactions', txList); }
+      catch (err) { toast(`Transactions RTDB sync failed: ${err.message}`); }
     }
 
     function initDefaults() {
@@ -796,7 +782,7 @@
           <input class="input" id="gTitle" type="text" placeholder="Game name" />
           <select class="select" id="gCat">${cats.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('')}</select>
           <input class="input" id="gRtp" type="number" step="0.1" min="50" max="99.9" value="97.0" placeholder="RTP %" />
-          <input class="input" id="gUrl" type="text" placeholder="./games/chicken_road/chicken_road.html" />
+          <input class="input" id="gUrl" type="text" placeholder="./games/mine-island/index.html" />
           <input class="input" id="gThumb" type="text" placeholder="Poster URL (optional)" />
           <button class="btn btn-green" type="button" onclick="addGame()">Add Game</button>
           <button class="btn btn-blue" type="button" onclick="syncGamesFromRTDB()">Sync RTDB</button>
@@ -961,7 +947,7 @@
       });
       panel.innerHTML = `<div class="card-head"><h2>👥 Users Directory</h2><div class="row"><input class="input" type="search" placeholder="Search users..." value="${esc(userSearch)}" oninput="userSearch=this.value;renderSec()" /><select class="select" style="flex:0;" onchange="userFilter=this.value;renderSec()"><option value="all">All</option><option value="Active">Active</option><option value="Suspended">Suspended</option></select></div></div><div class="table-wrap"><table><thead><tr><th>User</th><th>VIP Tier</th><th>Balance</th><th>Vault</th><th>Status</th><th>Actions</th></tr></thead><tbody>${rows.length?rows.map(r=>{const st=r.status||'Active';return`<tr><td>${esc(r.user)}</td><td><span class="vip-pill">${esc(r.vip||'VIP 1')}</span></td><td>${fmtINR(r.balance||0)}</td><td>${fmtINR(r.vault||0)}</td><td class="${st==='Suspended'?'st-suspended':'st-active'}">${esc(st)}</td><td><button class="btn btn-ghost" onclick="openEditUserModal('${esc(r.user)}')">Edit</button></td></tr>`;}).join(''):`<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:18px;">No users.</td></tr>`}</tbody></table></div>`;
     }
-    function openEditUserModal(u){editingUsername=u;const a=readJSON(KEYS.accounts,{})[u]||{};document.getElementById('editUserTitle').textContent=`Edit User · ${u}`;document.getElementById('editVip').value=a.vip||'VIP 1';document.getElementById('editBal').value=Number(a.balance||0);document.getElementById('editVault').value=Number(a.vault||0);document.getElementById('editStatus').value=a.status||'Active';document.getElementById('editUserModal').classList.add('open');}
+    function openEditUserModal(u){editingUsername=String(u||'').toLowerCase();const a=readJSON(KEYS.accounts,{})[editingUsername]||{};document.getElementById('editUserTitle').textContent=`Edit User · ${editingUsername}`;document.getElementById('editVip').value=a.vip||'VIP 1';document.getElementById('editBal').value=Number(a.balance||0);document.getElementById('editVault').value=Number(a.vault||0);document.getElementById('editStatus').value=a.status||'Active';document.getElementById('editUserModal').classList.add('open');}
     function closeEditUserModal(){document.getElementById('editUserModal').classList.remove('open');}
     function saveEditedUser(){
       const a=readJSON(KEYS.accounts,{});
@@ -981,30 +967,37 @@
     function addGameToLobby(){const t=(document.getElementById('lobbyGameSelect')?.value||'').trim();if(!t)return;const l=readArray(KEYS.lobby,DEFAULTS.lobby);if(!l.includes(t))l.push(t);writeJSON(KEYS.lobby,l);renderSec();}
     function removeLobby(i){const l=readArray(KEYS.lobby,DEFAULTS.lobby);l.splice(i,1);writeJSON(KEYS.lobby,l);renderSec();}
 
-    function applyTxApprovalToAccount(entry){if(!entry||entry.status==='Completed'||entry.status==='Approved')return;const a=readJSON(KEYS.accounts,{});const u=entry.user||localStorage.getItem(KEYS.session)||'';if(!u)return;if(!a[u])a[u]={password:'',balance:0,vault:0,wagered:0,required:0,ref:''};const amt=Number(entry.amount||0);if(entry.type==='Deposit'){a[u].balance=Number(a[u].balance||0)+amt;a[u].required=Number(a[u].required||0)+amt;}writeJSON(KEYS.accounts,a);}
+    function applyTxApprovalToAccount(entry){
+      if(!entry||entry.status==='Completed'||entry.status==='Approved')return;
+      const a=readJSON(KEYS.accounts,{});
+      const u=String(entry.user||localStorage.getItem(KEYS.session)||'').toLowerCase();
+      if(!u)return;
+      if(!a[u])a[u]={password:'',balance:0,vault:0,wagered:0,required:0,status:'Active',vip:'VIP 1',ref:''};
+      const amt=Number(entry.amount||0);
+      if(entry.type==='Deposit'){a[u].balance=Number(a[u].balance||0)+amt;a[u].required=Number(a[u].required||0)+amt;}
+      writeJSON(KEYS.accounts,a);
+    }
     function setTxDecision(i,d){
       const tx=readArray(KEYS.tx,[]);
       const item=tx[i];
       if(!item)return;
+      const userKey=String(item.user||'').toLowerCase();
       if(d==='approve'){
         applyTxApprovalToAccount(item);
         item.status='Completed';
-        delete item.proofData;
-        delete item.proofName;
-        delete item.screenshotData;
-        delete item.screenshotName;
-        logAudit('TX_APPROVE',`${item.user||'Guest'} · ${item.type} · ₹${item.amount}`);
+        delete item.proofData; delete item.proofName; delete item.screenshotData; delete item.screenshotName;
+        logAudit('TX_APPROVE',`${userKey||'Guest'} · ${item.type} · ₹${item.amount}`);
         toast(`Approved #${i+1} and deleted proof.`);
       }else{
         item.status='Rejected';
-        logAudit('TX_REJECT',`${item.user||'Guest'} · ${item.type} · ₹${item.amount}`);
+        logAudit('TX_REJECT',`${userKey||'Guest'} · ${item.type} · ₹${item.amount}`);
         toast(`Rejected #${i+1} (proof kept).`);
       }
       writeJSON(KEYS.tx,tx);
       pushTransactionsToRTDB(tx);
-      if (item.user) {
+      if (userKey) {
         const a = readJSON(KEYS.accounts, {});
-        if (a[item.user]) pushAccountToRTDB(item.user, a[item.user]);
+        if (a[userKey]) pushAccountToRTDB(userKey, a[userKey]);
       }
       renderSec();
     }
