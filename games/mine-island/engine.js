@@ -21,6 +21,7 @@ const state = {
   muted: false,
   roundId: null,
   backendOnline: false,
+  inFlight: false,
 };
 
 const canvas = document.getElementById('mi-canvas');
@@ -46,11 +47,18 @@ const el = {
   soundBtn: document.getElementById('mi-sound-btn'),
 };
 
+function setSheetOpen(open) {
+  if (!el.sheet) return;
+  el.sheet.hidden = !open;
+  el.sheet.style.display = open ? 'flex' : 'none';
+}
+
 function idempotencyKey(prefix) {
   return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
 }
 
 function showToast(msg, ms = 1800) {
+  if (!el.toast) return;
   el.toast.textContent = msg;
   el.toast.hidden = false;
   clearTimeout(showToast._t);
@@ -58,19 +66,19 @@ function showToast(msg, ms = 1800) {
 }
 
 function syncHud() {
-  el.betAmount.textContent = state.bet.toFixed(2);
-  el.currency.textContent = state.currency;
-  el.metaBet.textContent = `${state.bet.toFixed(2)}${state.currency}`;
-  el.balance.textContent = `${state.balance.toFixed(2)}${state.currency}`;
-  el.modeLabel.textContent = state.backendOnline ? 'Live Backend' : 'Demo (Offline Fallback)';
-  el.verLabel.textContent = ASSET_VERSION;
+  if (el.betAmount) el.betAmount.textContent = state.bet.toFixed(2);
+  if (el.currency) el.currency.textContent = state.currency;
+  if (el.metaBet) el.metaBet.textContent = `${state.bet.toFixed(2)}${state.currency}`;
+  if (el.balance) el.balance.textContent = `${state.balance.toFixed(2)}${state.currency}`;
+  if (el.modeLabel) el.modeLabel.textContent = state.backendOnline ? 'Live Backend' : 'Demo (Offline Fallback)';
+  if (el.verLabel) el.verLabel.textContent = ASSET_VERSION;
 
   const isPlaying = state.phase === 'playing';
-  el.idleActions.hidden = isPlaying;
-  el.activeActions.hidden = !isPlaying;
-  el.prizePill.hidden = !isPlaying;
+  if (el.idleActions) el.idleActions.hidden = isPlaying;
+  if (el.activeActions) el.activeActions.hidden = !isPlaying;
+  if (el.prizePill) el.prizePill.hidden = !isPlaying;
 
-  if (isPlaying) {
+  if (isPlaying && el.prizeVal) {
     const payout = state.bet * state.currentMult;
     el.prizeVal.textContent = `${payout.toFixed(2)} ${state.currency} (${state.currentMult}x)`;
   }
@@ -90,13 +98,14 @@ async function apiPost(path, body, keyPrefix) {
 }
 
 async function startRound() {
-  if (state.phase !== 'idle') return;
+  if (state.phase !== 'idle' || state.inFlight) return;
   if (state.balance < state.bet) {
     showToast('Insufficient balance');
     return;
   }
+  state.inFlight = true;
   sound.unlock();
-  el.presetPop.hidden = true;
+  if (el.presetPop) el.presetPop.hidden = true;
 
   try {
     const data = await apiPost('/api/mine-island/start', { bet: state.bet }, 'mi_start');
@@ -115,11 +124,13 @@ async function startRound() {
   state.brokenSteps = [];
   state.fallOffset = 0;
   state.splashAlpha = 0;
+  state.inFlight = false;
   syncHud();
 }
 
 async function stepJump() {
-  if (state.phase !== 'playing') return;
+  if (state.phase !== 'playing' || state.inFlight) return;
+  state.inFlight = true;
   sound.playJump();
   state.jumpAnim = 1;
 
@@ -138,6 +149,7 @@ async function stepJump() {
   }
 
   setTimeout(() => {
+    state.inFlight = false;
     if (state.phase !== 'playing') return;
     if (survived) {
       state.step += 1;
@@ -172,7 +184,8 @@ async function stepJump() {
 }
 
 async function collectPayout(ratio = 1) {
-  if (state.phase !== 'playing' || state.step === 0) return;
+  if (state.phase !== 'playing' || state.step === 0 || state.inFlight) return;
+  state.inFlight = true;
   const gross = state.bet * state.currentMult;
   let credited = gross * ratio;
 
@@ -196,34 +209,34 @@ async function collectPayout(ratio = 1) {
   showToast(`Collected ${credited.toFixed(2)} ${state.currency}!`);
 
   if (ratio < 1) {
-    // 50% partial collect keeps the round alive at half stake basis
     state.bet = Math.max(0.1, Number((state.bet * 0.5).toFixed(2)));
   } else {
     state.phase = 'idle';
     state.step = 0;
     state.currentMult = 1;
   }
+  state.inFlight = false;
   syncHud();
 }
 
 function bindEvents() {
-  document.getElementById('mi-bet-minus').addEventListener('click', () => {
+  document.getElementById('mi-bet-minus')?.addEventListener('click', () => {
     const idx = BET_STEPS.findIndex((v) => v >= state.bet);
     state.bet = BET_STEPS[Math.max(0, (idx === -1 ? BET_STEPS.length - 1 : idx) - 1)];
     syncHud();
   });
 
-  document.getElementById('mi-bet-plus').addEventListener('click', () => {
+  document.getElementById('mi-bet-plus')?.addEventListener('click', () => {
     const idx = BET_STEPS.findIndex((v) => v > state.bet);
     state.bet = BET_STEPS[idx === -1 ? BET_STEPS.length - 1 : idx];
     syncHud();
   });
 
-  document.getElementById('mi-bet-presets-btn').addEventListener('click', () => {
-    el.presetPop.hidden = !el.presetPop.hidden;
+  document.getElementById('mi-bet-presets-btn')?.addEventListener('click', () => {
+    if (el.presetPop) el.presetPop.hidden = !el.presetPop.hidden;
   });
 
-  el.presetPop.querySelectorAll('button[data-bet]').forEach((btn) => {
+  el.presetPop?.querySelectorAll('button[data-bet]').forEach((btn) => {
     btn.addEventListener('click', () => {
       state.bet = Number(btn.dataset.bet);
       el.presetPop.hidden = true;
@@ -231,35 +244,40 @@ function bindEvents() {
     });
   });
 
-  document.getElementById('mi-play-btn').addEventListener('click', startRound);
-  document.getElementById('mi-jump-btn').addEventListener('click', stepJump);
-  document.getElementById('mi-collect-half-btn').addEventListener('click', () => collectPayout(0.5));
-  document.getElementById('mi-collect-btn').addEventListener('click', () => collectPayout(1));
+  document.getElementById('mi-play-btn')?.addEventListener('click', startRound);
+  document.getElementById('mi-jump-btn')?.addEventListener('click', stepJump);
+  document.getElementById('mi-collect-half-btn')?.addEventListener('click', () => collectPayout(0.5));
+  document.getElementById('mi-collect-btn')?.addEventListener('click', () => collectPayout(1));
 
-  el.autoBtn.addEventListener('click', () => {
+  el.autoBtn?.addEventListener('click', () => {
     state.autoplay = !state.autoplay;
     el.autoBtn.classList.toggle('is-active', state.autoplay);
     if (state.autoplay && state.phase === 'idle') startRound();
   });
 
-  el.turboBtn.addEventListener('click', () => {
+  el.turboBtn?.addEventListener('click', () => {
     state.turbo = !state.turbo;
     el.turboBtn.classList.toggle('is-active', state.turbo);
   });
 
-  el.soundBtn.addEventListener('click', () => {
+  el.soundBtn?.addEventListener('click', () => {
     state.muted = !state.muted;
     sound.setMuted(state.muted);
     el.soundBtn.textContent = state.muted ? '🔇' : '🔊';
   });
 
-  document.getElementById('mi-menu-btn').addEventListener('click', () => { el.sheet.hidden = false; });
-  document.getElementById('mi-sheet-close').addEventListener('click', () => { el.sheet.hidden = true; });
-  document.getElementById('mi-reset-demo-btn').addEventListener('click', () => {
+  document.getElementById('mi-menu-btn')?.addEventListener('click', () => setSheetOpen(true));
+  document.getElementById('mi-sheet-close')?.addEventListener('click', () => setSheetOpen(false));
+  el.sheet?.addEventListener('click', (e) => {
+    if (e.target === el.sheet) setSheetOpen(false);
+  });
+
+  document.getElementById('mi-reset-demo-btn')?.addEventListener('click', () => {
     state.balance = 20000;
     state.phase = 'idle';
     state.step = 0;
-    el.sheet.hidden = true;
+    state.inFlight = false;
+    setSheetOpen(false);
     syncHud();
   });
 }
@@ -281,6 +299,7 @@ function loop(nowMs) {
   requestAnimationFrame(loop);
 }
 
-bindEvents();
-syncHud();
+setSheetOpen(false);
+try { bindEvents(); } catch (err) { console.error('MI bindEvents:', err); }
+try { syncHud(); } catch (err) { console.error('MI syncHud:', err); }
 requestAnimationFrame(loop);
