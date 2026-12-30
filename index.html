@@ -77,16 +77,11 @@
     .pill.active { background: var(--blue); border-color: var(--blue); }
 
     /* Carousel Poster Lobby */
-    .empty-shell {
-      background: transparent; border: none; border-radius: 0;
-      padding: 0; text-align: left;
-    }
+    .empty-shell { background: transparent; border: none; border-radius: 0; padding: 0; text-align: left; }
     .section-block { display: grid; gap: 10px; }
     .section-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
     .section-head h2 { font-size: 17px; font-weight: 800; color: var(--text); }
-    .see-all-btn {
-      background: none; border: none; color: var(--muted); font-size: 12px; font-weight: 800; cursor: pointer;
-    }
+    .see-all-btn { background: none; border: none; color: var(--muted); font-size: 12px; font-weight: 800; cursor: pointer; }
     .see-all-btn:hover { color: var(--text); }
     .shelf-track {
       display: grid; grid-auto-flow: column; grid-auto-columns: minmax(152px, 166px);
@@ -128,75 +123,36 @@
     .game-tile small { font-size: 11px; color: var(--muted); }
 
     /* Live Casino Wagers */
-    .wagers-card {
-      background: var(--panel); border: 1px solid var(--line); border-radius: 18px;
-      padding: 14px; overflow: hidden;
-    }
-    .wagers-head {
-      display: flex; align-items: center; justify-content: space-between;
-      gap: 10px; flex-wrap: wrap; margin-bottom: 12px;
-    }
-    .wagers-title {
-      display: flex; align-items: center; gap: 8px;
-      font-size: 16px; font-weight: 800; color: var(--text);
-    }
+    .wagers-card { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 14px; overflow: hidden; }
+    .wagers-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+    .wagers-title { display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 800; color: var(--text); }
     .live-dot {
       width: 9px; height: 9px; border-radius: 50%;
       background: var(--green); box-shadow: 0 0 10px var(--green);
       animation: livePulse 1.6s ease-in-out infinite;
     }
-    @keyframes livePulse {
-      0%, 100% { opacity: 1; transform: scale(1); }
-      50% { opacity: 0.45; transform: scale(0.85); }
-    }
-    .wagers-tabs {
-      display: inline-flex; background: #0a111a; border: 1px solid #1e2d40;
-      border-radius: 10px; padding: 3px; gap: 2px;
-    }
-    .wagers-tab {
-      border: none; background: none; color: var(--muted);
-      padding: 6px 10px; border-radius: 7px; font-size: 11px; font-weight: 800;
-      cursor: pointer; white-space: nowrap;
-    }
+    @keyframes livePulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.45; transform: scale(0.85); } }
+    .wagers-tabs { display: inline-flex; background: #0a111a; border: 1px solid #1e2d40; border-radius: 10px; padding: 3px; gap: 2px; }
+    .wagers-tab { border: none; background: none; color: var(--muted); padding: 6px 10px; border-radius: 7px; font-size: 11px; font-weight: 800; cursor: pointer; white-space: nowrap; }
     .wagers-tab.active { background: var(--panel-2); color: var(--text); }
     .wagers-scroll { overflow-x: auto; }
-    .wagers-table {
-      width: 100%; border-collapse: collapse; min-width: 460px; font-size: 12px;
-    }
-    .wagers-table th {
-      text-align: left; color: var(--muted); font-weight: 700; font-size: 11px;
-      padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap;
-    }
-    .wagers-table td {
-      padding: 10px; border-bottom: 1px solid rgba(35,51,73,0.45);
-      color: var(--text); font-weight: 700; white-space: nowrap;
-    }
+    .wagers-table { width: 100%; border-collapse: collapse; min-width: 460px; font-size: 12px; }
+    .wagers-table th { text-align: left; color: var(--muted); font-weight: 700; font-size: 11px; padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+    .wagers-table td { padding: 10px; border-bottom: 1px solid rgba(35,51,73,0.45); color: var(--text); font-weight: 700; white-space: nowrap; }
     .wagers-table tr:last-child td { border-bottom: none; }
     .wagers-table tr:hover td { background: rgba(22,34,51,0.55); }
     .w-right { text-align: right !important; }
     .w-game { color: var(--text); font-weight: 800; }
     .w-user { color: var(--muted); font-weight: 700; }
-    .w-mult {
-      display: inline-block; padding: 2px 7px; border-radius: 6px;
-      background: #132032; color: var(--muted); font-size: 11px; font-weight: 800;
-    }
+    .w-mult { display: inline-block; padding: 2px 7px; border-radius: 6px; background: #132032; color: var(--muted); font-size: 11px; font-weight: 800; }
     .w-mult.win { background: rgba(0,231,1,0.12); color: var(--green); }
     .w-pay-win { color: var(--green); font-weight: 800; }
     .w-pay-loss { color: var(--muted); }
-    .w-empty {
-      padding: 20px 10px; text-align: center; color: var(--muted); font-size: 13px;
-    }
+    .w-empty { padding: 20px 10px; text-align: center; color: var(--muted); font-size: 13px; }
 
     /* Dual Floating Bottom Dock */
-    .dock-wrap {
-      position: fixed; left: 0; right: 0; bottom: 14px; z-index: 45;
-      display: flex; justify-content: space-between; gap: 14px; padding: 0 16px; pointer-events: none;
-    }
-    .dock {
-      pointer-events: auto; display: flex; align-items: center; gap: 14px;
-      background: rgba(16,25,38,0.95); border: 1px solid var(--line);
-      border-radius: 999px; padding: 10px 18px; box-shadow: 0 12px 30px rgba(0,0,0,0.55);
-    }
+    .dock-wrap { position: fixed; left: 0; right: 0; bottom: 14px; z-index: 45; display: flex; justify-content: space-between; gap: 14px; padding: 0 16px; pointer-events: none; }
+    .dock { pointer-events: auto; display: flex; align-items: center; gap: 14px; background: rgba(16,25,38,0.95); border: 1px solid var(--line); border-radius: 999px; padding: 10px 18px; box-shadow: 0 12px 30px rgba(0,0,0,0.55); }
     .dock button { background: none; border: none; font-size: 20px; cursor: pointer; color: var(--text); }
     .dock button.active-dock { color: var(--green); }
 
@@ -204,60 +160,23 @@
     .modal-bg { display: none; position: fixed; inset: 0; z-index: 80; background: rgba(0,0,0,0.78); align-items: center; justify-content: center; padding: 14px; }
     .modal-bg.open { display: flex; }
     .modal-bg.bottom { align-items: flex-end; padding: 0; }
-    .sheet {
-      width: 100%; max-width: 480px; max-height: 92vh;
-      background: var(--panel); border: 1px solid var(--line); border-radius: 20px;
-      padding: 18px; overflow-y: auto;
-    }
+    .sheet { width: 100%; max-width: 480px; max-height: 92vh; background: var(--panel); border: 1px solid var(--line); border-radius: 20px; padding: 18px; overflow-y: auto; }
 
     /* Full-Screen Game Launcher Fix */
-    #gameModal {
-      padding: 0 !important;
-      align-items: stretch !important;
-    }
+    #gameModal { padding: 0 !important; align-items: stretch !important; }
     .game-sheet {
-      width: 100vw !important;
-      height: 100vh !important;
-      max-width: none !important;
-      max-height: none !important;
-      border-radius: 0 !important;
-      border: none !important;
-      padding: 0 !important;
-      display: flex !important;
-      flex-direction: column !important;
-      overflow: hidden !important;
+      width: 100vw !important; height: 100vh !important; max-width: none !important; max-height: none !important;
+      border-radius: 0 !important; border: none !important; padding: 0 !important;
+      display: flex !important; flex-direction: column !important; overflow: hidden !important;
     }
-    .game-sheet .sheet-head {
-      padding: 10px 14px;
-      margin-bottom: 0;
-      background: #141516;
-      border-bottom: 1px solid var(--line);
-    }
-    #gameModalBody {
-      flex: 1 1 auto;
-      display: flex;
-      flex-direction: column;
-      min-height: 0 !important;
-      height: 100%;
-    }
-    .launcher-frame {
-      width: 100% !important;
-      height: 100% !important;
-      min-height: 0 !important;
-      max-height: none !important;
-      border: none !important;
-      border-radius: 0 !important;
-      background: #0e0e0e;
-      display: block;
-    }
+    .game-sheet .sheet-head { padding: 10px 14px; margin-bottom: 0; background: #141516; border-bottom: 1px solid var(--line); }
+    #gameModalBody { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0 !important; height: 100%; }
+    .launcher-frame { width: 100% !important; height: 100% !important; min-height: 0 !important; max-height: none !important; border: none !important; border-radius: 0 !important; background: #0e0e0e; display: block; }
 
     .modal-bg.bottom .sheet { max-width: none; border-radius: 20px 20px 0 0; }
     .sheet-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
     .sheet-title-wrap { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .chip-btn {
-      padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line);
-      background: var(--panel-2); color: var(--text); font-size: 11px; font-weight: 700; cursor: pointer;
-    }
+    .chip-btn { padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel-2); color: var(--text); font-size: 11px; font-weight: 700; cursor: pointer; }
     .chip-btn.gold { color: var(--amber); border-color: rgba(245,185,66,0.4); }
     .sheet-bal { font-size: 12px; color: var(--muted); font-weight: 700; }
     .close-btn { background: var(--panel-2); color: var(--text); border: none; border-radius: 8px; padding: 6px 12px; font-weight: 700; cursor: pointer; white-space: nowrap; }
@@ -277,74 +196,39 @@
     /* Profile Sheet */
     .prof-card { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
     .prof-pic-wrap { position: relative; width: 68px; height: 68px; flex-shrink: 0; }
-    .prof-pic {
-      width: 68px; height: 68px; border-radius: 50%;
-      background: var(--blue); color: #fff; font-weight: 800; font-size: 22px;
-      display: flex; align-items: center; justify-content: center;
-      overflow: hidden; border: 2px solid var(--line);
-    }
+    .prof-pic { width: 68px; height: 68px; border-radius: 50%; background: var(--blue); color: #fff; font-weight: 800; font-size: 22px; display: flex; align-items: center; justify-content: center; overflow: hidden; border: 2px solid var(--line); }
     .prof-pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .prof-meta { min-width: 0; flex: 1; }
     .prof-name { font-size: 17px; font-weight: 800; color: var(--text); }
     .prof-email { font-size: 13px; color: var(--muted); word-break: break-all; margin-top: 2px; }
     .prof-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
-    .mini-btn {
-      padding: 7px 12px; border-radius: 8px; border: 1px solid var(--line);
-      background: var(--panel-2); color: var(--text); font-size: 12px; font-weight: 700; cursor: pointer;
-    }
+    .mini-btn { padding: 7px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel-2); color: var(--text); font-size: 12px; font-weight: 700; cursor: pointer; }
 
     /* Wallet & Gateway Sheet */
     .wg-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
-    .wg-tab {
-      padding: 10px; border-radius: 10px; border: 1px solid var(--line);
-      background: #0c1420; color: var(--muted); font-weight: 800; font-size: 13px; cursor: pointer;
-    }
+    .wg-tab { padding: 10px; border-radius: 10px; border: 1px solid var(--line); background: #0c1420; color: var(--muted); font-weight: 800; font-size: 13px; cursor: pointer; }
     .wg-tab.active { background: var(--panel-2); color: var(--text); border-color: #3a5270; }
-
     .wg-row { display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 8px; margin-bottom: 10px; }
-    .wg-select, .wg-input {
-      width: 100%; padding: 11px 12px; border-radius: 10px; border: 1px solid var(--line);
-      background: #0c1420; color: var(--text); font-size: 13px; font-weight: 700; outline: none;
-    }
+    .wg-select, .wg-input { width: 100%; padding: 11px 12px; border-radius: 10px; border: 1px solid var(--line); background: #0c1420; color: var(--text); font-size: 13px; font-weight: 700; outline: none; }
     .preset-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; }
-    .preset-btn {
-      padding: 8px 6px; border-radius: 9px; border: 1px solid var(--line);
-      background: #0c1420; color: var(--text); font-size: 12px; font-weight: 800; cursor: pointer;
-    }
+    .preset-btn { padding: 8px 6px; border-radius: 9px; border: 1px solid var(--line); background: #0c1420; color: var(--text); font-size: 12px; font-weight: 800; cursor: pointer; }
     .preset-btn.active { border-color: var(--blue); background: rgba(37,99,235,0.2); }
 
-    .qr-panel {
-      background: #0b121c; border: 1px solid var(--line); border-radius: 14px;
-      padding: 14px; display: flex; flex-direction: column; align-items: center; gap: 8px;
-      margin-bottom: 12px;
-    }
+    .qr-panel { background: #0b121c; border: 1px solid var(--line); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; align-items: center; gap: 8px; margin-bottom: 12px; }
     .qr-box { position: relative; width: 156px; height: 156px; background: #fff; border-radius: 12px; padding: 10px; display: grid; place-items: center; }
     .qr-box canvas { width: 100%; height: 100%; display: block; }
-    .zoom-btn {
-      position: absolute; right: 8px; bottom: 8px; padding: 3px 8px; border-radius: 6px;
-      border: none; background: rgba(8,13,20,0.88); color: #fff; font-size: 11px; font-weight: 700; cursor: pointer;
-    }
+    .zoom-btn { position: absolute; right: 8px; bottom: 8px; padding: 3px 8px; border-radius: 6px; border: none; background: rgba(8,13,20,0.88); color: #fff; font-size: 11px; font-weight: 700; cursor: pointer; }
     .qr-caption { font-size: 12px; font-weight: 800; color: var(--green); }
 
     .wg-label { display: block; font-size: 11px; color: var(--muted); font-weight: 700; margin: 8px 0 4px; }
     .copy-row { display: flex; gap: 8px; margin-bottom: 10px; }
-    .copy-btn {
-      padding: 0 16px; border-radius: 10px; border: none; background: var(--blue);
-      color: #fff; font-weight: 800; font-size: 13px; cursor: pointer; white-space: nowrap;
-    }
-    .upload-box {
-      display: flex; align-items: center; justify-content: space-between; gap: 10px;
-      padding: 11px 12px; border-radius: 10px; border: 1px solid var(--line);
-      background: #0c1420; margin: 10px 0 12px; font-size: 12px;
-    }
+    .copy-btn { padding: 0 16px; border-radius: 10px; border: none; background: var(--blue); color: #fff; font-weight: 800; font-size: 13px; cursor: pointer; white-space: nowrap; }
+    .upload-box { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 12px; border-radius: 10px; border: 1px solid var(--line); background: #0c1420; margin: 10px 0 12px; font-size: 12px; }
     .upload-box.has-file { border-color: rgba(0,231,1,0.45); }
     .upload-tag { padding: 5px 10px; border-radius: 7px; background: var(--blue); color: #fff; font-weight: 700; cursor: pointer; white-space: nowrap; }
 
     /* 1x Wager Card */
-    .wager-card {
-      background: #0b131d; border: 1px solid var(--line); border-radius: 12px;
-      padding: 12px; margin-bottom: 12px;
-    }
+    .wager-card { background: #0b131d; border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin-bottom: 12px; }
     .wager-card.locked { border-color: rgba(245,185,66,0.45); }
     .wager-top { display: flex; justify-content: space-between; font-size: 12px; font-weight: 800; color: var(--green); margin-bottom: 8px; }
     .wager-card.locked .wager-top { color: var(--amber); }
@@ -361,11 +245,7 @@
     .vault-tabs { display: grid; grid-template-columns: 1fr 1fr; background: #0b121c; padding: 4px; border-radius: 12px; border: 1px solid var(--line); margin-bottom: 14px; }
     .vault-tab { padding: 10px; border: none; border-radius: 9px; background: none; color: var(--muted); font-weight: 800; font-size: 13px; cursor: pointer; }
     .vault-tab.active { background: var(--panel-2); color: var(--text); }
-    .vault-bal-box {
-      display: flex; align-items: center; justify-content: space-between; gap: 10px;
-      padding: 12px 14px; border-radius: 12px; background: #0b131d; border: 1px solid var(--line);
-      margin-bottom: 12px;
-    }
+    .vault-bal-box { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; border-radius: 12px; background: #0b131d; border: 1px solid var(--line); margin-bottom: 12px; }
     .vault-asset { display: flex; align-items: center; gap: 10px; }
     .vault-coin { width: 32px; height: 32px; border-radius: 50%; background: #16a34a; color: #fff; font-weight: 900; font-size: 14px; display: grid; place-items: center; }
     .vault-asset small { font-size: 11px; color: var(--muted); display: block; margin-top: 2px; }
@@ -382,130 +262,53 @@
 
     /* Redeem Gift Code Modal */
     .gift-modal-bg { z-index: 95; backdrop-filter: blur(4px); background: rgba(0,0,0,0.68); }
-    .gift-card {
-      width: 100%; max-width: 390px; background: #0f1723;
-      border: 1px solid #223247; border-radius: 16px; padding: 18px 18px 16px;
-      box-shadow: 0 24px 60px rgba(0,0,0,0.7);
-    }
+    .gift-card { width: 100%; max-width: 390px; background: #0f1723; border: 1px solid #223247; border-radius: 16px; padding: 18px 18px 16px; box-shadow: 0 24px 60px rgba(0,0,0,0.7); }
     .gift-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
     .gift-head h3 { font-size: 16px; font-weight: 800; color: var(--text); }
-    .gift-input {
-      width: 100%; padding: 12px 13px; border-radius: 10px;
-      border: 1px solid #25364d; background: #162131; color: var(--text);
-      font-size: 14px; font-weight: 700; outline: none; margin-bottom: 12px;
-      text-transform: uppercase;
-    }
+    .gift-input { width: 100%; padding: 12px 13px; border-radius: 10px; border: 1px solid #25364d; background: #162131; color: var(--text); font-size: 14px; font-weight: 700; outline: none; margin-bottom: 12px; text-transform: uppercase; }
     .gift-input:focus { border-color: var(--green); }
-    .gift-redeem-btn {
-      width: 100%; padding: 12px; border-radius: 10px; border: none;
-      background: var(--green); color: #052205; font-size: 14px; font-weight: 800;
-      cursor: pointer; margin-bottom: 12px;
-    }
+    .gift-redeem-btn { width: 100%; padding: 12px; border-radius: 10px; border: none; background: var(--green); color: #052205; font-size: 14px; font-weight: 800; cursor: pointer; margin-bottom: 12px; }
     .gift-chips { display: flex; flex-wrap: wrap; gap: 8px; }
-    .gift-chip {
-      background: #0a1018; border: 1px solid #223247; color: #dbe6f3;
-      border-radius: 8px; padding: 6px 10px; font-size: 11px; font-weight: 800;
-      letter-spacing: 0.2px; cursor: pointer;
-    }
+    .gift-chip { background: #0a1018; border: 1px solid #223247; color: #dbe6f3; border-radius: 8px; padding: 6px 10px; font-size: 11px; font-weight: 800; letter-spacing: 0.2px; cursor: pointer; }
     .gift-chip:hover { border-color: var(--green); color: #fff; }
     .gift-chip.used { opacity: 0.45; text-decoration: line-through; }
     .gift-status { font-size: 12px; margin-top: 8px; min-height: 15px; font-weight: 700; }
 
     /* VIP / Player Profile Modal */
     .vip-modal-bg { z-index: 94; backdrop-filter: blur(4px); background: rgba(0,0,0,0.72); }
-    .vip-card {
-      width: 100%; max-width: 390px; background: #0f1723;
-      border: 1px solid #223247; border-radius: 16px; padding: 18px;
-      box-shadow: 0 24px 60px rgba(0,0,0,0.72);
-    }
-    .vip-user-box {
-      display: flex; align-items: center; gap: 12px;
-      background: #0a111a; border: 1px solid #1e2d40; border-radius: 12px;
-      padding: 12px; margin-bottom: 12px;
-    }
-    .vip-avatar {
-      width: 44px; height: 44px; border-radius: 50%; flex-shrink: 0;
-      background: var(--blue); color: #fff; font-weight: 800; font-size: 15px;
-      display: flex; align-items: center; justify-content: center; overflow: hidden;
-    }
+    .vip-card { width: 100%; max-width: 390px; background: #0f1723; border: 1px solid #223247; border-radius: 16px; padding: 18px; box-shadow: 0 24px 60px rgba(0,0,0,0.72); }
+    .vip-user-box { display: flex; align-items: center; gap: 12px; background: #0a111a; border: 1px solid #1e2d40; border-radius: 12px; padding: 12px; margin-bottom: 12px; }
+    .vip-avatar { width: 44px; height: 44px; border-radius: 50%; flex-shrink: 0; background: var(--blue); color: #fff; font-weight: 800; font-size: 15px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
     .vip-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .vip-name { font-size: 15px; font-weight: 800; color: var(--text); }
     .vip-bal { font-size: 13px; font-weight: 800; color: var(--green); margin-top: 2px; }
     .vip-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
-    .vip-stat {
-      background: #0a111a; border: 1px solid #1e2d40; border-radius: 10px;
-      padding: 10px 12px;
-    }
+    .vip-stat { background: #0a111a; border: 1px solid #1e2d40; border-radius: 10px; padding: 10px 12px; }
     .vip-stat small { display: block; font-size: 11px; color: var(--muted); margin-bottom: 4px; }
     .vip-stat strong { display: block; font-size: 14px; font-weight: 800; color: var(--text); }
     .vip-stat strong.green { color: var(--green); }
-    .vip-btn-blue {
-      width: 100%; padding: 11px; border-radius: 10px; border: none;
-      background: var(--blue); color: #fff; font-size: 13px; font-weight: 800;
-      cursor: pointer; margin-bottom: 8px;
-    }
-    .vip-btn-signout {
-      width: 100%; padding: 11px; border-radius: 10px;
-      border: 1px solid #2b3545; background: #141a24; color: #f87171;
-      font-size: 13px; font-weight: 800; cursor: pointer;
-    }
+    .vip-btn-blue { width: 100%; padding: 11px; border-radius: 10px; border: none; background: var(--blue); color: #fff; font-size: 13px; font-weight: 800; cursor: pointer; margin-bottom: 8px; }
+    .vip-btn-signout { width: 100%; padding: 11px; border-radius: 10px; border: 1px solid #2b3545; background: #141a24; color: #f87171; font-size: 13px; font-weight: 800; cursor: pointer; }
 
     /* Refer & Earn Modal */
     .ref-modal-bg { z-index: 96; backdrop-filter: blur(4px); background: rgba(0,0,0,0.72); }
-    .ref-card {
-      width: 100%; max-width: 390px; background: #0f1723;
-      border: 1px solid #223247; border-radius: 16px; padding: 18px;
-      box-shadow: 0 24px 60px rgba(0,0,0,0.72);
-    }
+    .ref-card { width: 100%; max-width: 390px; background: #0f1723; border: 1px solid #223247; border-radius: 16px; padding: 18px; box-shadow: 0 24px 60px rgba(0,0,0,0.72); }
     .ref-row { display: flex; gap: 8px; margin-bottom: 10px; }
-    .ref-input {
-      flex: 1; min-width: 0; padding: 10px 12px; border-radius: 10px;
-      border: 1px solid #223247; background: #0a111a; color: var(--text);
-      font-size: 12px; font-weight: 700; outline: none;
-    }
+    .ref-input { flex: 1; min-width: 0; padding: 10px 12px; border-radius: 10px; border: 1px solid #223247; background: #0a111a; color: var(--text); font-size: 12px; font-weight: 700; outline: none; }
     .ref-input.code { color: var(--green); font-weight: 800; letter-spacing: 0.4px; }
-    .ref-copy-dark {
-      padding: 0 14px; border-radius: 10px; border: 1px solid #2a3a50;
-      background: #162131; color: var(--text); font-size: 12px; font-weight: 800;
-      cursor: pointer; white-space: nowrap;
-    }
-    .ref-copy-blue {
-      padding: 0 14px; border-radius: 10px; border: none;
-      background: var(--blue); color: #fff; font-size: 12px; font-weight: 800;
-      cursor: pointer; white-space: nowrap;
-    }
-    .ref-empty {
-      background: #0a111a; border: 1px solid #1e2d40; border-radius: 10px;
-      padding: 12px; text-align: center; font-size: 12px; color: var(--muted);
-    }
+    .ref-copy-dark { padding: 0 14px; border-radius: 10px; border: 1px solid #2a3a50; background: #162131; color: var(--text); font-size: 12px; font-weight: 800; cursor: pointer; white-space: nowrap; }
+    .ref-copy-blue { padding: 0 14px; border-radius: 10px; border: none; background: var(--blue); color: #fff; font-size: 12px; font-weight: 800; cursor: pointer; white-space: nowrap; }
+    .ref-empty { background: #0a111a; border: 1px solid #1e2d40; border-radius: 10px; padding: 12px; text-align: center; font-size: 12px; color: var(--muted); }
     .ref-status { font-size: 11px; color: var(--green); margin-top: 8px; min-height: 14px; text-align: center; }
 
     /* History Modal */
     .hist-modal-bg { z-index: 96; backdrop-filter: blur(4px); background: rgba(0,0,0,0.72); }
-    .hist-card {
-      width: 100%; max-width: 410px; background: #0f1723;
-      border: 1px solid #223247; border-radius: 16px; padding: 18px;
-      box-shadow: 0 24px 60px rgba(0,0,0,0.72);
-    }
-    .hist-tabs {
-      display: grid; grid-template-columns: 1fr 1fr;
-      background: #0a111a; border: 1px solid #1e2d40; border-radius: 10px;
-      padding: 3px; margin-bottom: 12px;
-    }
-    .hist-tab {
-      padding: 9px; border: none; border-radius: 8px; background: none;
-      color: var(--muted); font-size: 12px; font-weight: 800; cursor: pointer;
-    }
+    .hist-card { width: 100%; max-width: 410px; background: #0f1723; border: 1px solid #223247; border-radius: 16px; padding: 18px; box-shadow: 0 24px 60px rgba(0,0,0,0.72); }
+    .hist-tabs { display: grid; grid-template-columns: 1fr 1fr; background: #0a111a; border: 1px solid #1e2d40; border-radius: 10px; padding: 3px; margin-bottom: 12px; }
+    .hist-tab { padding: 9px; border: none; border-radius: 8px; background: none; color: var(--muted); font-size: 12px; font-weight: 800; cursor: pointer; }
     .hist-tab.active { background: #1a2433; color: var(--text); }
-    .hist-empty {
-      background: #0a111a; border: 1px solid #1e2d40; border-radius: 12px;
-      padding: 20px 14px; text-align: center; font-size: 13px; color: var(--muted);
-      max-height: 260px; overflow-y: auto;
-    }
-    .tx-item {
-      display: flex; justify-content: space-between; align-items: center; gap: 10px;
-      padding: 10px; border-bottom: 1px solid #1e2d40; text-align: left; font-size: 12px;
-    }
+    .hist-empty { background: #0a111a; border: 1px solid #1e2d40; border-radius: 12px; padding: 20px 14px; text-align: center; font-size: 13px; color: var(--muted); max-height: 260px; overflow-y: auto; }
+    .tx-item { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px; border-bottom: 1px solid #1e2d40; text-align: left; font-size: 12px; }
     .tx-item:last-child { border-bottom: none; }
     .tx-item strong { color: var(--text); display: block; }
     .tx-item small { color: var(--muted); }
@@ -513,96 +316,39 @@
 
     /* Settings Modal */
     .set-modal-bg { z-index: 96; backdrop-filter: blur(4px); background: rgba(0,0,0,0.72); }
-    .set-card {
-      width: 100%; max-width: 410px; background: #0f1723;
-      border: 1px solid #223247; border-radius: 16px; padding: 18px;
-      box-shadow: 0 24px 60px rgba(0,0,0,0.72);
-    }
-    .set-tabs {
-      display: grid; grid-template-columns: repeat(3, 1fr);
-      border-bottom: 1px solid #1e2d40; margin-bottom: 14px;
-    }
-    .set-tab {
-      padding: 10px 6px; border: none; border-bottom: 2px solid transparent;
-      background: none; color: var(--muted); font-size: 12px; font-weight: 800; cursor: pointer;
-    }
+    .set-card { width: 100%; max-width: 410px; background: #0f1723; border: 1px solid #223247; border-radius: 16px; padding: 18px; box-shadow: 0 24px 60px rgba(0,0,0,0.72); }
+    .set-tabs { display: grid; grid-template-columns: repeat(3, 1fr); border-bottom: 1px solid #1e2d40; margin-bottom: 14px; }
+    .set-tab { padding: 10px 6px; border: none; border-bottom: 2px solid transparent; background: none; color: var(--muted); font-size: 12px; font-weight: 800; cursor: pointer; }
     .set-tab.active { color: var(--text); border-bottom-color: var(--text); }
-    .set-kv {
-      background: #0a111a; border: 1px solid #1e2d40; border-radius: 12px;
-      padding: 12px 14px; margin-bottom: 12px; display: grid; gap: 8px;
-    }
+    .set-kv { background: #0a111a; border: 1px solid #1e2d40; border-radius: 12px; padding: 12px 14px; margin-bottom: 12px; display: grid; gap: 8px; }
     .set-kv-row { display: flex; justify-content: space-between; font-size: 13px; font-weight: 700; }
     .set-kv-row span:first-child { color: var(--muted); }
-    .set-input {
-      width: 100%; padding: 12px; border-radius: 10px;
-      border: 1px solid #223247; background: #0a111a; color: var(--text);
-      font-size: 13px; margin-bottom: 10px; outline: none;
-    }
-    .set-btn-blue {
-      width: 100%; padding: 12px; border-radius: 10px; border: none;
-      background: var(--blue); color: #fff; font-size: 13px; font-weight: 800; cursor: pointer;
-    }
+    .set-input { width: 100%; padding: 12px; border-radius: 10px; border: 1px solid #223247; background: #0a111a; color: var(--text); font-size: 13px; margin-bottom: 10px; outline: none; }
+    .set-btn-blue { width: 100%; padding: 12px; border-radius: 10px; border: none; background: var(--blue); color: #fff; font-size: 13px; font-weight: 800; cursor: pointer; }
     .set-status { font-size: 12px; color: var(--green); margin-top: 8px; min-height: 15px; text-align: center; }
 
     /* Live Chat Modal */
     .chat-modal-bg { z-index: 97; backdrop-filter: blur(4px); background: rgba(0,0,0,0.74); }
-    .chat-card {
-      width: 100%; max-width: 420px; height: 78vh; max-height: 600px;
-      background: #0f1723; border: 1px solid #223247; border-radius: 18px;
-      display: flex; flex-direction: column; overflow: hidden;
-      box-shadow: 0 24px 60px rgba(0,0,0,0.78);
-    }
-    .chat-head {
-      display: flex; align-items: center; justify-content: space-between; gap: 10px;
-      padding: 14px 16px; background: #0a111a; border-bottom: 1px solid #1e2d40;
-    }
+    .chat-card { width: 100%; max-width: 420px; height: 78vh; max-height: 600px; background: #0f1723; border: 1px solid #223247; border-radius: 18px; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 24px 60px rgba(0,0,0,0.78); }
+    .chat-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 16px; background: #0a111a; border-bottom: 1px solid #1e2d40; }
     .chat-head-left { display: flex; align-items: center; gap: 10px; }
     .chat-status-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px var(--green); }
     .chat-head h3 { font-size: 15px; font-weight: 800; color: var(--text); }
     .chat-head small { display: block; font-size: 11px; color: var(--green); font-weight: 700; }
     .chat-clear { background: none; border: 1px solid #25364d; color: var(--muted); border-radius: 7px; padding: 4px 8px; font-size: 11px; font-weight: 700; cursor: pointer; }
     .chat-clear:hover { color: var(--text); border-color: #3a5270; }
-    .chat-body {
-      flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px;
-    }
-    .chat-msg {
-      max-width: 82%; padding: 10px 12px; border-radius: 12px;
-      font-size: 13px; line-height: 1.45; word-wrap: break-word;
-    }
-    .chat-msg.bot {
-      align-self: flex-start; background: #162233; border: 1px solid #233349; color: var(--text);
-      border-bottom-left-radius: 4px;
-    }
-    .chat-msg.user {
-      align-self: flex-end; background: var(--blue); color: #fff;
-      border-bottom-right-radius: 4px;
-    }
+    .chat-body { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+    .chat-msg { max-width: 82%; padding: 10px 12px; border-radius: 12px; font-size: 13px; line-height: 1.45; word-wrap: break-word; }
+    .chat-msg.bot { align-self: flex-start; background: #162233; border: 1px solid #233349; color: var(--text); border-bottom-left-radius: 4px; }
+    .chat-msg.user { align-self: flex-end; background: var(--blue); color: #fff; border-bottom-right-radius: 4px; }
     .chat-time { display: block; font-size: 10px; opacity: 0.65; margin-top: 4px; text-align: right; }
-    .chat-quick {
-      display: flex; gap: 6px; overflow-x: auto; padding: 8px 12px;
-      border-top: 1px solid #1e2d40; background: #0c1420;
-    }
-    .chat-chip {
-      white-space: nowrap; padding: 6px 10px; border-radius: 999px;
-      border: 1px solid #25364d; background: #131f30; color: var(--text);
-      font-size: 11px; font-weight: 700; cursor: pointer;
-    }
+    .chat-quick { display: flex; gap: 6px; overflow-x: auto; padding: 8px 12px; border-top: 1px solid #1e2d40; background: #0c1420; }
+    .chat-chip { white-space: nowrap; padding: 6px 10px; border-radius: 999px; border: 1px solid #25364d; background: #131f30; color: var(--text); font-size: 11px; font-weight: 700; cursor: pointer; }
     .chat-chip:hover { border-color: var(--green); color: var(--green); }
-    .chat-foot {
-      display: flex; gap: 8px; padding: 10px 12px;
-      background: #0a111a; border-top: 1px solid #1e2d40;
-    }
-    .chat-input {
-      flex: 1; padding: 11px 12px; border-radius: 10px;
-      border: 1px solid #25364d; background: #121c2a; color: var(--text);
-      font-size: 13px; outline: none;
-    }
+    .chat-foot { display: flex; gap: 8px; padding: 10px 12px; background: #0a111a; border-top: 1px solid #1e2d40; }
+    .chat-input { flex: 1; padding: 11px 12px; border-radius: 10px; border: 1px solid #25364d; background: #121c2a; color: var(--text); font-size: 13px; outline: none; }
     .chat-input:focus { border-color: var(--blue); }
-    .chat-send {
-      padding: 0 16px; border-radius: 10px; border: none;
-      background: var(--green); color: #052205; font-size: 13px; font-weight: 800;
-      cursor: pointer; white-space: nowrap;
-    }
+    .chat-send { padding: 0 16px; border-radius: 10px; border: none; background: var(--green); color: #052205; font-size: 13px; font-weight: 800; cursor: pointer; white-space: nowrap; }
   </style>
 </head>
 <body>
@@ -896,6 +642,7 @@
     const RTDB_GAMES_URL = `${RTDB_BASE}/betx/games.json`;
     const RENDER_API = 'https://betx-1aoe.onrender.com';
     const CHICKEN_ROAD_VER = '20261229_cr8';
+    const MINE_ISLAND_VER = '20261230_pixi1';
 
     const ACCOUNTS_KEY = 'betx_accounts_v1';
     const SESSION_KEY = 'betx_session_user_v1';
@@ -917,6 +664,7 @@
     const ADMIN_CATEGORIES = ['All Games', 'Originals', 'Cricket', 'Games For You', 'Trending Games'];
 
     const ALL_GAMES = [
+      { title: 'Mine Island', category: 'Originals', players: 192, rtp: 96.5, url: './games/mine-island/index.html' },
       { title: 'Aviator', category: 'Trending Games', players: 137, rtp: 97.0, url: './games/aviator/aviator.html' },
       { title: 'Chicken Road', category: 'Games For You', players: 265, rtp: 96.5, url: './games/chicken_road/chicken_road.html' },
       { title: 'BetX CricketX', category: 'Cricket', players: 461, rtp: 97.2, url: './games/cricketx/cricketx.html' },
@@ -935,9 +683,7 @@
         const key = (user || '_guest').toLowerCase();
         const n = Number(map?.[key] || 0);
         return Number.isFinite(n) ? n : 0;
-      } catch (_) {
-        return 0;
-      }
+      } catch (_) { return 0; }
     }
 
     function setLastBalanceTs(ts = Date.now(), user = currentUser) {
@@ -980,9 +726,7 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload)
         });
-        if (!res.ok) {
-          console.warn('Account RTDB PATCH rejected:', res.status);
-        }
+        if (!res.ok) console.warn('Account RTDB PATCH rejected:', res.status);
       } catch (err) {
         console.warn('Account RTDB sync failed:', err);
       }
@@ -1054,9 +798,7 @@
           badge.textContent = `● API Live · R#${h.roundId}`;
         }
         if (!currentUser) return;
-        const res = await fetch(`${RENDER_API}/api/balance/${encodeURIComponent(currentUser)}`, {
-          cache: 'no-store'
-        });
+        const res = await fetch(`${RENDER_API}/api/balance/${encodeURIComponent(currentUser)}`, { cache: 'no-store' });
         if (!res.ok) return;
         const data = await res.json();
         if (Number.isFinite(Number(data.balance))) {
@@ -1074,6 +816,7 @@
     function resolveGameUrl(game) {
       if (game && game.url) return game.url;
       const slug = slugifyGame(game?.title);
+      if (slug === 'mine_island' || slug === 'mine-island') return './games/mine-island/index.html';
       if (slug === 'chicken_cross' || slug === 'chicken_road') return './games/chicken_road/chicken_road.html';
       return slug ? `./games/${slug}/${slug}.html` : '';
     }
@@ -1124,7 +867,7 @@
       let palette = ['#1d4ed8', '#0f172a', '🎮'];
       if (key.includes('aviator')) palette = ['#e11d48', '#7f1d1d', '✈️'];
       else if (key.includes('chicken')) palette = ['#f59e0b', '#78350f', '🐔'];
-      else if (key.includes('mine')) palette = ['#16a34a', '#14532d', '💣'];
+      else if (key.includes('mine')) palette = ['#16a34a', '#14532d', '🏝️'];
       else if (key.includes('plinko')) palette = ['#eab308', '#713f12', '🟡'];
       else if (key.includes('cricket')) palette = ['#0284c7', '#0c4a6e', '🏏'];
       else if (key.includes('tower')) palette = ['#7c3aed', '#3b0764', '🏯'];
@@ -1179,41 +922,24 @@
     let settingsTab = 'user';
     const processedBetxEvents = new Set();
     let activeGameWindow = null;
+    let activeGameTitle = '';
 
-    let wgState = {
-      mode: 'deposit',
-      rail: 'crypto',
-      method: 'USDT • BEP20 — Binance',
-      amount: 500,
-      utr: '',
-      screenshotName: '',
-      screenshotData: ''
-    };
+    let wgState = { mode: 'deposit', rail: 'crypto', method: 'USDT • BEP20 — Binance', amount: 500, utr: '', screenshotName: '', screenshotData: '' };
     let vaultState = { mode: 'deposit', asset: 'USDT' };
 
     function escapeHtml(value) {
-      return String(value ?? '').replace(/[&<>"']/g, (m) => ({
-        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-      }[m]));
+      return String(value ?? '').replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
     }
-    function formatINR(n) {
-      return '₹' + Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    }
-    function nowTime() {
-      return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    }
+    function formatINR(n) { return '₹' + Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+    function nowTime() { return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); }
 
     function loadMyWagers() {
-      try { const arr = JSON.parse(localStorage.getItem(MY_BETS_KEY) || '[]'); return Array.isArray(arr) ? arr : []; }
-      catch (_) { return []; }
+      try { const arr = JSON.parse(localStorage.getItem(MY_BETS_KEY) || '[]'); return Array.isArray(arr) ? arr : []; } catch (_) { return []; }
     }
-    function saveMyWagers() {
-      try { localStorage.setItem(MY_BETS_KEY, JSON.stringify(myWagers.slice(0, 100))); } catch (_) {}
-    }
+    function saveMyWagers() { try { localStorage.setItem(MY_BETS_KEY, JSON.stringify(myWagers.slice(0, 100))); } catch (_) {} }
 
     function loadAccounts() {
-      try { const o = JSON.parse(localStorage.getItem(ACCOUNTS_KEY) || '{}'); return (o && typeof o === 'object') ? o : {}; }
-      catch (_) { return {}; }
+      try { const o = JSON.parse(localStorage.getItem(ACCOUNTS_KEY) || '{}'); return (o && typeof o === 'object') ? o : {}; } catch (_) { return {}; }
     }
     function saveAccounts(accounts) { localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(accounts)); }
     function persistCurrentAccountBalance() {
@@ -1324,8 +1050,7 @@
     }
 
     function loadCategories() {
-      try { const saved = JSON.parse(localStorage.getItem(CAT_KEY) || 'null'); if (Array.isArray(saved) && saved.length) return saved; }
-      catch (_) {}
+      try { const saved = JSON.parse(localStorage.getItem(CAT_KEY) || 'null'); if (Array.isArray(saved) && saved.length) return saved; } catch (_) {}
       return [...ADMIN_CATEGORIES];
     }
     function getUserGamesCatalog() {
@@ -1333,9 +1058,7 @@
       try {
         const saved = JSON.parse(localStorage.getItem(GAMES_CATALOG_KEY) || 'null');
         if (Array.isArray(saved) && saved.length) {
-          catalog = saved
-            .filter(g => g && g.active !== false)
-            .map(g => ({ ...g, url: resolveGameUrl(g) }));
+          catalog = saved.filter(g => g && g.active !== false).map(g => ({ ...g, url: resolveGameUrl(g) }));
         }
       } catch (_) {}
 
@@ -1364,8 +1087,7 @@
     function saveUsedGiftCodes() { localStorage.setItem(GIFT_USED_KEY, JSON.stringify(usedGiftCodes)); }
 
     function loadWagerState() {
-      try { const s = JSON.parse(localStorage.getItem(WAGER_KEY) || 'null'); if (s && typeof s === 'object') return { wagered: Math.max(0, Number(s.wagered || 0)), required: Math.max(0, Number(s.required || 0)) }; }
-      catch (_) {}
+      try { const s = JSON.parse(localStorage.getItem(WAGER_KEY) || 'null'); if (s && typeof s === 'object') return { wagered: Math.max(0, Number(s.wagered || 0)), required: Math.max(0, Number(s.required || 0)) }; } catch (_) {}
       return { wagered: 0, required: 0 };
     }
     function saveWagerState() { localStorage.setItem(WAGER_KEY, JSON.stringify(wagerState)); playerStats.wagered = wagerState.wagered; }
@@ -1374,21 +1096,14 @@
     function loadTransactions() { try { const arr = JSON.parse(localStorage.getItem(TX_KEY) || '[]'); return Array.isArray(arr) ? arr : []; } catch (_) { return []; } }
     function saveTransactions() { localStorage.setItem(TX_KEY, JSON.stringify(transactions)); }
     function addTransaction(type, amount, method, ref, proofData = '') {
-      const tx = {
-        user: currentUser || userProfile.name || 'Guest',
-        type, amount, method, ref,
-        proofData: proofData || '',
-        status: 'Pending',
-        time: nowTime()
-      };
+      const tx = { user: currentUser || userProfile.name || 'Guest', type, amount, method, ref, proofData: proofData || '', status: 'Pending', time: nowTime() };
       transactions.unshift(tx);
       saveTransactions();
       pushToRTDB('transactions', tx);
     }
 
     function loadProfile() {
-      try { const saved = JSON.parse(localStorage.getItem(PROFILE_KEY) || 'null'); if (saved && typeof saved === 'object') return { name: saved.name || 'Guest', email: saved.email || 'guest@betx.local', photo: saved.photo || '' }; }
-      catch (_) {}
+      try { const saved = JSON.parse(localStorage.getItem(PROFILE_KEY) || 'null'); if (saved && typeof saved === 'object') return { name: saved.name || 'Guest', email: saved.email || 'guest@betx.local', photo: saved.photo || '' }; } catch (_) {}
       return { name: 'Guest', email: 'guest@betx.local', photo: '' };
     }
     function saveProfile() { localStorage.setItem(PROFILE_KEY, JSON.stringify(userProfile)); syncHeaderAvatar(); }
@@ -1448,13 +1163,7 @@
       if (pageMode === 'games') {
         if (wagersSec) wagersSec.style.display = 'none';
         box.className = 'section-block';
-        box.innerHTML = `
-          <div class="section-head">
-            <h2>All Games</h2>
-            <span class="live-sync-tag">${catalog.length} titles</span>
-          </div>
-          <div class="games-grid">${catalog.map((g, i) => renderPosterCard(g, i + 1)).join('')}</div>
-        `;
+        box.innerHTML = `<div class="section-head"><h2>All Games</h2><span class="live-sync-tag">${catalog.length} titles</span></div><div class="games-grid">${catalog.map((g, i) => renderPosterCard(g, i + 1)).join('')}</div>`;
         return;
       }
 
@@ -1470,13 +1179,8 @@
 
       box.innerHTML = groups.map(grp => `
         <div class="section-block" style="margin-bottom:18px;">
-          <div class="section-head">
-            <h2>${escapeHtml(grp.label)}</h2>
-            <button class="see-all-btn" type="button" onclick="showAllGamesPage()">See All</button>
-          </div>
-          <div class="shelf-track">
-            ${grp.items.map((g, idx) => renderPosterCard(g, idx + 1)).join('')}
-          </div>
+          <div class="section-head"><h2>${escapeHtml(grp.label)}</h2><button class="see-all-btn" type="button" onclick="showAllGamesPage()">See All</button></div>
+          <div class="shelf-track">${grp.items.map((g, idx) => renderPosterCard(g, idx + 1)).join('')}</div>
         </div>
       `).join('') || '<p style="color:var(--muted);padding:20px 0;">No games match your filter.</p>';
     }
@@ -1484,9 +1188,12 @@
     function launchGame(title, skipHistory = false) {
       const game = getUserGamesCatalog().find(g => g.title === title);
       if (!game) return;
+      activeGameTitle = game.title;
       const rawUrl = resolveGameUrl(game);
-      const isChicken = slugifyGame(game.title).includes('chicken') || rawUrl.includes('chicken_road');
-      const ver = isChicken ? CHICKEN_ROAD_VER : Date.now();
+      const slug = slugifyGame(game.title);
+      const isChicken = slug.includes('chicken') || rawUrl.includes('chicken_road');
+      const isMineIsland = slug.includes('mine_island') || rawUrl.includes('mine-island');
+      const ver = isChicken ? CHICKEN_ROAD_VER : (isMineIsland ? MINE_ISLAND_VER : Date.now());
       const launchUrl = rawUrl ? `${rawUrl}${rawUrl.includes('?') ? '&' : '?'}v=${ver}` : '';
 
       try { sessionStorage.setItem(ACTIVE_GAME_KEY, game.title); } catch (_) {}
@@ -1504,18 +1211,16 @@
           setTimeout(() => syncActiveGameWallet(activeGameWindow), 800);
         });
       } else {
-        body.innerHTML = `
-          <p style="color:var(--muted);font-size:13px;margin-bottom:10px;">
-            Category: <strong style="color:var(--text);">${escapeHtml(game.category || 'All Games')}</strong> · RTP: <strong style="color:var(--green);">${Number(game.rtp ?? 97).toFixed(1)}%</strong>
-          </p>
-          <button class="btn btn-green" type="button" onclick="placeQuickBet('${escapeHtml(game.title)}', 100)">Place ₹100 Test Bet</button>
-        `;
+        body.innerHTML = `<p style="color:var(--muted);font-size:13px;margin-bottom:10px;">Category: <strong style="color:var(--text);">${escapeHtml(game.category || 'All Games')}</strong> · RTP: <strong style="color:var(--green);">${Number(game.rtp ?? 97).toFixed(1)}%</strong></p><button class="btn btn-green" type="button" onclick="placeQuickBet('${escapeHtml(game.title)}', 100)">Place ₹100 Test Bet</button>`;
       }
       document.getElementById('gameModal').classList.add('open');
       if (!skipHistory) pushModalHistoryState();
     }
     function closeGameModal() {
+      const frame = document.getElementById('gameIframe');
+      if (frame) { try { frame.src = 'about:blank'; } catch (_) {} }
       activeGameWindow = null;
+      activeGameTitle = '';
       try { sessionStorage.removeItem(ACTIVE_GAME_KEY); } catch (_) {}
       document.getElementById('gameModal').classList.remove('open');
       document.getElementById('gameModalBody').innerHTML = '';
@@ -1526,15 +1231,12 @@
       const mult = won ? 1.8 : 0;
       const payout = won ? stake * mult : 0;
       setUIbalance(uiBalance - stake + payout);
-      wagerState.wagered += stake;
-      saveWagerState();
+      wagerState.wagered += stake; saveWagerState();
       playerStats.totalBets += 1;
       if (payout > playerStats.biggestWin) playerStats.biggestWin = payout;
       const entry = { game: gameTitle, user: currentUser || 'Guest', bet: stake, mult, payout, won };
-      myWagers.unshift(entry);
-      saveMyWagers();
-      liveWagers.unshift(entry);
-      renderLiveWagers();
+      myWagers.unshift(entry); saveMyWagers();
+      liveWagers.unshift(entry); renderLiveWagers();
       pushToRTDB('bets', entry);
     }
 
@@ -1587,8 +1289,7 @@
       document.getElementById('vipName').textContent = userProfile.name || 'Guest'; document.getElementById('vipBal').textContent = formatINR(uiBalance);
       document.getElementById('vipTotalBets').textContent = String(playerStats.totalBets); document.getElementById('vipWagered').textContent = formatINR(wagerState.wagered);
       document.getElementById('vipBiggestWin').textContent = formatINR(playerStats.biggestWin); document.getElementById('vipGiftCodes').textContent = String(usedGiftCodes.length);
-      document.getElementById('vipModal').classList.add('open');
-      pushModalHistoryState();
+      document.getElementById('vipModal').classList.add('open'); pushModalHistoryState();
     }
     function closeVipModal() { document.getElementById('vipModal').classList.remove('open'); }
 
@@ -1598,8 +1299,7 @@
       document.getElementById('refCodeInput').value = code; document.getElementById('refLinkInput').value = `https://betx4.github.io/betx/?ref=${code}`;
       document.getElementById('refCount').textContent = String(referralData.referrals); document.getElementById('refEarnings').textContent = formatINR(referralData.earnings);
       document.getElementById('refList').textContent = referralData.items.length ? referralData.items.join(', ') : 'No referrals yet.'; document.getElementById('refStatus').textContent = '';
-      document.getElementById('referModal').classList.add('open');
-      pushModalHistoryState();
+      document.getElementById('referModal').classList.add('open'); pushModalHistoryState();
     }
     function closeReferModal() { document.getElementById('referModal').classList.remove('open'); }
     function copyReferral(inputId, msg) { navigator.clipboard?.writeText(document.getElementById(inputId)?.value || '').catch(() => {}); const st = document.getElementById('refStatus'); if (st) st.textContent = msg; }
@@ -1757,16 +1457,11 @@
     function closeSheet() { document.getElementById('sheetModal').classList.remove('open'); }
 
     /* --- Back Button / History Guard --- */
-    const MODAL_IDS = [
-      'qrZoomModal', 'chatModal', 'settingsModal', 'historyModal',
-      'referModal', 'vipModal', 'giftModal', 'gameModal', 'sheetModal', 'authModal'
-    ];
+    const MODAL_IDS = ['qrZoomModal', 'chatModal', 'settingsModal', 'historyModal', 'referModal', 'vipModal', 'giftModal', 'gameModal', 'sheetModal', 'authModal'];
     let handlingPopstate = false;
     let modalHistoryDepth = 0;
 
-    function getOpenModalId() {
-      return MODAL_IDS.find((id) => document.getElementById(id)?.classList.contains('open')) || '';
-    }
+    function getOpenModalId() { return MODAL_IDS.find((id) => document.getElementById(id)?.classList.contains('open')) || ''; }
     function closeModalById(id) {
       if (!id) return;
       if (id === 'gameModal') return closeGameModal();
@@ -1782,9 +1477,7 @@
     }
     function pushModalHistoryState() {
       if (handlingPopstate) return;
-      try {
-        history.pushState({ betxModal: ++modalHistoryDepth }, '', location.href);
-      } catch (_) {}
+      try { history.pushState({ betxModal: ++modalHistoryDepth }, '', location.href); } catch (_) {}
     }
     window.addEventListener('popstate', () => {
       const openId = getOpenModalId();
@@ -1798,10 +1491,7 @@
     document.addEventListener('click', (e) => { if (!e.target.closest('.top-right') && !e.target.closest('#profileMenu')) closeMenu(); });
 
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'hidden') {
-        persistCurrentAccountBalance();
-        syncAccountToRTDB();
-      }
+      if (document.visibilityState === 'hidden') { persistCurrentAccountBalance(); syncAccountToRTDB(); }
     });
 
     window.addEventListener('message', (e) => {
@@ -1816,7 +1506,12 @@
         if (d.eventId) processedBetxEvents.add(d.eventId);
 
         const delta = Number(d.delta);
-        setUIbalance(uiBalance + delta, e.source);
+        const isRealMode = d.mode === 'real';
+        if (!isRealMode) {
+          setUIbalance(uiBalance + delta, e.source);
+        } else {
+          syncBalanceFromServer();
+        }
 
         if (delta < 0) {
           wagerState.wagered += Math.abs(delta);
@@ -1828,7 +1523,7 @@
           const stake = Number(d.bet || Math.abs(delta));
           const payout = d.phase === 'burned' ? 0 : Number(delta.toFixed(2));
           const entry = {
-            game: d.game || 'Chicken Road',
+            game: d.game || activeGameTitle || 'Mine Island',
             user: currentUser || 'Guest',
             bet: stake,
             mult: Number(d.mult || (stake ? payout / stake : 0)),
@@ -1836,12 +1531,11 @@
             won: payout > 0
           };
           if (entry.payout > playerStats.biggestWin) playerStats.biggestWin = entry.payout;
-          myWagers.unshift(entry);
-          saveMyWagers();
+          myWagers.unshift(entry); saveMyWagers();
           liveWagers.unshift(entry);
           if (liveWagers.length > 25) liveWagers.pop();
           renderLiveWagers();
-          pushToRTDB('bets', entry);
+          if (!isRealMode) pushToRTDB('bets', entry);
         }
       }
     });
@@ -1852,9 +1546,7 @@
         if (!categories.includes(activeCategory)) activeCategory = categories[0] || 'All Games';
         renderCategoryPills();
       }
-      if (e.key === CAT_KEY || e.key === GAMES_CATALOG_KEY || e.key === FEATURED_LOBBY_KEY) {
-        renderMainView();
-      }
+      if (e.key === CAT_KEY || e.key === GAMES_CATALOG_KEY || e.key === FEATURED_LOBBY_KEY) renderMainView();
       if (e.key === ACCOUNTS_KEY || e.key === SESSION_KEY || e.key === VAULT_KEY) {
         currentUser = (localStorage.getItem(SESSION_KEY) || '').toLowerCase();
         vaultBalance = loadVaultBalance();
@@ -1863,10 +1555,7 @@
         syncHeaderAvatar();
         syncActiveGameWallet();
       }
-      if (e.key === MY_BETS_KEY) {
-        myWagers = loadMyWagers();
-        renderLiveWagers();
-      }
+      if (e.key === MY_BETS_KEY) { myWagers = loadMyWagers(); renderLiveWagers(); }
     });
 
     uiBalance = loadSessionBalance();
@@ -1881,9 +1570,7 @@
     syncBalanceFromServer();
     setInterval(syncBalanceFromServer, 20000);
 
-    const savedGame = (() => {
-      try { return sessionStorage.getItem(ACTIVE_GAME_KEY) || ''; } catch (_) { return ''; }
-    })();
+    const savedGame = (() => { try { return sessionStorage.getItem(ACTIVE_GAME_KEY) || ''; } catch (_) { return ''; } })();
     if (savedGame) {
       const match = getUserGamesCatalog().find(g => g.title === savedGame);
       if (match) launchGame(match.title, true);
